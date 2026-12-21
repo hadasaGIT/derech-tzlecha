@@ -1,0 +1,16 @@
+{
+  "name": "derech-tzlecha",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ניווט לרכב ללא אינטרנט – אב-טיפוס",
+  "scripts": {
+    "demo-map": "node tools/make-demo.js app/data/map.knmap",
+    "israel-map": "node tools/build-map.js israel-and-palestine-latest.osm.pbf app/data/map.knmap --name \"ארץ ישראל\"",
+    "single-file": "node tools/single-file.js"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/android": "^7.0.0"
+  }
+}

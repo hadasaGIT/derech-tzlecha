@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<!-- כשרות ברמת הקוד: האפליקציה יכולה לקרוא רק את הקבצים שבתוכה, ולא שום כתובת ברשת -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; media-src 'self' data:; font-src 'self'">
+<title>דרך צלחה – ניווט ללא אינטרנט</title>
+<meta name="claude:search" content="Hebrew offline car navigation app prototype, like Waze without internet. Search a street and house number or a place such as a synagogue, see the route on a map and follow turn-by-turn guidance with a simulated drive. Large right-to-left touch controls for a car screen, with day and night modes.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <div id="loading">טוען מפה…</div>
+  <canvas id="map"></canvas>
+
+  <!-- חיפוש -->
+  <div id="searchBar" class="panel">
+    <button id="menuBtn" class="iconBtn" aria-label="תפריט">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <input id="searchInput" type="text" placeholder="לאן נוסעים? רחוב ומספר, או שם מקום" autocomplete="off">
+    <button id="clearSearch" class="iconBtn hidden" aria-label="נקה">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div id="results" class="panel hidden"></div>
+
+  <!-- כרטיס יעד / מסלול -->
+  <div id="destCard" class="panel hidden">
+    <div class="destTitle" id="destTitle"></div>
+    <div class="destSub" id="destSub"></div>
+    <div class="routeInfo" id="routeInfo"></div>
+    <div class="row">
+      <button id="goBtn" class="bigBtn primary">יאללה, נוסעים</button>
+      <button id="favBtn" class="bigBtn">שמור</button>
+      <button id="cancelDest" class="bigBtn">ביטול</button>
+    </div>
+  </div>
+
+  <!-- מצב ניווט -->
+  <div id="navBanner" class="hidden">
+    <div id="turnIcon"></div>
+    <div class="navText">
+      <div id="navDist"></div>
+      <div id="navInstr"></div>
+    </div>
+  </div>
+  <div id="navBottom" class="panel hidden">
+    <div class="navStat"><span id="etaTime"></span><small>הגעה</small></div>
+    <div class="navStat"><span id="remTime"></span><small>זמן</small></div>
+    <div class="navStat"><span id="remDist"></span><small>מרחק</small></div>
+    <button id="muteBtn" class="bigBtn">השתק</button>
+    <button id="stopBtn" class="bigBtn danger">סיום</button>
+  </div>
+
+  <!-- כפתורים צפים -->
+  <div id="floatBtns">
+    <button id="zoomIn" class="roundBtn" aria-label="הגדל">+</button>
+    <button id="zoomOut" class="roundBtn" aria-label="הקטן">−</button>
+    <button id="centerBtn" class="roundBtn" aria-label="מרכז">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+    </button>
+  </div>
+  <div id="statusChips">
+    <span id="gpsChip" class="chip">מחפש לוויינים…</span>
+    <span id="sunChip" class="chip hidden"></span>
+    <span id="speedChip" class="chip hidden"></span>
+  </div>
+
+  <!-- תפריט -->
+  <div id="menu" class="panel hidden">
+    <h2>הגדרות</h2>
+    <label class="setting"><input type="checkbox" id="optVoice" checked> הנחיה קולית</label>
+    <label class="setting"><input type="checkbox" id="optNight"> מצב לילה</label>
+    <label class="setting"><input type="checkbox" id="optAvoidHw"> הימנע מכבישים מהירים</label>
+    <label class="setting"><input type="checkbox" id="optSim"> נסיעת הדגמה (בלי GPS)</label>
+    <div class="setting">מהירות הדגמה: <select id="optSimSpeed"><option value="1">רגילה</option><option value="3" selected>פי 3</option><option value="8">פי 8</option></select></div>
+    <h2>מועדפים</h2>
+    <div id="favList"></div>
+    <h2>אודות</h2>
+    <div id="about"></div>
+    <button id="closeMenu" class="bigBtn">סגור</button>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+  <div id="pointMenu" class="panel hidden">
+    <button id="pmNav" class="bigBtn primary">נווט לכאן</button>
+    <button id="pmStart" class="bigBtn">אני נמצא כאן</button>
+    <button id="pmClose" class="bigBtn">ביטול</button>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

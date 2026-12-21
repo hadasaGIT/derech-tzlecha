@@ -1,0 +1,48 @@
+name: בניית APK לאנדרואיד
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: התקנת Capacitor
+        run: npm install
+      - name: יצירת פרויקט אנדרואיד
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: הרשאות – מיקום כן, אינטרנט לא
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          # מסירים את הרשאת האינטרנט: מערכת אנדרואיד עצמה תחסום כל גלישה מהאפליקציה
+          sed -i '/android.permission.INTERNET/d' $M
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n</manifest>#' $M
+          cat $M
+      - name: בניית APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../derech-tzlecha.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: derech-tzlecha-apk
+          path: derech-tzlecha.apk
+      - name: פרסום להורדה (Release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=build-${{ github.run_number }}
+          gh release create "$TAG" derech-tzlecha.apk --title "דרך צלחה – גרסת בדיקה $TAG" --notes "קובץ התקנה לאנדרואיד. להורדה: לחצו על derech-tzlecha.apk."

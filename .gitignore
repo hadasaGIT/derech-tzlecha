@@ -1,0 +1,6 @@
+node_modules/
+android/
+tools/node_modules/
+dist/
+dist-israel/
+*.zip
