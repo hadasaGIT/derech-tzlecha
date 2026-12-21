@@ -51,6 +51,8 @@ jobs:
           JAVA
           sed -i 's/^          //' "$F"
           cat "$F"
+      - name: מפתח חתימה קבוע (כדי שגרסה חדשה תותקן מעל הקודמת)
+        run: mkdir -p ~/.android && cp signing/debug.keystore ~/.android/debug.keystore
       - name: בניית APK
         working-directory: android
         run: |
