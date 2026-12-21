@@ -414,7 +414,11 @@
         }
         exits = Math.max(1, exits);
         const st = exitG ? NAMES[exitG.name] : '';
-        out.push({ v, dist: s, type: 'roundabout', exit: exits,
+        // כיוון היציאה ביחס לכיוון הכניסה – כדי שהסמל יראה את היציאה האמיתית
+        const ve = Math.min(g.end, pts.length - 1), pX = pointAt(r, cum[ve] + 25);
+        const bex = bearing(pts[ve].x, pts[ve].y, pX.x, pX.y);
+        const exitAngle = ((bex - bin) % 360 + 540) % 360 - 180;
+        out.push({ v, dist: s, type: 'roundabout', exit: exits, angle: exitAngle,
           text: `בכיכר, צא ביציאה ${ORD[exits - 1] || exits}${st ? ' ' + toStreet(st) : ''}` });
         gi++; // היציאה מהכיכר כלולה בהנחיה
         continue;
@@ -431,7 +435,7 @@
       else if (isFast(outCls) && !isLink(outCls) && isLink(inCls)) { verb = 'השתלב'; type = 'straight'; }
       if (type === 'straight' && !nameStr) continue;
       if (type === 'straight' && verb === 'המשך ישר' && prevG.name === g.name) continue;
-      out.push({ v, dist: s, type, text: verb + (nameStr ? ' ' + toStreet(nameStr) : '') });
+      out.push({ v, dist: s, type, angle: delta, text: verb + (nameStr ? ' ' + toStreet(nameStr) : '') });
     }
     out.push({ v: pts.length - 1, dist: r.length, type: 'arrive', text: 'הגעת ליעד' });
     return out;
@@ -1190,6 +1194,37 @@
     toast('מחשב מסלול מחדש'); speak('מחשב מסלול מחדש');
     updateNav();
   }
+  // סמל פנייה לפי הזווית האמיתית בצומת (ולא סמל קבוע לכל סוג)
+  function iconSvg(m) {
+    const f = (v) => v.toFixed(1);
+    const head = (x, y, ang) => { // ראש חץ בכיוון ang (מעלות, 0 = למעלה, חיובי = ימינה)
+      const a1 = (ang + 150) * Math.PI / 180, a2 = (ang - 150) * Math.PI / 180, L = 16;
+      return `M${f(x + L * Math.sin(a1))} ${f(y - L * Math.cos(a1))}L${f(x)} ${f(y)}L${f(x + L * Math.sin(a2))} ${f(y - L * Math.cos(a2))}`;
+    };
+    let body;
+    if (m.type === 'roundabout' && m.angle != null) {
+      // תנועה בכיכר נגד כיוון השעון; כניסה מלמטה, יציאה בזווית האמיתית
+      const cx = 50, cy = 46, r = 17;
+      const P = (t) => [cx + r * Math.sin(t * Math.PI / 180), cy - r * Math.cos(t * Math.PI / 180)];
+      let te = m.angle; if (te >= 179) te = -179;
+      const [ex, ey] = P(te), [sx, sy] = P(180);
+      const span = 180 - te, large = span > 180 ? 1 : 0;
+      const ox = cx + 37 * Math.sin(te * Math.PI / 180), oy = cy - 37 * Math.cos(te * Math.PI / 180);
+      body = `<circle cx="${cx}" cy="${cy}" r="${r}" stroke-opacity=".35"/>` +
+        `<path d="M50 94V${f(sy)}A${r} ${r} 0 ${large} 0 ${f(ex)} ${f(ey)}L${f(ox)} ${f(oy)}"/>` +
+        `<path d="${head(ox, oy, te)}"/>`;
+    } else if (m.angle != null && m.type !== 'straight' && m.type !== 'arrive') {
+      let a = Math.max(-170, Math.min(170, m.angle));
+      if (m.type === 'uturn') {
+        const side = m.angle >= 0 ? 1 : -1, x2 = 50 + side * 30;
+        body = `<path d="M50 92V42a${15} ${15} 0 0 ${side > 0 ? 1 : 0} ${side * 30} 0V70"/><path d="${head(x2, 72, 180)}"/>`;
+      } else {
+        const L = 36, ex = 50 + L * Math.sin(a * Math.PI / 180), ey = 48 - L * Math.cos(a * Math.PI / 180);
+        body = `<path d="M50 92V48L${f(ex)} ${f(ey)}"/><path d="${head(ex, ey, a)}"/>`;
+      }
+    } else body = ICONS[m.type] || ICONS.straight;
+    return `<svg viewBox="0 0 100 100">${body}</svg>`;
+  }
   const ICONS = {
     straight: '<path d="M50 88V14M28 36l22-22 22 22"/>',
     right: '<path d="M30 88V50q0-14 14-14h40M64 16l20 20-20 20"/>',
@@ -1218,7 +1253,7 @@
     for (const m of list) {
       const row = document.createElement('div'); row.className = 'step';
       const ic = document.createElement('span'); ic.className = 'stepIcon';
-      ic.innerHTML = `<svg viewBox="0 0 100 100">${ICONS[m.type] || ICONS.straight}</svg>`;
+      ic.innerHTML = iconSvg(m);
       const tx = document.createElement('span'); tx.className = 'stepText'; tx.textContent = m.text;
       const ds = document.createElement('span'); ds.className = 'stepDist'; ds.textContent = fmtDist(m.dist - nav.along);
       row.append(ic, tx, ds); stepsEl.appendChild(row);
@@ -1229,7 +1264,7 @@
     const next = r.maneuvers.find((m) => m.dist > nav.along + 8) || r.maneuvers[r.maneuvers.length - 1];
     nav.next = next;
     const toM = Math.max(0, next.dist - nav.along);
-    $('turnIcon').innerHTML = `<svg viewBox="0 0 100 100">${ICONS[next.type] || ICONS.straight}</svg>`;
+    $('turnIcon').innerHTML = iconSvg(next);
     $('navDist').textContent = fmtDist(toM);
     $('navInstr').textContent = next.text;
     const remT = Math.max(0, r.time - timeAt(r, nav.along)), remD = Math.max(0, r.length - nav.along);
@@ -1418,5 +1453,5 @@
     setTimeout(() => toast('מפת הדגמה: חפשו למשל "המלכים 13" או "בית כנסת", ואז "יאללה, נוסעים"', 6000), 600);
   }
   // חשיפה לבדיקות אוטומטיות
-  window.KN = { search, computeRoute, state, toX, toY, WAYS, NAMES, selectDest, startNav };
+  window.KN = { iconSvg, search, computeRoute, state, toX, toY, WAYS, NAMES, selectDest, startNav };
 })();
