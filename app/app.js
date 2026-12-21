@@ -1027,7 +1027,7 @@
   }
   function hideResults() { hide(resultsEl); }
   const input = $('searchInput');
-  input.addEventListener('focus', () => { if (state.nav) { input.blur(); return; } hide($('pointMenu')); state.pick = null; input.value ? renderResults(search(input.value)) : homeResults(); });
+  input.addEventListener('focus', () => { if (state.nav && !state.navSearch) { input.blur(); return; } hide($('pointMenu')); state.pick = null; input.value ? renderResults(search(input.value)) : homeResults(); });
   let searchTimer = null;
   input.addEventListener('input', () => {
     $('clearSearch').classList.toggle('hidden', !input.value);
@@ -1044,6 +1044,7 @@
     return { x: cam.x, y: cam.y, heading: null, src: 'map' };
   }
   function selectDest(r) {
+    if (state.nav) { navigateTo(r, !!r.via); return; }
     input.blur();
     state.pick = null; hide($('pointMenu'));
     state.dest = { x: r.x, y: r.y, title: r.title, sub: r.sub || '' };
@@ -1144,7 +1145,7 @@
   }
   $('stopBtn').onclick = stopNav;
   function stopNav() {
-    stopSim(); state.nav = null; clearDest(); keepAwake(false); hide(stepsEl); hide($('alertChip')); hide($('speedSign'));
+    stopSim(); state.nav = null; clearDest(); keepAwake(false); hide(stepsEl); hide(drawer); state.via = null; state.navSearch = false; hide($('alertChip')); hide($('speedSign'));
     hide($('navBanner')); hide($('navBottom')); show($('searchBar'));
     document.body.classList.remove('navigating'); cam.rot = 0; camYFrac = 0.5; requestDraw();
   }
@@ -1157,7 +1158,114 @@
     } catch (e) { /* לא נתמך – ממשיכים */ }
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.nav) keepAwake(true); });
-  $('muteBtn').onclick = () => { muted = !muted; $('muteBtn').textContent = muted ? 'השמע' : 'השתק'; if (muted && 'speechSynthesis' in window) speechSynthesis.cancel(); };
+  // ---------- מגירת אפשרויות בזמן נסיעה ----------
+  const drawer = $('navDrawer');
+  const setLbl = (id, t) => { $(id).querySelector('.dLbl').textContent = t; };
+  function syncDrawer() {
+    setLbl('dVoice', muted ? 'הפעל קול' : 'השתק קול');
+    $('dVoice').querySelector('.dIco').textContent = muted ? '🔇' : '🔊';
+    $('dToll').classList.toggle('on', !!opts.avoidToll);
+    $('dHw').classList.toggle('on', !!opts.avoidHw);
+    $('dNight').classList.toggle('on', !!opts.night);
+    setLbl('dOverview', state.follow ? 'כל המסלול' : 'חזרה לנסיעה');
+    $('dParking').disabled = !PLACES.some((p) => p.type === 'parking');
+    $('dFuel').disabled = !PLACES.some((p) => p.type === 'fuel');
+  }
+  const openDrawer = () => { syncDrawer(); hide($('stepsPanel')); show(drawer); };
+  const closeDrawer = () => hide(drawer);
+  $('moreBtn').onclick = openDrawer;
+  $('dClose').onclick = closeDrawer;
+  $('dStop').onclick = () => { closeDrawer(); stopNav(); };
+  // החלקה למעלה על הפס התחתון פותחת את המגירה
+  let swipeY = null;
+  $('navBottom').addEventListener('pointerdown', (e) => { swipeY = e.clientY; });
+  $('navBottom').addEventListener('pointerup', (e) => { if (swipeY != null && swipeY - e.clientY > 30) openDrawer(); swipeY = null; });
+  drawer.addEventListener('pointerdown', (e) => { swipeY = e.clientY; });
+  drawer.addEventListener('pointerup', (e) => { if (swipeY != null && e.clientY - swipeY > 60) closeDrawer(); swipeY = null; });
+  $('dVoice').onclick = () => {
+    muted = !muted; if (muted && 'speechSynthesis' in window) speechSynthesis.cancel();
+    syncDrawer(); toast(muted ? 'הקול מושתק' : 'הקול פועל'); closeDrawer();
+  };
+  $('dRepeat').onclick = () => {
+    closeDrawer();
+    const n = state.nav && state.nav.next; if (!n) return;
+    const was = muted; muted = false;
+    speak(n.type === 'arrive' ? 'בעוד ' + sayDist(n.dist - state.nav.along) + ', היעד' : 'בעוד ' + sayDist(n.dist - state.nav.along) + ', ' + n.text);
+    muted = was;
+  };
+  $('dOverview').onclick = () => {
+    closeDrawer();
+    if (state.follow) { state.follow = false; fitRoute(state.route); toast('תצוגת כל המסלול. לחיצה על ◎ או על כפתור המרכז מחזירה לנסיעה'); }
+    else { state.follow = true; followCam(); }
+    requestDraw();
+  };
+  $('dSteps').onclick = () => { closeDrawer(); renderSteps(); show($('stepsPanel')); };
+  $('dNight').onclick = () => { opts.night = !opts.night; saveOpts(); $('optNight').checked = opts.night; applyNight(); syncDrawer(); closeDrawer(); };
+  const toggleRouteOpt = (key, onMsg, offMsg) => {
+    opts[key] = !opts[key]; saveOpts();
+    const el = { avoidToll: 'optAvoidToll', avoidHw: 'optAvoidHw' }[key]; if (el) $(el).checked = opts[key];
+    closeDrawer(); toast(opts[key] ? onMsg : offMsg);
+    if (state.nav && state.me) reroute(true);
+  };
+  $('dToll').onclick = () => toggleRouteOpt('avoidToll', 'נמנעים מכבישי אגרה – מחשב מסלול', 'כבישי אגרה מותרים – מחשב מסלול');
+  $('dHw').onclick = () => toggleRouteOpt('avoidHw', 'נמנעים מכבישים מהירים – מחשב מסלול', 'כבישים מהירים מותרים – מחשב מסלול');
+
+  // יעד חדש בלי לעצור את הניווט
+  $('dSearch').onclick = () => {
+    closeDrawer(); state.navSearch = true;
+    hide($('navBanner')); show($('searchBar')); input.value = ''; hide($('clearSearch'));
+    input.focus(); homeResults();
+  };
+  function endNavSearch() {
+    if (!state.navSearch) return;
+    state.navSearch = false; hideResults(); input.blur(); hide($('searchBar')); show($('navBanner'));
+  }
+  $('map').addEventListener('pointerdown', () => { if (state.navSearch) endNavSearch(); });
+  function navigateTo(r, via) {
+    endNavSearch();
+    const start = state.me || currentStart();
+    const route = computeRoute(start, { x: r.x, y: r.y, title: r.title, sub: r.sub || '' }, start.heading);
+    if (!route) { toast('לא נמצא מסלול ליעד הזה'); return; }
+    if (via) state.via = { final: state.route.dest }; else state.via = null;
+    state.dest = { x: r.x, y: r.y, title: r.title, sub: r.sub || '' };
+    state.route = route; Object.assign(state.nav, { along: 0, idx: 0, off: 0, spoken: new Set() });
+    state.follow = true; if (state.sim) state.sim.s = 0;
+    updateNav(); speak((via ? 'עצירה בדרך: ' : 'מסלול חדש: ') + r.title + '. ' + (route.maneuvers[0] ? route.maneuvers[0].text : ''));
+    toast((via ? 'עצירה בדרך: ' : 'יעד חדש: ') + r.title + ' · ' + fmtTime(route.time));
+  }
+  // תחנות דלק לאורך המסלול שעוד לפנינו
+  $('dFuel').onclick = () => {
+    closeDrawer();
+    const r = state.route, nav = state.nav; if (!r) return;
+    const list = [];
+    for (const p of PLACES) {
+      if (p.type !== 'fuel') continue;
+      let best = null;
+      for (let i = Math.max(0, nav.idx); i < r.pts.length - 1; i += 1) {
+        const a = r.pts[i], b = r.pts[i + 1];
+        if (Math.abs(a.x - p.x) > 3000 || Math.abs(a.y - p.y) > 3000) continue;
+        const q = projSeg(p.x, p.y, a.x, a.y, b.x, b.y);
+        if (q.d < 800 && (!best || q.d < best.d)) best = { d: q.d, s: r.cum[i] + q.t * (r.cum[i + 1] - r.cum[i]) };
+      }
+      if (best && best.s > nav.along) list.push(Object.assign(placeResult(p, 0), { ahead: best.s - nav.along, off: best.d }));
+    }
+    list.sort((a, b) => a.ahead - b.ahead);
+    const out = list.slice(0, 12).map((x) => Object.assign(x, { sub: `בעוד ${fmtDist(x.ahead)} · ${fmtDist(x.off)} מהמסלול`, via: true }));
+    state.navSearch = true; hide($('navBanner'));
+    renderResults(out.length ? out : [], null);
+    if (!out.length) resultsEl.innerHTML = '<div class="res"><div><div class="t">אין תחנות דלק ליד המסלול</div><div class="s">לחיצה על המפה לחזרה</div></div></div>';
+  };
+  // חניונים ליד היעד
+  $('dParking').onclick = () => {
+    closeDrawer();
+    const d = state.route && state.route.dest; if (!d) return;
+    const out = PLACES.filter((p) => p.type === 'parking' && Math.hypot(p.x - d.x, p.y - d.y) < 1200)
+      .map((p) => Object.assign(placeResult(p, 0), { d: Math.hypot(p.x - d.x, p.y - d.y) }))
+      .sort((a, b) => a.d - b.d).slice(0, 12).map((x) => Object.assign(x, { sub: fmtDist(x.d) + ' מהיעד' }));
+    state.navSearch = true; hide($('navBanner'));
+    renderResults(out, null);
+    if (!out.length) resultsEl.innerHTML = '<div class="res"><div><div class="t">לא נמצאו חניונים ליד היעד</div><div class="s">לחיצה על המפה לחזרה</div></div></div>';
+  };
 
   function onPosition(p) {
     // p: {x, y, heading, speed, src}
@@ -1185,7 +1293,7 @@
     nav.off = 0; nav.idx = best.i; nav.along = Math.max(nav.along, best.along);
     updateNav();
   }
-  function reroute() {
+  function reroute(forced) {
     const nav = state.nav; nav.rerouting = true;
     const r = computeRoute(state.me, state.route.dest, state.me.heading);
     nav.rerouting = false;
@@ -1277,7 +1385,15 @@
     const far = v > 19 ? 1000 : 400;
     const key = (k) => next.dist.toFixed(0) + k;
     if (next.type === 'arrive') {
-      if (toM < 30 && !nav.spoken.has(key('a'))) { nav.spoken.add(key('a')); speak('הגעת ליעד'); toast('הגעת ליעד', 4000); setTimeout(() => { if (state.nav) stopNav(); }, 4000); }
+      if (toM < 30 && !nav.spoken.has(key('a'))) {
+        nav.spoken.add(key('a'));
+        if (state.via) {
+          const fin = state.via.final; state.via = null;
+          speak('הגעת לעצירה. כשתהיה מוכן, ממשיכים ל' + fin.title);
+          toast('הגעת לעצירה · ממשיכים ל' + fin.title, 5000);
+          setTimeout(() => { if (state.nav) navigateTo(fin, false); }, 5000);
+        } else { speak('הגעת ליעד'); toast('הגעת ליעד', 4000); setTimeout(() => { if (state.nav) stopNav(); }, 4000); }
+      }
       else if (toM < far && toM > far * 0.6 && !nav.spoken.has(key('f'))) { nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', היעד יהיה לפניך'); }
       return;
     }

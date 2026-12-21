@@ -48,12 +48,31 @@
     </div>
   </div>
   <div id="stepsPanel" class="panel hidden"></div>
+  <div id="navDrawer" class="panel hidden">
+    <div class="drawerHandle"></div>
+    <div class="drawerGrid">
+      <button id="dVoice" class="dBtn"><span class="dIco">🔊</span><span class="dLbl">השתק קול</span></button>
+      <button id="dRepeat" class="dBtn"><span class="dIco">↻</span><span class="dLbl">חזור על ההנחיה</span></button>
+      <button id="dSearch" class="dBtn"><span class="dIco">⌕</span><span class="dLbl">יעד חדש</span></button>
+      <button id="dFuel" class="dBtn"><span class="dIco">⛽</span><span class="dLbl">דלק בדרך</span></button>
+      <button id="dParking" class="dBtn"><span class="dIco">P</span><span class="dLbl">חניה ליד היעד</span></button>
+      <button id="dOverview" class="dBtn"><span class="dIco">◎</span><span class="dLbl">כל המסלול</span></button>
+      <button id="dSteps" class="dBtn"><span class="dIco">☰</span><span class="dLbl">הצעדים הבאים</span></button>
+      <button id="dNight" class="dBtn"><span class="dIco">◐</span><span class="dLbl">יום / לילה</span></button>
+      <button id="dToll" class="dBtn"><span class="dIco">₪</span><span class="dLbl">בלי אגרה</span></button>
+      <button id="dHw" class="dBtn"><span class="dIco">⇉</span><span class="dLbl">בלי כבישים מהירים</span></button>
+    </div>
+    <div class="row drawerRow">
+      <button id="dStop" class="bigBtn danger">סיום ניווט</button>
+      <button id="dClose" class="bigBtn">סגור</button>
+    </div>
+  </div>
   <div id="navBottom" class="panel hidden">
     <div class="navStat"><span id="etaTime"></span><small>הגעה</small></div>
     <div class="navStat"><span id="remTime"></span><small>זמן</small></div>
     <div class="navStat"><span id="remDist"></span><small>מרחק</small></div>
     <div class="navStat speedNow"><span id="curSpeed"></span><small>קמ"ש</small></div>
-    <button id="muteBtn" class="bigBtn">השתק</button>
+    <button id="moreBtn" class="bigBtn" aria-label="אפשרויות בזמן נסיעה">▲ עוד</button>
     <button id="stopBtn" class="bigBtn danger">סיום</button>
   </div>
 
