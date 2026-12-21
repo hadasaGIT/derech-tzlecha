@@ -99,3 +99,13 @@ body:not(.navigating) .speedNow { display: none; }
   #muteBtn { display: none; }
   .navStat span { font-size: 17px; }
 }
+
+/* רשימת הצעדים הבאים */
+#navBanner { cursor: pointer; }
+#stepsPanel { position: absolute; top: 84px; right: 8px; left: 8px; max-width: 520px; max-height: calc(100% - 170px); overflow-y: auto; padding: 4px 0; z-index: 4; }
+.stepsHead { color: var(--quiet); font-size: 13px; padding: 6px 14px; }
+.step { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.stepIcon { width: 30px; height: 30px; flex: none; }
+.stepIcon svg { width: 100%; height: 100%; stroke: var(--ink); fill: none; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.stepText { flex: 1; font-size: 16px; min-width: 0; }
+.stepDist { font-weight: 700; font-size: 16px; white-space: nowrap; }

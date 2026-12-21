@@ -1127,7 +1127,7 @@
   }
   $('stopBtn').onclick = stopNav;
   function stopNav() {
-    stopSim(); state.nav = null; clearDest(); keepAwake(false); hide($('alertChip')); hide($('speedSign'));
+    stopSim(); state.nav = null; clearDest(); keepAwake(false); hide(stepsEl); hide($('alertChip')); hide($('speedSign'));
     hide($('navBanner')); hide($('navBottom')); show($('searchBar'));
     document.body.classList.remove('navigating'); cam.rot = 0; camYFrac = 0.5; requestDraw();
   }
@@ -1187,6 +1187,30 @@
     roundabout: '<circle cx="50" cy="46" r="18"/><path d="M50 88V64M64 34l18-18M66 16h16v16"/>',
     arrive: '<path d="M50 90s-26-28-26-46a26 26 0 0 1 52 0c0 18-26 46-26 46z"/><circle cx="50" cy="44" r="8"/>',
   };
+  // ---------- רשימת הצעדים הבאים (לחיצה על הפס העליון) ----------
+  const stepsEl = $('stepsPanel');
+  let stepsShownAt = 0;
+  $('navBanner').addEventListener('click', () => {
+    if (!state.nav) return;
+    if (stepsEl.classList.contains('hidden')) { renderSteps(); show(stepsEl); } else hide(stepsEl);
+  });
+  stepsEl.addEventListener('click', () => hide(stepsEl));
+  function renderSteps() {
+    const r = state.route, nav = state.nav; if (!r || !nav) return;
+    stepsShownAt = Date.now();
+    stepsEl.innerHTML = '';
+    const head = document.createElement('div'); head.className = 'stepsHead';
+    head.textContent = 'הצעדים הבאים · לחיצה לסגירה'; stepsEl.appendChild(head);
+    const list = r.maneuvers.filter((m) => m.dist > nav.along + 8);
+    for (const m of list) {
+      const row = document.createElement('div'); row.className = 'step';
+      const ic = document.createElement('span'); ic.className = 'stepIcon';
+      ic.innerHTML = `<svg viewBox="0 0 100 100">${ICONS[m.type] || ICONS.straight}</svg>`;
+      const tx = document.createElement('span'); tx.className = 'stepText'; tx.textContent = m.text;
+      const ds = document.createElement('span'); ds.className = 'stepDist'; ds.textContent = fmtDist(m.dist - nav.along);
+      row.append(ic, tx, ds); stepsEl.appendChild(row);
+    }
+  }
   function updateNav() {
     const r = state.route, nav = state.nav; if (!r || !nav) return;
     const next = r.maneuvers.find((m) => m.dist > nav.along + 8) || r.maneuvers[r.maneuvers.length - 1];
@@ -1199,6 +1223,7 @@
     $('remTime').textContent = fmtTime(remT); $('remDist').textContent = fmtDist(remD);
     $('etaTime').textContent = hhmm(new Date(Date.now() + remT * 1000));
     updateAlerts();
+    if (!stepsEl.classList.contains('hidden') && Date.now() - stepsShownAt > 1000) renderSteps();
     // הנחיות קוליות
     const v = state.me && state.me.speed != null ? state.me.speed : 13;
     const far = v > 19 ? 1000 : 400;
