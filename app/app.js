@@ -868,6 +868,18 @@
     // "חזון איש" הוא גם שם של יישוב ("חזון") – אם אין תוצאות עם יישוב, מחפשים בלי
     if (cs && cs.rest && r.length === 0) return searchIn(raw, null);
     if (cs && cs.rest && r.length < 3) return r.concat(searchIn(raw, null)).slice(0, 20);
+    if (r.length) return r;
+    // שם יישוב שעוד לא הוקלד עד הסוף ("נורדאו 8 בני ב"): המילים האחרונות הן תחילת שם של יישוב
+    const words = raw.split(' ');
+    for (let k = Math.min(3, words.length - 1); k >= 1; k--) {
+      const pre = words.slice(-k).join(' '), rest = words.slice(0, -k).join(' ');
+      const set = new Set(CITIES.filter((c) => c.n.startsWith(pre)).map((c) => c.n));
+      if (!set.size || set.size > 40) continue;
+      const r2 = searchIn(raw, { i: -1, set, rest });
+      if (r2.length) return r2;
+    }
+    // עדיין כלום: מתעלמים מהמילה האחרונה שעוד מוקלדת
+    if (words.length > 1) return searchIn(words.slice(0, -1).join(' '), null);
     return r;
   }
   function searchIn(raw, cs) {
@@ -875,8 +887,9 @@
     const out = [];
     const cityF = cs ? cs.i : -1;
     const rest = cs ? cs.rest.trim() : raw;
-    const sameCityName = (c) => cityF < 0 || (c >= 0 && CITIES[c] && CITIES[c].n === CITIES[cityF].n);
-    if (cs && !rest) out.push({ title: CITIES[cityF].name, sub: 'יישוב', x: CITIES[cityF].x, y: CITIES[cityF].y, sc: -1, col: '#455a64' });
+    const citySet = cs ? cs.set || new Set([CITIES[cityF].n]) : null;
+    const sameCityName = (c) => !citySet || (c >= 0 && CITIES[c] && citySet.has(CITIES[c].n));
+    if (cs && !rest && cityF >= 0) out.push({ title: CITIES[cityF].name, sub: 'יישוב', x: CITIES[cityF].x, y: CITIES[cityF].y, sc: -1, col: '#455a64' });
     const m = rest.match(/^(.+?)\s+(\d+[א-ת]?)$/) || rest.match(/^(\d+[א-ת]?)\s+(.+)$/);
     let base = rest, hn = null;
     if (m) { if (/^\d/.test(m[1])) { hn = m[1]; base = m[2]; } else { base = m[1]; hn = m[2]; } }
