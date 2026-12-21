@@ -809,14 +809,43 @@
       o.start(); o.stop(audioCtx.currentTime + 0.18);
     } catch (e) { /* אין שמע */ }
   }
+  // באפליקציה המותקנת (אנדרואיד) הדפדפן הפנימי לא יודע לדבר – משתמשים במנוע הדיבור של המכשיר עצמו
+  const CAP = window.Capacitor;
+  const nativeTTS = CAP && CAP.isNativePlatform && CAP.isNativePlatform()
+    ? (method, args) => (CAP.nativePromise ? CAP.nativePromise('TextToSpeech', method, args)
+      : CAP.Plugins && CAP.Plugins.TextToSpeech ? CAP.Plugins.TextToSpeech[method](args) : Promise.reject(new Error('no tts')))
+    : null;
+  let nativeHe = null; // null = לא נבדק, true/false = יש/אין עברית
+  let ttsLang = 'he-IL';
+  if (nativeTTS) {
+    (async () => {
+      for (const lang of ['he-IL', 'iw-IL', 'he']) {
+        try { const r = await nativeTTS('isLanguageSupported', { lang }); if (r && r.supported) { nativeHe = true; ttsLang = lang; return; } } catch (e) { /* ממשיכים */ }
+      }
+      nativeHe = false;
+    })();
+  }
   function speak(text) {
     if (!opts.voice || muted) return;
+    if (nativeTTS && nativeHe !== false) {
+      nativeTTS('speak', { text, lang: ttsLang, rate: 1.0, pitch: 1.0, volume: 1.0, queueStrategy: 0 }).catch(() => { nativeHe = false; beep(); voiceHelp(); });
+      return;
+    }
     if (!('speechSynthesis' in window) || !heVoice) {
-      beep();
-      if (!warnedVoice) { warnedVoice = true; toast('לא נמצא קול עברי במכשיר – ההנחיות יוצגו על המסך בליווי צליל'); }
+      beep(); voiceHelp();
       return;
     }
     try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'he-IL'; u.voice = heVoice; u.rate = 1; speechSynthesis.speak(u); } catch (e) { beep(); }
+  }
+  $('testVoice').onclick = () => {
+    warnedVoice = false; const was = muted; muted = false; const v = opts.voice; opts.voice = true;
+    speak('בדיקת קול. בעוד מאה מטר, פנה ימינה לרחוב רבי עקיבא');
+    muted = was; opts.voice = v;
+    if (nativeTTS && nativeHe === false) voiceHelp();
+  };
+  function voiceHelp() {
+    if (warnedVoice) return; warnedVoice = true;
+    toast('אין קול עברי במכשיר. בהגדרות: מערכת ← שפה וקלט ← המרת טקסט לדיבור: לבחור "Google" כמנוע, ולהוריד את חבילת העברית', 9000);
   }
 
   // ---------- חיפוש (עם הבחנה בין יישובים) ----------
