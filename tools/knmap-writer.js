@@ -25,11 +25,12 @@ function writeKnmap(file, data) {
   let G = 0; for (const w of data.ways) G += w.coords.length;
   const wayCls = new Uint8Array(W), wayOneway = new Int8Array(W), wayRb = new Uint8Array(W), waySpeed = new Uint8Array(W);
   const wayName = new Uint32Array(W), wayCity = new Int32Array(W), wayG0 = new Uint32Array(W + 1);
+  const wayFlags = new Uint8Array(W), wayMax = new Uint8Array(W); // דגלים: 1 אגרה, 2 נת"צ, 4 שטח A; מהירות מותרת (0 = לא ידוע)
   const gLon = new Int32Array(G), gLat = new Int32Array(G), gNode = new Int32Array(G);
   let g = 0;
   data.ways.forEach((w, i) => {
     wayCls[i] = CLASSES.indexOf(w.cls); wayOneway[i] = w.oneway; wayRb[i] = w.rb ? 1 : 0;
-    waySpeed[i] = Math.min(255, Math.max(5, Math.round(w.speed))); wayName[i] = nm(w.name); wayCity[i] = w.city == null ? -1 : w.city;
+    waySpeed[i] = Math.min(255, Math.max(5, Math.round(w.speed))); wayFlags[i] = w.flags || 0; wayMax[i] = Math.min(255, w.max || 0); wayName[i] = nm(w.name); wayCity[i] = w.city == null ? -1 : w.city;
     wayG0[i] = g;
     for (let k = 0; k < w.coords.length; k++) {
       gLon[g] = Math.round(w.coords[k][0] * 1e6); gLat[g] = Math.round(w.coords[k][1] * 1e6); gNode[g] = w.nodes[k]; g++;
@@ -42,7 +43,10 @@ function writeKnmap(file, data) {
     aStreet[i] = nm(a.street); aHn[i] = nm(a.hn); aCity[i] = a.city == null ? -1 : a.city;
     aLon[i] = Math.round(a.lon * 1e6); aLat[i] = Math.round(a.lat * 1e6);
   });
-  const sections = { wayCls, wayOneway, wayRb, waySpeed, wayName, wayCity, wayG0, gLon, gLat, gNode, aStreet, aHn, aCity, aLon, aLat };
+  const K = (data.alerts || []).length;
+  const kType = new Uint8Array(K), kLon = new Int32Array(K), kLat = new Int32Array(K);
+  (data.alerts || []).forEach((a, i) => { kType[i] = a.type; kLon[i] = Math.round(a.lon * 1e6); kLat[i] = Math.round(a.lat * 1e6); });
+  const sections = { wayCls, wayOneway, wayRb, waySpeed, wayName, wayCity, wayG0, wayFlags, wayMax, gLon, gLat, gNode, aStreet, aHn, aCity, aLon, aLat, kType, kLon, kLat };
   const r6 = (v) => Math.round(v * 1e6);
   const header = {
     format: 2,
@@ -50,7 +54,7 @@ function writeKnmap(file, data) {
     counts: { ways: W, geometry: G, addrs: A },
     names,
     cities: data.cities.map((c) => [c.name, c.type, r6(c.lon), r6(c.lat)]),
-    places: data.places.map((p) => [p.name, p.type, r6(p.lon), r6(p.lat), p.city == null ? -1 : p.city]),
+    places: data.places.map((p) => (p.det ? [p.name, p.type, r6(p.lon), r6(p.lat), p.city == null ? -1 : p.city, p.det] : [p.name, p.type, r6(p.lon), r6(p.lat), p.city == null ? -1 : p.city])),
     sections: {},
   };
   // חישוב מיקומים: הכותרת תלויה במיקומים, לכן מחשבים פעמיים

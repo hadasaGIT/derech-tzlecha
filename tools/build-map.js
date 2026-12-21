@@ -32,8 +32,43 @@ function placeType(t) {
   if (t.amenity === 'hospital' || t.amenity === 'clinic') return 'medical';
   if (t.amenity === 'fuel') return 'fuel';
   if (t.amenity === 'parking' && nameOf(t)) return 'parking';
+  if (t.amenity === 'pharmacy' || t.shop === 'chemist') return 'pharmacy';
+  if (t.amenity === 'bank' || t.amenity === 'post_office') return t.amenity === 'bank' ? 'bank' : 'post';
+  if (['restaurant', 'cafe', 'fast_food', 'ice_cream'].includes(t.amenity)) return 'food';
+  if (t.shop === 'mall' || t.shop === 'department_store') return 'mall';
+  if (t.shop === 'supermarket' || t.shop === 'convenience' || t.shop === 'greengrocer') return 'grocery';
+  if (t.shop && t.shop !== 'vacant' && t.shop !== 'no') return 'shop';
   return null;
 }
+// פרטים על מקום: שעות פתיחה, טלפון, רשת, סוג
+const SHOP_HE = {
+  supermarket: 'סופרמרקט', convenience: 'מכולת', greengrocer: 'ירקן', variety_store: 'חנות כל-בו', department_store: 'כלבו', mall: 'קניון',
+  clothes: 'ביגוד', shoes: 'נעליים', bakery: 'מאפייה', butcher: 'קצביה', chemist: 'פארם', hardware: 'כלי עבודה', doityourself: 'עשה זאת בעצמך',
+  electronics: 'אלקטרוניקה', mobile_phone: 'סלולר', computer: 'מחשבים', books: 'ספרים', stationery: 'כלי כתיבה', toys: 'צעצועים',
+  furniture: 'רהיטים', optician: 'אופטיקה', jewelry: 'תכשיטים', hairdresser: 'מספרה', car_repair: 'מוסך', car_parts: 'חלקי רכב', tyres: 'צמיגים',
+  kiosk: 'קיוסק', florist: 'פרחים', gift: 'מתנות', beverages: 'משקאות', wine: 'יין', bicycle: 'אופניים', baby_goods: 'מוצרי תינוקות',
+  cosmetics: 'קוסמטיקה', houseware: 'כלי בית', laundry: 'מכבסה', dry_cleaning: 'ניקוי יבש', tailor: 'חייט', fabric: 'בדים', sewing: 'תפירה',
+  pet: 'חיות מחמד', confectionery: 'ממתקים', deli: 'מעדנייה', seafood: 'דגים', spices: 'תבלינים', alcohol: 'משקאות', lottery: 'הגרלות',
+  photo: 'צילום', copyshop: 'צילום מסמכים', music: 'כלי נגינה', sports: 'ספורט', outdoor: 'טיולים', bag: 'תיקים', watches: 'שעונים',
+  perfumery: 'בשמים', paint: 'צבעים', bed: 'מצעים', interior_decoration: 'עיצוב הבית', kitchen: 'מטבחים', lighting: 'תאורה', appliance: 'מכשירי חשמל',
+  medical_supply: 'ציוד רפואי', hearing_aids: 'מכשירי שמיעה', religion: 'תשמישי קדושה', judaica: 'יודאיקה', wigs: 'פאות', second_hand: 'יד שנייה',
+  charity: 'גמ"ח', frame: 'מסגרות', craft: 'יצירה', party: 'מסיבות', funeral_directors: 'קבורה', travel_agency: 'סוכנות נסיעות',
+};
+function detailsOf(t, type) {
+  const d = {};
+  if (t.opening_hours) d.oh = t.opening_hours;
+  const ph = t.phone || t['contact:phone']; if (ph) d.ph = ph.split(';')[0].trim();
+  const br = t['brand:he'] || t.brand; if (br && br !== nameOf(t)) d.br = br;
+  if (type === 'shop' || type === 'grocery' || type === 'mall') d.sub = SHOP_HE[t.shop] || (t.shop === 'religion' ? 'תשמישי קדושה' : '');
+  if (type === 'food') d.sub = { restaurant: 'מסעדה', cafe: 'בית קפה', fast_food: 'מזון מהיר', ice_cream: 'גלידה' }[t.amenity];
+  const kos = t['diet:kosher']; if (kos && kos !== 'no') d.ko = kos === 'only' || kos === 'yes' ? 'כשר' : '';
+  if (t['kashrut']) d.ko = 'כשר: ' + t['kashrut'];
+  const k = [t.name, t['name:he'], t['name:en'], t.brand, t['brand:he'], t['brand:en'], t.old_name].filter((x) => x && x !== nameOf(t));
+  if (k.length) d.k = [...new Set(k)].join(' ');
+  if (t['addr:street']) d.ad = t['addr:street'] + (t['addr:housenumber'] ? ' ' + t['addr:housenumber'] : '');
+  return Object.keys(d).length ? d : null;
+}
+const AREA_A_REL = 3791783; // relation "Area A" ב-OpenStreetMap
 const CITY_TYPES = { city: 3, town: 2, village: 1 };
 
 function readPbf(onItem) {
@@ -47,6 +82,18 @@ function readPbf(onItem) {
 }
 
 (async () => {
+  // ---- מעבר 0: גבולות שטח A (קשר ב-OSM) ----
+  const areaWayIds = new Set();
+  await readPbf((it) => {
+    if (it.type !== 'relation') return;
+    const t = it.tags || {};
+    if (+it.id === AREA_A_REL || (t['name:en'] === 'Area A' && (t.boundary || t.type === 'multipolygon' || t.type === 'boundary'))) {
+      for (const m of it.members || []) if (m.type === 'way' && m.role !== 'inner') areaWayIds.add(+(m.id ?? m.ref));
+    }
+  });
+  log(`שטח A: ${areaWayIds.size} קטעי גבול`);
+  const areaWays = [];
+
   // ---- מעבר 1: כבישים ומבנים עם כתובת ----
   const ways = [];      // {cls, name, oneway, speed, rb, refs}
   const bways = [];     // מבנים: {kind, name, type, street, hn, city, refs}
@@ -55,26 +102,32 @@ function readPbf(onItem) {
     if (it.type !== 'way') return;
     nWays++;
     const t = it.tags || {};
+    if (areaWayIds.has(+it.id)) areaWays.push(it.refs);
     const hw = t.highway;
-    if (hw && SPEED[hw] !== undefined && t.access !== 'private' && t.access !== 'no' && t.area !== 'yes') {
+    const yes = (v) => v === 'yes' || v === 'designated';
+    const busOnly = (t.access === 'no' || t.motor_vehicle === 'no' || t.motorcar === 'no') && (yes(t.bus) || yes(t.psv) || yes(t.taxi));
+    if (hw && SPEED[hw] !== undefined && t.access !== 'private' && (t.access !== 'no' || busOnly) && t.area !== 'yes') {
       let oneway = 0;
       if (t.oneway === 'yes' || t.oneway === '1' || t.oneway === 'true' || t.junction === 'roundabout' || hw === 'motorway') oneway = 1;
       if (t.oneway === '-1') oneway = -1;
-      let ms = parseInt(t.maxspeed, 10); if (!(ms > 0)) ms = SPEED[hw];
-      ways.push({ cls: hw, name: nameOf(t) || (t.ref ? 'כביש ' + t.ref.split(';')[0] : ''), oneway, speed: ms, rb: t.junction === 'roundabout' ? 1 : 0, refs: it.refs });
+      const legal = parseInt(t.maxspeed, 10) > 0 ? parseInt(t.maxspeed, 10) : 0;
+      const ms = legal || SPEED[hw];
+      const flags = (t.toll === 'yes' ? 1 : 0) | (busOnly ? 2 : 0);
+      ways.push({ cls: hw, name: nameOf(t) || (t.ref ? 'כביש ' + t.ref.split(';')[0] : ''), oneway, speed: ms, max: legal, flags, rb: t.junction === 'roundabout' ? 1 : 0, refs: it.refs });
       return;
     }
     const pt = placeType(t), nm = nameOf(t);
     const hasAddr = t['addr:street'] && t['addr:housenumber'];
     if ((pt && nm) || hasAddr) {
-      bways.push({ name: nm, type: pt, street: t['addr:street'], hn: t['addr:housenumber'], city: t['addr:city'], refs: it.refs.slice(0, 6) });
+      bways.push({ name: nm, type: pt, det: pt ? detailsOf(t, pt) : null, street: t['addr:street'], hn: t['addr:housenumber'], city: t['addr:city'], refs: it.refs.slice(0, 6) });
     }
   });
   log(`מעבר 1: ${nWays} דרכים, נשמרו ${ways.length} כבישים ו-${bways.length} מבנים`);
 
   // מזהים נדרשים
-  let total = 0; for (const w of ways) total += w.refs.length; for (const b of bways) total += b.refs.length;
+  let total = 0; for (const w of ways) total += w.refs.length; for (const b of bways) total += b.refs.length; for (const r of areaWays) total += r.length;
   const need = new Float64Array(total); let q = 0;
+  for (const r of areaWays) for (const x of r) need[q++] = +x;
   for (const w of ways) for (const r of w.refs) need[q++] = +r;
   for (const b of bways) for (const r of b.refs) need[q++] = +r;
   need.sort();
@@ -85,7 +138,7 @@ function readPbf(onItem) {
   log(`צמתים נדרשים: ${u}`);
 
   // ---- מעבר 2: נקודות ----
-  const cityNodes = [], places = [], addrs = [];
+  const cityNodes = [], places = [], addrs = [], alerts = [];
   await readPbf((it) => {
     if (it.type !== 'node') return;
     const i = find(+it.id);
@@ -97,7 +150,11 @@ function readPbf(onItem) {
       else if (['suburb', 'neighbourhood', 'quarter'].includes(t.place)) places.push({ name: nm, type: 'place', lon: it.lon, lat: it.lat });
     }
     const pt = placeType(t);
-    if (pt && nm) places.push({ name: nm, type: pt, lon: it.lon, lat: it.lat });
+    if (pt && nm) places.push({ name: nm, type: pt, lon: it.lon, lat: it.lat, det: detailsOf(t, pt) });
+    // התראות: מצלמות מהירות, מפגשי רכבת, פסי האטה
+    if (t.highway === 'speed_camera' || t.enforcement === 'maxspeed') alerts.push({ type: 1, lon: it.lon, lat: it.lat });
+    else if (t.railway === 'level_crossing') alerts.push({ type: 2, lon: it.lon, lat: it.lat });
+    else if (['bump', 'hump', 'table', 'cushion'].includes(t.traffic_calming)) alerts.push({ type: 3, lon: it.lon, lat: it.lat });
     if (t['addr:street'] && t['addr:housenumber']) addrs.push({ street: t['addr:street'], hn: t['addr:housenumber'], cityName: t['addr:city'], lon: it.lon, lat: it.lat });
   });
   log(`מעבר 2: ${cityNodes.length} יישובים, ${places.length} מקומות, ${addrs.length} כתובות בנקודות`);
@@ -106,7 +163,7 @@ function readPbf(onItem) {
     let x = 0, y = 0, n = 0;
     for (const r of b.refs) { const i = find(+r); if (i >= 0 && !isNaN(lon[i])) { x += lon[i]; y += lat[i]; n++; } }
     if (!n) continue; x /= n; y /= n;
-    if (b.type && b.name) places.push({ name: b.name, type: b.type, lon: x, lat: y });
+    if (b.type && b.name) places.push({ name: b.name, type: b.type, lon: x, lat: y, det: b.det });
     if (b.street && b.hn) addrs.push({ street: b.street, hn: b.hn, cityName: b.city, lon: x, lat: y });
   }
   bways.length = 0;
@@ -153,6 +210,49 @@ function readPbf(onItem) {
   for (const p of places) p.city = nearestCity(p.lon, p.lat);
   log(`יישובים: ${cities.length}`);
 
+  // ---- שטח A: חיבור קטעי הגבול לטבעות, ומילוי לרשת של שורות ----
+  const ringsLL = [];
+  {
+    const segs = areaWays.map((r) => r.map((x) => +x));
+    const used = new Array(segs.length).fill(false);
+    const byEnd = new Map();
+    const addEnd = (id, i) => { let a = byEnd.get(id); if (!a) byEnd.set(id, (a = [])); a.push(i); };
+    segs.forEach((r, i) => { addEnd(r[0], i); addEnd(r[r.length - 1], i); });
+    for (let i = 0; i < segs.length; i++) {
+      if (used[i]) continue;
+      used[i] = true; let ring = segs[i].slice();
+      for (let guard = 0; guard < 100000 && ring[0] !== ring[ring.length - 1]; guard++) {
+        const end = ring[ring.length - 1];
+        const nx = (byEnd.get(end) || []).find((j) => !used[j]);
+        if (nx === undefined) break;
+        used[nx] = true;
+        const r = segs[nx];
+        ring = ring.concat(r[0] === end ? r.slice(1) : r.slice(0, -1).reverse());
+      }
+      const pts = ring.map(find).filter((k) => k >= 0 && !isNaN(lon[k])).map((k) => [lon[k], lat[k]]);
+      if (pts.length >= 4) ringsLL.push(pts);
+    }
+  }
+  const AREA_STEP = 0.001;
+  const areaRows = new Map(); // שורה -> [x0,x1,x0,x1,...]
+  if (ringsLL.length) {
+    let y0 = Infinity, y1 = -Infinity;
+    for (const r of ringsLL) for (const p of r) { if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+    for (let row = Math.floor(y0 / AREA_STEP); row <= Math.ceil(y1 / AREA_STEP); row++) {
+      const y = (row + 0.5) * AREA_STEP, xs = [];
+      for (const r of ringsLL) for (let k = 0; k < r.length; k++) {
+        const a = r[k], b = r[(k + 1) % r.length];
+        if ((a[1] <= y) !== (b[1] <= y)) xs.push(a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]));
+      }
+      if (xs.length >= 2) { xs.sort((p, q2) => p - q2); areaRows.set(row, xs); }
+    }
+  }
+  const inAreaA = (x, y) => {
+    const xs = areaRows.get(Math.floor(y / AREA_STEP)); if (!xs) return false;
+    let n = 0; for (const v of xs) { if (v > x) break; n++; } return n % 2 === 1;
+  };
+  log(`שטח A: ${ringsLL.length} טבעות`);
+
   // ---- צמתים בגרף: נקודה משותפת לכמה כבישים, או קצה של כביש ----
   const useCount = new Uint8Array(u);
   for (const w of ways) {
@@ -175,13 +275,15 @@ function readPbf(onItem) {
     if (coords.length < 2) continue;
     nodes[nodes.length - 1] = gid(idx[idx.length - 1]);
     let sx = 0, sy = 0; for (const c of coords) { sx += c[0]; sy += c[1]; }
-    outWays.push({ cls: w.cls, name: w.name, oneway: w.oneway, speed: w.speed, rb: w.rb, coords, nodes, city: w.name ? nearestCity(sx / coords.length, sy / coords.length) : -1 });
+    let flags = w.flags;
+    if (areaRows.size) { let inA = 0; for (const c of coords) if (inAreaA(c[0], c[1])) inA++; if (inA * 2 >= coords.length) flags |= 4; }
+    outWays.push({ cls: w.cls, name: w.name, oneway: w.oneway, speed: w.speed, max: w.max, flags, rb: w.rb, coords, nodes, city: w.name ? nearestCity(sx / coords.length, sy / coords.length) : -1 });
   }
   log(`כבישים: ${outWays.length}, צמתים בגרף: ${gn}`);
 
   const res = writeKnmap(output, {
     meta: { name: regionName, attribution: '© OpenStreetMap contributors (ODbL)', bbox },
-    ways: outWays, cities, places, addrs: addrs.map((a) => ({ street: a.street, hn: a.hn, city: a.city, lon: a.lon, lat: a.lat })),
+    ways: outWays, cities, places, alerts, addrs: addrs.map((a) => ({ street: a.street, hn: a.hn, city: a.city, lon: a.lon, lat: a.lat })),
   });
   log(`נכתב ${output}: ${(res.bytes / 1e6).toFixed(1)}MB, ${res.geometry} נקודות, ${res.addrs} כתובות, SHA-256 ${res.sha}`);
 })().catch((e) => { console.error(e); process.exit(1); });

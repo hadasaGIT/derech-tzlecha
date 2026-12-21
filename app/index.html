@@ -30,6 +30,7 @@
   <div id="destCard" class="panel hidden">
     <div class="destTitle" id="destTitle"></div>
     <div class="destSub" id="destSub"></div>
+    <div id="destDetails" class="hidden"></div>
     <div class="routeInfo" id="routeInfo"></div>
     <div class="row">
       <button id="goBtn" class="bigBtn primary">יאללה, נוסעים</button>
@@ -50,12 +51,18 @@
     <div class="navStat"><span id="etaTime"></span><small>הגעה</small></div>
     <div class="navStat"><span id="remTime"></span><small>זמן</small></div>
     <div class="navStat"><span id="remDist"></span><small>מרחק</small></div>
+    <div class="navStat speedNow"><span id="curSpeed"></span><small>קמ"ש</small></div>
     <button id="muteBtn" class="bigBtn">השתק</button>
     <button id="stopBtn" class="bigBtn danger">סיום</button>
   </div>
 
   <!-- כפתורים צפים -->
+  <div id="alertChip" class="hidden"></div>
+  <div id="speedSign" class="hidden"><b></b></div>
   <div id="floatBtns">
+    <button id="homeBtn" class="roundBtn" aria-label="מסך הבית וחיפוש חדש">
+      <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/></svg>
+    </button>
     <button id="zoomIn" class="roundBtn" aria-label="הגדל">+</button>
     <button id="zoomOut" class="roundBtn" aria-label="הקטן">−</button>
     <button id="centerBtn" class="roundBtn" aria-label="מרכז">
@@ -73,7 +80,14 @@
     <h2>הגדרות</h2>
     <label class="setting"><input type="checkbox" id="optVoice" checked> הנחיה קולית</label>
     <label class="setting"><input type="checkbox" id="optNight"> מצב לילה</label>
+    <h2>מסלול</h2>
+    <label class="setting"><input type="checkbox" id="optAvoidA"> הימנע משטחי A</label>
+    <label class="setting"><input type="checkbox" id="optAvoidToll"> הימנע מכבישי אגרה</label>
+    <label class="setting"><input type="checkbox" id="optAllowBus"> מותר לנסוע בנת"צים (מוניות ותחבורה ציבורית בלבד)</label>
     <label class="setting"><input type="checkbox" id="optAvoidHw"> הימנע מכבישים מהירים</label>
+    <h2>התראות</h2>
+    <label class="setting"><input type="checkbox" id="optAlerts"> מצלמות, מפגשי רכבת, פסי האטה וחריגה ממהירות</label>
+    <h2>כללי</h2>
     <label class="setting"><input type="checkbox" id="optSim"> נסיעת הדגמה (בלי GPS)</label>
     <div class="setting">מהירות הדגמה: <select id="optSimSpeed"><option value="1">רגילה</option><option value="3" selected>פי 3</option><option value="8">פי 8</option></select></div>
     <h2>מועדפים</h2>

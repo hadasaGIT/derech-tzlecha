@@ -30,6 +30,27 @@ jobs:
           sed -i '/android.permission.INTERNET/d' $M
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n</manifest>#' $M
           cat $M
+      - name: מסך דלוק כל עוד האפליקציה פתוחה
+        run: |
+          F=$(find android/app/src/main/java -name MainActivity.java)
+          PKG=$(head -1 "$F")
+          cat > "$F" <<JAVA
+          $PKG
+
+          import android.os.Bundle;
+          import android.view.WindowManager;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+              }
+          }
+          JAVA
+          sed -i 's/^          //' "$F"
+          cat "$F"
       - name: בניית APK
         working-directory: android
         run: |

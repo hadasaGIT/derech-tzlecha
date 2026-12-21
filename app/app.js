@@ -106,7 +106,7 @@
       if (X[g] < x0) x0 = X[g]; if (X[g] > x1) x1 = X[g]; if (Y[g] < y0) y0 = Y[g]; if (Y[g] > y1) y1 = Y[g];
       vCum[g] = g === g0 ? 0 : vCum[g - 1] + Math.hypot(X[g] - X[g - 1], Y[g] - Y[g - 1]);
     }
-    WAYS[i] = { cls: S.wayCls[i], name: S.wayName[i], oneway: S.wayOneway[i], speed: S.waySpeed[i], rb: S.wayRb[i], city: S.wayCity[i], g0, g1, x0, y0, x1, y1 };
+    WAYS[i] = { cls: S.wayCls[i], name: S.wayName[i], oneway: S.wayOneway[i], speed: S.waySpeed[i], rb: S.wayRb[i], city: S.wayCity[i], flags: S.wayFlags ? S.wayFlags[i] : 0, max: S.wayMax ? S.wayMax[i] : 0, g0, g1, x0, y0, x1, y1 };
     if (S.waySpeed[i] > maxSpeed) maxSpeed = S.waySpeed[i];
   }
 
@@ -146,21 +146,35 @@
     }
   }
 
-  // ---------- אינדקס מרחבי של קטעי כביש ----------
+  // ---------- אינדקס מרחבי של קטעי כביש (מערכים רציפים: טעינה מהירה וחסכונית) ----------
   const CELL = 200;
-  const grid = new Map();
   const cellKey = (cx, cy) => (cx + 100000) * 200000 + (cy + 100000);
+  const cellOf = new Map(); // מפתח תא -> מספר תא
+  let cellCount = 0;
+  const segCells = [];
+  const forSegCells = (g, fn) => {
+    const cx0 = Math.floor(Math.min(X[g], X[g + 1]) / CELL), cx1 = Math.floor(Math.max(X[g], X[g + 1]) / CELL);
+    const cy0 = Math.floor(Math.min(Y[g], Y[g + 1]) / CELL), cy1 = Math.floor(Math.max(Y[g], Y[g + 1]) / CELL);
+    for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) fn(cellKey(cx, cy));
+  };
+  let cnt = new Uint32Array(1 << 16);
   for (let i = 0; i < NW; i++) {
     const w = WAYS[i];
-    for (let g = w.g0; g < w.g1 - 1; g++) {
-      const cx0 = Math.floor(Math.min(X[g], X[g + 1]) / CELL), cx1 = Math.floor(Math.max(X[g], X[g + 1]) / CELL);
-      const cy0 = Math.floor(Math.min(Y[g], Y[g + 1]) / CELL), cy1 = Math.floor(Math.max(Y[g], Y[g + 1]) / CELL);
-      for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
-        const key = cellKey(cx, cy);
-        const arr = grid.get(key); if (arr) arr.push(g); else grid.set(key, [g]);
-      }
-    }
+    for (let g = w.g0; g < w.g1 - 1; g++) forSegCells(g, (key) => {
+      let c = cellOf.get(key); if (c === undefined) { c = cellCount++; cellOf.set(key, c); if (c >= cnt.length) { const n = new Uint32Array(cnt.length * 2); n.set(cnt); cnt = n; } }
+      cnt[c]++;
+    });
   }
+  const cellOff = new Uint32Array(cellCount + 1);
+  for (let c = 0; c < cellCount; c++) cellOff[c + 1] = cellOff[c] + cnt[c];
+  const cellSeg = new Int32Array(cellOff[cellCount]);
+  const cellFill = cellOff.slice(0, cellCount);
+  for (let i = 0; i < NW; i++) {
+    const w = WAYS[i];
+    for (let g = w.g0; g < w.g1 - 1; g++) forSegCells(g, (key) => { cellSeg[cellFill[cellOf.get(key)]++] = g; });
+  }
+  cnt = null;
+  const grid = { get(key) { const c = cellOf.get(key); return c === undefined ? null : cellSeg.subarray(cellOff[c], cellOff[c + 1]); } };
   function projSeg(px, py, ax, ay, bx, by) {
     const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
     let t = L2 > 0 ? ((px - ax) * dx + (py - ay) * dy) / L2 : 0;
@@ -214,9 +228,13 @@
   const speedOf = (w) => w.speed / 3.6;
   function edgeCost(len, w) {
     let c = len / speedOf(w);
+    if (w.flags & 2 && !opts.allowBus) return Infinity;        // נת"צ – סגור לרכב פרטי
     if (opts.avoidHw && isFast(w.cls)) c *= 6;
+    if (opts.avoidToll && w.flags & 1) c *= 8;                // כביש אגרה
+    if (opts.avoidA && w.flags & 4) c *= 40;                   // שטח A
     return c;
   }
+  const drivable = (w) => !(w.flags & 2) || opts.allowBus;
   // מיקום נקודה על קטע הגרף שלה
   function onPiece(s) {
     const g0 = pS[s.g], g1 = pE[s.g];
@@ -225,9 +243,8 @@
   }
   const gPt = (g) => ({ x: X[g], y: Y[g], node: S.gNode[g], way: wayOfG[g] });
   function computeRoute(from, to, heading) {
-    const roadOk = (w) => !isFast(w.cls) || isLink(w.cls) || true;
-    const s = nearestSegment(from.x, from.y, 600, roadOk);
-    const d = nearestSegment(to.x, to.y, 600, (w) => !isFast(w.cls));
+    const s = nearestSegment(from.x, from.y, 600, drivable);
+    const d = nearestSegment(to.x, to.y, 600, (w) => drivable(w) && !isFast(w.cls));
     if (!s || !d) return null;
     const sp = onPiece(s), dp = onPiece(d);
     const sw = WAYS[s.way], dw = WAYS[d.way];
@@ -311,7 +328,46 @@
     }
     const r = { pts: P, cum, cumT, length: cum[cum.length - 1], time: cumT[cumT.length - 1], dest };
     r.maneuvers = buildManeuvers(r);
+    r.alerts = alertsAlong(r);
+    let toll = 0, areaA = 0;
+    for (let i = 0; i < P.length - 1; i++) { const f = WAYS[P[i].way].flags, l = cum[i + 1] - cum[i]; if (f & 1) toll += l; if (f & 4) areaA += l; }
+    r.toll = toll; r.areaA = areaA;
     return r;
+  }
+
+  // ---------- התראות לאורך המסלול: מצלמות, מפגשי רכבת, פסי האטה ----------
+  const KN_ = S.kType ? S.kType.length : 0;
+  const AX = new Float32Array(KN_), AY = new Float32Array(KN_);
+  for (let i = 0; i < KN_; i++) { AX[i] = toX(S.kLon[i] / 1e6); AY[i] = toY(S.kLat[i] / 1e6); }
+  const ALERT = { 1: { name: 'מצלמת מהירות', far: 600, say: true }, 2: { name: 'מפגש מסילת רכבת', far: 400, say: true }, 3: { name: 'פס האטה', far: 120, say: false } };
+  function alertsAlong(r) {
+    if (!KN_) return [];
+    const RC = 60, rg = new Map();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i < r.pts.length - 1; i++) {
+      const a = r.pts[i], b = r.pts[i + 1];
+      x0 = Math.min(x0, a.x, b.x); x1 = Math.max(x1, a.x, b.x); y0 = Math.min(y0, a.y, b.y); y1 = Math.max(y1, a.y, b.y);
+      for (let cx = Math.floor(Math.min(a.x, b.x) / RC); cx <= Math.floor(Math.max(a.x, b.x) / RC); cx++)
+        for (let cy = Math.floor(Math.min(a.y, b.y) / RC); cy <= Math.floor(Math.max(a.y, b.y) / RC); cy++) {
+          const key = cellKey(cx, cy); const arr = rg.get(key); if (arr) arr.push(i); else rg.set(key, [i]);
+        }
+    }
+    const out = [];
+    for (let k = 0; k < KN_; k++) {
+      const x = AX[k], y = AY[k];
+      if (x < x0 - 30 || x > x1 + 30 || y < y0 - 30 || y > y1 + 30) continue;
+      let best = null;
+      for (let cx = Math.floor(x / RC) - 1; cx <= Math.floor(x / RC) + 1; cx++) for (let cy = Math.floor(y / RC) - 1; cy <= Math.floor(y / RC) + 1; cy++) {
+        const arr = rg.get(cellKey(cx, cy)); if (!arr) continue;
+        for (const i of arr) {
+          const a = r.pts[i], b = r.pts[i + 1], p = projSeg(x, y, a.x, a.y, b.x, b.y);
+          if (p.d < 18 && (!best || p.d < best.d)) best = { d: p.d, dist: r.cum[i] + p.t * (r.cum[i + 1] - r.cum[i]) };
+        }
+      }
+      if (best) out.push({ type: S.kType[k], dist: best.dist });
+    }
+    out.sort((a, b) => a.dist - b.dist);
+    return out.filter((a, i) => !i || a.type !== out[i - 1].type || a.dist - out[i - 1].dist > 40);
   }
 
   // ---------- הנחיות פנייה ----------
@@ -382,7 +438,7 @@
   }
 
   // ---------- הגדרות ----------
-  const opts = Object.assign({ voice: true, night: null, avoidHw: false, sim: !!META.demo, simSpeed: 3 }, store.get('opts', {}));
+  const opts = Object.assign({ voice: true, night: null, avoidHw: false, avoidToll: false, avoidA: true, allowBus: false, alerts: true, sim: !!META.demo, simSpeed: 3 }, store.get('opts', {}));
   function saveOpts() { store.set('opts', opts); }
 
   // ---------- ציור המפה ----------
@@ -421,8 +477,10 @@
       route: '#4aa3ff', routeCase: '#0a2a55', done: '#3c4c63' },
   };
   const WID = { motorway: 20, trunk: 17, primary: 15, secondary: 13, tertiary: 11, unclassified: 9, residential: 9, living_street: 6, service: 5 };
-  const PLACE_COL = { synagogue: '#3949ab', mikveh: '#00838f', institution: '#6d4c41', medical: '#c62828', fuel: '#ef6c00', parking: '#1565c0', place: '#455a64' };
-  const PLACE_NAME = { synagogue: 'בית כנסת', mikveh: 'מקווה', institution: 'מוסד', medical: 'רפואה', fuel: 'תחנת דלק', parking: 'חניה', place: 'אזור' };
+  const PLACE_COL = { synagogue: '#3949ab', mikveh: '#00838f', institution: '#6d4c41', medical: '#c62828', fuel: '#ef6c00', parking: '#1565c0', place: '#455a64',
+    pharmacy: '#2e7d32', bank: '#5d4037', post: '#f9a825', food: '#d84315', mall: '#8e24aa', grocery: '#43a047', shop: '#7b1fa2' };
+  const PLACE_NAME = { synagogue: 'בית כנסת', mikveh: 'מקווה', institution: 'מוסד', medical: 'רפואה', fuel: 'תחנת דלק', parking: 'חניה', place: 'אזור',
+    pharmacy: 'בית מרקחת', bank: 'בנק', post: 'דואר', food: 'אוכל', mall: 'קניון', grocery: 'מכולת', shop: 'חנות' };
 
   function roadStyle(cls, st) {
     const n = CLASSES[cls];
@@ -433,10 +491,45 @@
     return { width, fill, rank: rank < 0 ? 2 : rank };
   }
 
-  const PLACES = HDR.places.map((p) => ({ name: p[0], type: p[1], x: toX(p[2] / 1e6), y: toY(p[3] / 1e6), city: p[4] }));
+  // הכנה לציור: דרגה ורוחב לכל כביש, אינדקס מרחבי גס, ומטמון של צורות (Path2D)
+  for (const w of WAYS) {
+    const rs = roadStyle(w.cls, STY.day); w.rank = rs.rank; w.width = rs.width;
+    const cls = w.cls; w.fill = (st) => roadStyle(cls, st).fill;
+  }
+  const FILLS = {};
+  for (const w of WAYS) { const key = w.cls; if (!FILLS[key]) FILLS[key] = { day: roadStyle(key, STY.day).fill, night: roadStyle(key, STY.night).fill }; const f = FILLS[key]; w.fill = (st) => (st === STY.night ? f.night : f.day); }
+  const MAJOR = []; WAYS.forEach((w, i) => { if (w.rank >= 6) MAJOR.push(i); });
+  const WCELL = 2000, wayGrid = new Map();
+  WAYS.forEach((w, i) => {
+    for (let cx = Math.floor(w.x0 / WCELL); cx <= Math.floor(w.x1 / WCELL); cx++) for (let cy = Math.floor(w.y0 / WCELL); cy <= Math.floor(w.y1 / WCELL); cy++) {
+      const key = cellKey(cx, cy); const arr = wayGrid.get(key); if (arr) arr.push(i); else wayGrid.set(key, [i]);
+    }
+  });
+  const seen = new Int32Array(WAYS.length); let stamp = 0;
+  const pathCache = new Map();
+  function wayPath(i) {
+    let p = pathCache.get(i);
+    if (!p) {
+      const w = WAYS[i]; p = new Path2D(); p.moveTo(X[w.g0], Y[w.g0]);
+      for (let g = w.g0 + 1; g < w.g1; g++) p.lineTo(X[g], Y[g]);
+      if (pathCache.size > 60000) pathCache.clear();
+      pathCache.set(i, p);
+    }
+    return p;
+  }
+
+  const PLACES = HDR.places.map((p) => ({ name: p[0], type: p[1], x: toX(p[2] / 1e6), y: toY(p[3] / 1e6), city: p[4], det: p[5] || null }));
 
   let drawPending = false;
-  function requestDraw() { if (!drawPending) { drawPending = true; requestAnimationFrame(draw); } }
+  let lastDraw = 0;
+  function requestDraw() {
+    if (drawPending) return;
+    drawPending = true;
+    const minGap = state && state.nav ? 66 : 0; // בזמן נסיעה: עד 15 ציורים בשנייה
+    const wait = Math.max(0, lastDraw + minGap - performance.now());
+    const go = () => requestAnimationFrame((t) => { lastDraw = performance.now(); draw(); });
+    if (wait > 0) setTimeout(go, wait); else go();
+  }
 
   function draw() {
     drawPending = false;
@@ -446,30 +539,34 @@
     const rad = Math.hypot(W, H) / cam.scale;
     const vx0 = cam.x - rad, vx1 = cam.x + rad, vy0 = cam.y - rad, vy1 = cam.y + rad;
     const visible = [];
-    for (let i = 0; i < WAYS.length; i++) {
+    stamp++;
+    const consider = (i) => {
+      if (seen[i] === stamp) return; seen[i] = stamp;
       const w = WAYS[i];
-      if (w.x1 < vx0 || w.x0 > vx1 || w.y1 < vy0 || w.y0 > vy1) continue;
-      const s = roadStyle(w.cls, st);
-      if (s.rank <= 1 && cam.scale < 0.35) continue;
-      if (s.rank <= 3 && cam.scale < 0.08) continue;
-      if (s.rank <= 5 && cam.scale < 0.012) continue;
-      visible.push([s.rank, i, s]);
-    }
-    visible.sort((a, b) => a[0] - b[0]);
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const pathOf = (w) => {
-      ctx.beginPath();
-      let lx = -1e9, ly = -1e9;
-      for (let g = w.g0; g < w.g1; g++) {
-        const [sx, sy] = w2s(X[g], Y[g]);
-        if (g === w.g0) ctx.moveTo(sx, sy);
-        else if (g === w.g1 - 1 || Math.abs(sx - lx) + Math.abs(sy - ly) > 2) ctx.lineTo(sx, sy); else continue;
-        lx = sx; ly = sy;
-      }
+      if (w.x1 < vx0 || w.x0 > vx1 || w.y1 < vy0 || w.y0 > vy1) return;
+      const rank = w.rank;
+      if (rank <= 1 && cam.scale < 0.35) return;
+      if (rank <= 3 && cam.scale < 0.08) return;
+      if (rank <= 5 && cam.scale < 0.012) return;
+      visible.push(i);
     };
-    const pxw = (s) => Math.max(s.rank >= 6 ? 3 : 1.5, s.width * cam.scale);
-    for (const [, i, s] of visible) { pathOf(WAYS[i]); ctx.strokeStyle = st.casing; ctx.lineWidth = pxw(s) + 2; ctx.stroke(); }
-    for (const [, i, s] of visible) { pathOf(WAYS[i]); ctx.strokeStyle = s.fill; ctx.lineWidth = pxw(s); ctx.stroke(); }
+    if (cam.scale < 0.08) { for (const i of MAJOR) consider(i); }
+    else {
+      const c0 = Math.floor(vx0 / WCELL), c1 = Math.floor(vx1 / WCELL), r0 = Math.floor(vy0 / WCELL), r1 = Math.floor(vy1 / WCELL);
+      for (let cx = c0; cx <= c1; cx++) for (let cy = r0; cy <= r1; cy++) { const arr = wayGrid.get(cellKey(cx, cy)); if (arr) for (const i of arr) consider(i); }
+    }
+    visible.sort((a, b) => WAYS[a].rank - WAYS[b].rank);
+    // ציור בקואורדינטות עולם עם טרנספורמציה אחת: מהיר בהרבה מחישוב כל נקודה
+    const co = Math.cos(cam.rot), si = Math.sin(cam.rot), k = cam.scale;
+    const ma = co * k, mc = -si * k, mb = -si * k, md = -co * k;
+    const me_ = W / 2 - (cam.x * ma + cam.y * mc), mf = H * camYFrac - (cam.x * mb + cam.y * md);
+    ctx.save();
+    ctx.setTransform(DPR * ma, DPR * mb, DPR * mc, DPR * md, DPR * me_, DPR * mf);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const pxw = (w) => Math.max(w.rank >= 6 ? 3 : 1.5, w.width * k);
+    for (const i of visible) { const w = WAYS[i]; ctx.strokeStyle = st.casing; ctx.lineWidth = (pxw(w) + 2) / k; ctx.stroke(wayPath(i)); }
+    for (const i of visible) { const w = WAYS[i]; ctx.strokeStyle = w.fill(st); ctx.lineWidth = pxw(w) / k; ctx.stroke(wayPath(i)); }
+    ctx.restore();
 
     // מסלול
     if (state.route) drawRoute(st);
@@ -485,6 +582,7 @@
       }
     }
     drawStreetLabels(visible, st);
+    drawAlertsOnMap(vx0, vx1, vy0, vy1);
     // שמות שכונות ויישובים לפי רמת ההגדלה
     const taken = [];
     const placeLabel = (name, x, y, size) => {
@@ -558,9 +656,11 @@
   function drawStreetLabels(visible, st) {
     if (cam.scale < 0.25) return;
     const boxes = [];
-    const ordered = visible.slice().sort((a, b) => b[0] - a[0]);
-    for (const [rank, i] of ordered) {
-      const w = WAYS[i]; if (!w.name) continue;
+    const ordered = visible.slice().reverse();
+    const t0 = performance.now();
+    for (const i of ordered) {
+      if (boxes.length > 45 || performance.now() - t0 > 6) break; // תקציב זמן: המפה נשארת חלקה
+      const w = WAYS[i], rank = w.rank; if (!w.name) continue;
       if (rank <= 2 && cam.scale < 0.7) continue;
       const text = NAMES[w.name];
       let best = null;
@@ -638,6 +738,11 @@
     if (state.nav) return;
     hideResults();
     const [wx, wy] = s2w(sx, sy);
+    if (cam.scale > 0.5) {
+      let best = null, bd = 26 / cam.scale;
+      for (const p of PLACES) { if (p.type === 'place') continue; const d = Math.hypot(p.x - wx, p.y - wy); if (d < bd) { bd = d; best = p; } }
+      if (best) { selectDest(placeResult(best, 0)); return; }
+    }
     state.pick = { x: wx, y: wy };
     show($('pointMenu')); hide($('destCard')); document.body.classList.add('hasCard');
     requestDraw();
@@ -711,7 +816,7 @@
   }
 
   // ---------- חיפוש (עם הבחנה בין יישובים) ----------
-  const norm = (s) => (s || '').replace(/[\u0591-\u05C7]/g, '').replace(/["'״׳`]/g, '').replace(/[\-\.,]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(רחוב|רח)\s+/, '');
+  const norm = (s) => (s || '').toLowerCase().replace(/[\u0591-\u05C7]/g, '').replace(/["'״׳`]/g, '').replace(/[\-\.,]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(רחוב|רח)\s+/, '');
   const CITIES = HDR.cities.map((c) => ({ name: c[0], type: c[1], x: toX(c[2] / 1e6), y: toY(c[3] / 1e6), n: norm(c[0]) }));
   const cityName = (i) => (i >= 0 && CITIES[i] ? CITIES[i].name : '');
   const STREETS = new Map(); // "שם|יישוב" -> {name, city, n, ways:[], addrs:Map}
@@ -733,7 +838,20 @@
     }
     return s.addrs.values().next().value;
   }
-  PLACES.forEach((p) => { p.n = norm(p.name); });
+  PLACES.forEach((p) => { p.n = norm(p.name); if (p.det && p.det.k) p.kn = norm(p.det.k); });
+  // מיקום משוער של מספר בית שלא קיים במפה: לפי המספרים הקרובים באותו רחוב
+  function interpolateHn(s, hn) {
+    const n = parseInt(hn, 10); if (!(n > 0)) return null;
+    let lo = null, hi = null, loS = null, hiS = null;
+    for (const [k, p] of s.addrs) {
+      const v = parseInt(k, 10); if (!(v > 0)) continue;
+      const same = v % 2 === n % 2;
+      if (v < n) { if (!lo || (same && !loS) || ((same || !loS) && v > lo.v)) { lo = { v, p }; loS = same; } }
+      else if (v > n) { if (!hi || (same && !hiS) || ((same || !hiS) && v < hi.v)) { hi = { v, p }; hiS = same; } }
+    }
+    if (lo && hi) { const t = (n - lo.v) / (hi.v - lo.v); return { x: lo.p.x + (hi.p.x - lo.p.x) * t, y: lo.p.y + (hi.p.y - lo.p.y) * t }; }
+    const one = lo || hi; return one ? one.p : null;
+  }
   // מזהה שם יישוב בתחילת השאילתה או בסופה ("הרב קוק 5 בני ברק", "בני ברק הרב קוק 5")
   function splitCity(q) {
     let best = null;
@@ -771,14 +889,19 @@
         if (hn) {
           const a = s.addrs.get(hn);
           if (a) out.push({ title: s.name + ' ' + hn, sub: cn || 'כתובת', x: a.x, y: a.y, sc: sc - 0.5, col: '#555' });
-          else { const p = streetPoint(s); out.push({ title: s.name, sub: (cn ? cn + ' · ' : '') + `מספר ${hn} לא נמצא במפה`, x: p.x, y: p.y, sc: sc + 0.5, col: '#999' }); }
+          else {
+            const ip = interpolateHn(s, hn);
+            if (ip) out.push({ title: s.name + ' ' + hn, sub: (cn ? cn + ' · ' : '') + 'מיקום משוער', x: ip.x, y: ip.y, sc: sc - 0.3, col: '#555' });
+            else { const p = streetPoint(s); out.push({ title: s.name + ' ' + hn, sub: (cn ? cn + ' · ' : '') + 'מספר הבית לא במפה – ניווט לרחוב', x: p.x, y: p.y, sc: sc, col: '#999' }); }
+          }
         } else { const p = streetPoint(s); out.push({ title: s.name, sub: cn || 'רחוב', x: p.x, y: p.y, sc, col: '#999' }); }
       }
       if (!hn) {
         for (const p of PLACES) {
           if (!sameCityName(p.city)) continue;
-          const sc = score(p.n); if (sc < 0) continue;
-          out.push({ title: p.name, sub: (PLACE_NAME[p.type] || '') + (p.city >= 0 ? ' · ' + cityName(p.city) : ''), x: p.x, y: p.y, sc: sc - 0.2, col: PLACE_COL[p.type] });
+          let sc = score(p.n); if (sc < 0 && p.kn) { const k2 = score(p.kn); if (k2 >= 0) sc = k2 + 0.3; }
+          if (sc < 0) continue;
+          out.push(placeResult(p, sc - 0.2));
         }
         if (!cs) for (const c of CITIES) { const sc = score(c.n); if (sc >= 0 && sc <= 1) out.push({ title: c.name, sub: 'יישוב', x: c.x, y: c.y, sc: sc - 0.3, col: '#455a64' }); }
       }
@@ -788,10 +911,68 @@
     out.sort((a, b) => (a.sc + (cs ? 0 : Math.min(2, a.d / 20000))) - (b.sc + (cs ? 0 : Math.min(2, b.d / 20000))) || a.d - b.d);
     return out.slice(0, 20);
   }
+  function placeKind(p) { return (p.det && p.det.sub) || PLACE_NAME[p.type] || ''; }
+  function placeResult(p, sc) {
+    const oh = p.det && p.det.oh ? openState(p.det.oh) : null;
+    return { title: p.name, sub: placeKind(p) + (p.city >= 0 ? ' · ' + cityName(p.city) : '') + (oh ? ' · ' + oh.short : ''), x: p.x, y: p.y, sc, col: PLACE_COL[p.type], place: p };
+  }
+
+  // ---------- שעות פתיחה (פורמט OpenStreetMap) ----------
+  const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'], DAY_HE = ["א'", "ב'", "ג'", "ד'", "ה'", "ו'", 'שבת'];
+  function parseOH(str) {
+    if (!str) return null;
+    if (/^\s*24\/7\s*$/.test(str)) return Array.from({ length: 7 }, () => [[0, 1440]]);
+    const week = Array.from({ length: 7 }, () => null);
+    let any = false;
+    for (let rule of str.split(';')) {
+      rule = rule.trim(); if (!rule || /^PH|^SH/.test(rule)) continue;
+      const m = rule.match(/^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?,?\s*)+)?\s*(.*)$/);
+      if (!m) return null;
+      let days = [0, 1, 2, 3, 4, 5, 6];
+      if (m[1]) {
+        days = [];
+        for (const part of m[1].split(',').map((x) => x.trim()).filter(Boolean)) {
+          const [a, b] = part.split('-'); const ia = DAYS.indexOf(a), ib = b ? DAYS.indexOf(b) : ia;
+          if (ia < 0 || ib < 0) return null;
+          for (let d = ia; ; d = (d + 1) % 7) { days.push(d); if (d === ib) break; }
+        }
+      }
+      const rest = m[2].trim();
+      let ranges = [];
+      if (/^(off|closed)$/i.test(rest)) ranges = [];
+      else {
+        for (const t of rest.split(',')) {
+          const tm = t.trim().match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/); if (!tm) return null;
+          const from = +tm[1] * 60 + +tm[2]; let to = +tm[3] * 60 + +tm[4]; if (to <= from) to += 1440;
+          ranges.push([from, to]);
+        }
+      }
+      for (const d of days) week[d] = ranges;
+      any = true;
+    }
+    return any ? week.map((r) => r || []) : null;
+  }
+  const mm = (v) => { v %= 1440; return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); };
+  function openState(str, now = new Date()) {
+    const wk = parseOH(str); if (!wk) return null;
+    const d = now.getDay(), t = now.getHours() * 60 + now.getMinutes();
+    for (const [a, b] of wk[d]) if (t >= a && t < b) return { open: true, short: 'פתוח עד ' + mm(b), wk };
+    for (const [a, b] of wk[(d + 6) % 7]) if (b > 1440 && t < b - 1440) return { open: true, short: 'פתוח עד ' + mm(b), wk };
+    const next = wk[d].find(([a]) => a > t);
+    return { open: false, short: next ? 'סגור, נפתח ב-' + mm(next[0]) : 'סגור עכשיו', wk };
+  }
+  function ohLines(wk) {
+    const lines = [];
+    const fmt = (r) => (r.length ? r.map(([a, b]) => '\u2066' + mm(a) + '–' + mm(b) + '\u2069').join(', ') : 'סגור'); // שעות משמאל לימין גם בתוך טקסט עברי
+    let i = 0;
+    while (i < 7) { let j = i; while (j + 1 < 7 && fmt(wk[j + 1]) === fmt(wk[i])) j++; lines.push((i === j ? DAY_HE[i] : DAY_HE[i] + '–' + DAY_HE[j]) + ': ' + fmt(wk[i])); i = j + 1; }
+    return lines;
+  }
+
   function nearby(type) {
     const here = state.me || { x: cam.x, y: cam.y };
     return PLACES.filter((p) => p.type === type && Math.abs(p.x - here.x) < 40000 && Math.abs(p.y - here.y) < 40000)
-      .map((p) => ({ title: p.name, sub: PLACE_NAME[p.type] + (p.city >= 0 ? ' · ' + cityName(p.city) : ''), x: p.x, y: p.y, col: PLACE_COL[p.type], d: Math.hypot(p.x - here.x, p.y - here.y) }))
+      .map((p) => Object.assign(placeResult(p, 0), { d: Math.hypot(p.x - here.x, p.y - here.y) }))
       .sort((a, b) => a.d - b.d).slice(0, 20);
   }
 
@@ -814,7 +995,7 @@
   function homeResults() {
     const head = document.createElement('div');
     const cats = document.createElement('div'); cats.className = 'cats';
-    for (const [type, lbl] of [['synagogue', 'בתי כנסת'], ['mikveh', 'מקוואות'], ['fuel', 'תחנות דלק'], ['parking', 'חניה'], ['medical', 'רפואה']]) {
+    for (const [type, lbl] of [['synagogue', 'בתי כנסת'], ['mikveh', 'מקוואות'], ['fuel', 'תחנות דלק'], ['grocery', 'מכולות וסופר'], ['pharmacy', 'בתי מרקחת'], ['shop', 'חנויות'], ['mall', 'קניונים'], ['parking', 'חניה'], ['medical', 'רפואה'], ['bank', 'בנקים'], ['post', 'דואר']]) {
       if (!PLACES.some((p) => p.type === type)) continue;
       const b = document.createElement('button'); b.className = 'cat'; b.textContent = lbl;
       b.onclick = () => renderResults(nearby(type));
@@ -830,7 +1011,12 @@
   function hideResults() { hide(resultsEl); }
   const input = $('searchInput');
   input.addEventListener('focus', () => { if (state.nav) { input.blur(); return; } hide($('pointMenu')); state.pick = null; input.value ? renderResults(search(input.value)) : homeResults(); });
-  input.addEventListener('input', () => { $('clearSearch').classList.toggle('hidden', !input.value); input.value ? renderResults(search(input.value)) : homeResults(); });
+  let searchTimer = null;
+  input.addEventListener('input', () => {
+    $('clearSearch').classList.toggle('hidden', !input.value);
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { input.value ? renderResults(search(input.value)) : homeResults(); }, 120);
+  });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const r = search(input.value); if (r[0]) { hideResults(); input.blur(); selectDest(r[0]); } } });
   $('clearSearch').onclick = () => { input.value = ''; hide($('clearSearch')); homeResults(); input.focus(); };
 
@@ -845,6 +1031,7 @@
     state.pick = null; hide($('pointMenu'));
     state.dest = { x: r.x, y: r.y, title: r.title, sub: r.sub || '' };
     $('destTitle').textContent = r.title; $('destSub').textContent = r.sub || '';
+    renderDetails(r.place);
     const start = currentStart();
     const route = computeRoute(start, state.dest, start.heading);
     state.route = route;
@@ -857,12 +1044,39 @@
       if (ss && new Date().getDay() === 5 && eta > new Date(ss.getTime() - 40 * 60e3) && eta.getDate() === ss.getDate()) {
         $('routeInfo').innerHTML += `<div style="color:var(--danger);font-size:17px;margin-top:6px">שימו לב: ערב שבת – ההגעה המשוערת קרובה לשקיעה (${hhmm(ss)})</div>`;
       }
+      const warn = [];
+      if (route.areaA > 50) warn.push('המסלול עובר בשטח A');
+      if (route.toll > 50) warn.push('המסלול כולל כביש אגרה');
+      if (route.alerts.some((a) => a.type === 1)) warn.push(route.alerts.filter((a) => a.type === 1).length + ' מצלמות מהירות בדרך');
+      if (warn.length) $('routeInfo').innerHTML += `<div class="warn">${warn.join(' · ')}</div>`;
       fitRoute(route);
     }
     $('favBtn').textContent = isFav(state.dest) ? 'הוסר' : 'שמור';
     $('favBtn').textContent = isFav(state.dest) ? 'במועדפים' : 'שמור';
     show($('destCard')); document.body.classList.add('hasCard');
     requestDraw();
+  }
+  function renderDetails(p) {
+    const el = $('destDetails'); el.innerHTML = '';
+    if (!p || !p.det) { hide(el); return; }
+    const d = p.det, rows = [];
+    if (d.br) rows.push(['רשת', d.br]);
+    if (d.ko) rows.push(['כשרות', d.ko]);
+    if (d.ad) rows.push(['כתובת', d.ad]);
+    if (d.ph) rows.push(['טלפון', d.ph]);
+    if (d.oh) {
+      const st = openState(d.oh);
+      if (st) { rows.push(['עכשיו', st.short]); rows.push(['שעות', ohLines(st.wk).join('\n')]); }
+      else rows.push(['שעות', d.oh]);
+    }
+    for (const [k, v] of rows) {
+      const row = document.createElement('div'); row.className = 'det';
+      const a = document.createElement('span'); a.textContent = k;
+      const b = document.createElement('span'); b.textContent = v;
+      if (k === 'עכשיו') b.className = /^פתוח/.test(v) ? 'open' : 'closed';
+      row.append(a, b); el.appendChild(row);
+    }
+    rows.length ? show(el) : hide(el);
   }
   function fitRoute(r) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -880,6 +1094,15 @@
     store.set('favs', favs.slice(0, 20)); $('favBtn').textContent = isFav(d) ? 'במועדפים' : 'שמור'; renderFavs();
   };
   $('cancelDest').onclick = clearDest;
+  function goHome() {
+    if (state.nav) return;
+    clearDest(); state.pick = null; hide($('pointMenu')); hide($('menu'));
+    input.value = ''; hide($('clearSearch'));
+    if (state.me) { cam.x = state.me.x; cam.y = state.me.y; }
+    cam.rot = 0; camYFrac = 0.5; requestDraw();
+    input.focus();
+  }
+  $('homeBtn').onclick = goHome;
   function clearDest() {
     state.dest = null; state.route = null; hide($('destCard')); document.body.classList.remove('hasCard'); camYFrac = 0.5; requestDraw();
   }
@@ -899,14 +1122,24 @@
     show($('navBanner')); show($('navBottom'));
     document.body.classList.remove('hasCard'); document.body.classList.add('navigating');
     if (opts.sim || !state.gpsOk) startSim();
+    keepAwake(true);
     updateNav(); speak(state.route.maneuvers[0] ? 'מתחילים. ' + state.route.maneuvers[0].text : 'מתחילים');
   }
   $('stopBtn').onclick = stopNav;
   function stopNav() {
-    stopSim(); state.nav = null; clearDest();
+    stopSim(); state.nav = null; clearDest(); keepAwake(false); hide($('alertChip')); hide($('speedSign'));
     hide($('navBanner')); hide($('navBottom')); show($('searchBar'));
     document.body.classList.remove('navigating'); cam.rot = 0; camYFrac = 0.5; requestDraw();
   }
+  // מסך דלוק בזמן נסיעה (באפליקציה המותקנת הוא דלוק תמיד; בדפדפן – דרך Wake Lock)
+  let wakeLock = null;
+  async function keepAwake(on) {
+    try {
+      if (on && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+      if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+    } catch (e) { /* לא נתמך – ממשיכים */ }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.nav) keepAwake(true); });
   $('muteBtn').onclick = () => { muted = !muted; $('muteBtn').textContent = muted ? 'השמע' : 'השתק'; if (muted && 'speechSynthesis' in window) speechSynthesis.cancel(); };
 
   function onPosition(p) {
@@ -965,6 +1198,7 @@
     const remT = Math.max(0, r.time - timeAt(r, nav.along)), remD = Math.max(0, r.length - nav.along);
     $('remTime').textContent = fmtTime(remT); $('remDist').textContent = fmtDist(remD);
     $('etaTime').textContent = hhmm(new Date(Date.now() + remT * 1000));
+    updateAlerts();
     // הנחיות קוליות
     const v = state.me && state.me.speed != null ? state.me.speed : 13;
     const far = v > 19 ? 1000 : 400;
@@ -977,6 +1211,42 @@
     if (toM <= Math.max(30, v * 3) && !nav.spoken.has(key('n'))) { nav.spoken.add(key('n')); nav.spoken.add(key('m')); nav.spoken.add(key('f')); speak('עכשיו, ' + next.text); }
     else if (toM <= 160 && toM > 60 && !nav.spoken.has(key('m'))) { nav.spoken.add(key('m')); nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', ' + next.text); }
     else if (toM <= far && toM > far * 0.6 && !nav.spoken.has(key('f'))) { nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', ' + next.text); }
+  }
+  // ---------- התראות בזמן נסיעה ומהירות מותרת ----------
+  let lastSpeedBeep = 0;
+  function updateAlerts() {
+    const r = state.route, nav = state.nav; if (!r || !nav) return;
+    // מהירות מותרת בקטע הנוכחי
+    const p = pointAt(r, nav.along), w = WAYS[r.pts[p.i].way];
+    const sign = $('speedSign'), v = state.me && state.me.speed != null ? state.me.speed * 3.6 : null;
+    if (w && w.max) {
+      sign.querySelector('b').textContent = w.max; show(sign);
+      const over = v != null && v > w.max + 5;
+      sign.classList.toggle('over', over);
+      if (over && opts.alerts && Date.now() - lastSpeedBeep > 15000) { lastSpeedBeep = Date.now(); beep(); }
+    } else hide(sign);
+    $('curSpeed').textContent = v != null ? Math.round(v) : '';
+    // התראה קרובה לאורך המסלול
+    const chip = $('alertChip');
+    if (!opts.alerts) { hide(chip); return; }
+    const a = r.alerts.find((x) => x.dist > nav.along - 5 && x.dist - nav.along < ALERT[x.type].far);
+    if (!a) { hide(chip); return; }
+    const toA = Math.max(0, a.dist - nav.along);
+    chip.textContent = ALERT[a.type].name + ' · ' + fmtDist(toA); chip.dataset.t = a.type; show(chip);
+    const key = 'al' + a.dist.toFixed(0);
+    if (ALERT[a.type].say && !nav.spoken.has(key)) { nav.spoken.add(key); speak(`בעוד ${sayDist(toA)}, ${ALERT[a.type].name}`); }
+  }
+  function drawAlertsOnMap(vx0, vx1, vy0, vy1) {
+    if (cam.scale < 0.4 || !KN_) return;
+    for (let k = 0; k < KN_; k++) {
+      const t = S.kType[k]; if (t === 3 && cam.scale < 1) continue;
+      if (AX[k] < vx0 || AX[k] > vx1 || AY[k] < vy0 || AY[k] > vy1) continue;
+      const [sx, sy] = w2s(AX[k], AY[k]); if (sx < -20 || sy < -20 || sx > W + 20 || sy > H + 20) continue;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sx - 9, sy - 9, 18, 18, 4) : ctx.rect(sx - 9, sy - 9, 18, 18);
+      ctx.fillStyle = t === 1 ? '#c62828' : t === 2 ? '#212121' : '#f9a825'; ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr';
+      ctx.fillText(t === 1 ? '◉' : t === 2 ? '✕' : '∩', sx, sy + 1);
+    }
   }
   function timeAt(r, s) {
     const p = pointAt(r, s), i = p.i, seg = r.cum[i + 1] - r.cum[i] || 1;
@@ -1043,12 +1313,26 @@
         if (heading == null || isNaN(heading)) heading = state.me ? state.me.heading : 0;
         lastFix = { x, y, t: pos.timestamp };
         const first = !state.gpsCentered && !state.nav && !state.route;
-        onPosition({ x, y, heading, speed, src: 'gps' });
+        smoothTo({ x, y, heading, speed, src: 'gps' });
         if (first) { state.gpsCentered = true; cam.x = x; cam.y = y; cam.rot = 0; cam.scale = Math.max(cam.scale, 0.6); requestDraw(); }
         if (speed != null) { $('speedChip').textContent = Math.round(speed * 3.6) + ' קמ"ש'; show($('speedChip')); }
         updateSun();
       }, () => { state.gpsOk = false; setGps('אין קליטת GPS', 'warn'); }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
     } catch (e) { setGps('אין GPS במכשיר', 'warn'); }
+  }
+  // תנועה חלקה בין קריאות GPS (בערך פעם בשנייה) – הרכב לא "קופץ" על המפה
+  let smoothAnim = null;
+  function smoothTo(p) {
+    const from = state.me;
+    if (!state.nav || !from || from.src !== 'gps' || Math.hypot(p.x - from.x, p.y - from.y) > 150) { onPosition(p); return; }
+    if (smoothAnim) cancelAnimationFrame(smoothAnim.raf);
+    const t0 = performance.now(), dur = 900, h0 = from.heading || 0, dh = (((p.heading || 0) - h0) % 360 + 540) % 360 - 180;
+    const step = () => {
+      const t = Math.min(1, (performance.now() - t0) / dur);
+      onPosition({ x: from.x + (p.x - from.x) * t, y: from.y + (p.y - from.y) * t, heading: h0 + dh * t, speed: p.speed, src: 'gps' });
+      if (t < 1) smoothAnim.raf = requestAnimationFrame(step); else smoothAnim = null;
+    };
+    smoothAnim = { raf: requestAnimationFrame(step) };
   }
   function setGps(text, cls) { const c = $('gpsChip'); c.textContent = text; c.className = 'chip ' + (cls || ''); }
 
@@ -1057,7 +1341,7 @@
   $('closeMenu').onclick = () => hide($('menu'));
   const bind = (id, key, after) => { const el = $(id); if (el.type === 'checkbox') el.checked = !!opts[key]; else el.value = String(opts[key]); el.onchange = () => { opts[key] = el.type === 'checkbox' ? el.checked : Number(el.value); saveOpts(); after && after(); }; };
   if (opts.night == null) { const h = new Date().getHours(); opts.night = h < 6 || h >= 18; }
-  bind('optVoice', 'voice'); bind('optNight', 'night', applyNight); bind('optAvoidHw', 'avoidHw'); bind('optSim', 'sim'); bind('optSimSpeed', 'simSpeed');
+  bind('optVoice', 'voice'); bind('optNight', 'night', applyNight); bind('optAvoidHw', 'avoidHw'); bind('optAvoidToll', 'avoidToll'); bind('optAvoidA', 'avoidA'); bind('optAllowBus', 'allowBus'); bind('optAlerts', 'alerts'); bind('optSim', 'sim'); bind('optSimSpeed', 'simSpeed');
   function applyNight() { document.body.classList.toggle('night', !!opts.night); requestDraw(); }
   function renderFavs() {
     const el = $('favList'); el.innerHTML = '';

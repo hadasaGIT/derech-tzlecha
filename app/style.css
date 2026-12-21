@@ -15,13 +15,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .hidden { display: none !important; }
 .panel { background: var(--panel); border-radius: 14px; box-shadow: var(--shadow); }
 
-#searchBar { position: absolute; top: 12px; right: 12px; left: 12px; max-width: 560px; display: flex; align-items: center; padding: 6px; gap: 4px; }
-#searchInput { flex: 1; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 20px; padding: 12px 8px; min-width: 0; }
-.iconBtn { width: 52px; height: 52px; border: 0; background: transparent; border-radius: 10px; display: grid; place-items: center; cursor: pointer; }
+#searchBar { position: absolute; top: 8px; right: 8px; left: 8px; max-width: 560px; display: flex; align-items: center; padding: 2px 4px; gap: 2px; }
+#searchInput { flex: 1; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 18px; padding: 10px 6px; min-width: 0; }
+.iconBtn { width: 46px; height: 46px; border: 0; background: transparent; border-radius: 10px; display: grid; place-items: center; cursor: pointer; }
 .iconBtn:active { background: var(--line); }
 .iconBtn svg, .roundBtn svg { width: 28px; height: 28px; stroke: var(--ink); stroke-width: 2.2; fill: none; stroke-linecap: round; }
 
-#results { position: absolute; top: 84px; right: 12px; left: 12px; max-width: 560px; max-height: calc(100% - 110px); overflow-y: auto; padding: 6px 0; }
+#results { position: absolute; top: 66px; right: 12px; left: 12px; max-width: 560px; max-height: calc(100% - 110px); overflow-y: auto; padding: 6px 0; }
 .res { padding: 14px 18px; border-bottom: 1px solid var(--line); cursor: pointer; display: flex; gap: 12px; align-items: center; min-height: 64px; }
 .res:last-child { border-bottom: 0; }
 .res:active { background: var(--line); }
@@ -32,33 +32,42 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .cat { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 22px; padding: 10px 16px; font-size: 17px; cursor: pointer; }
 .sectionLbl { color: var(--quiet); font-size: 14px; padding: 8px 18px 2px; }
 
-#destCard { position: absolute; bottom: 12px; right: 12px; left: 12px; max-width: 560px; padding: 16px 18px; }
-.destTitle { font-size: 22px; font-weight: 700; }
+#destCard { position: absolute; bottom: 8px; right: 8px; left: 8px; max-width: 560px; padding: 12px 14px; max-height: 70%; overflow-y: auto; }
+.destTitle { font-size: 20px; font-weight: 700; }
 .destSub { color: var(--quiet); margin-top: 2px; }
-.routeInfo { margin: 10px 0 12px; font-size: 20px; }
+.routeInfo { margin: 8px 0 10px; font-size: 18px; }
+.routeInfo .warn { color: var(--danger); font-size: 15px; margin-top: 4px; }
+#destDetails { margin-top: 8px; font-size: 15px; border-top: 1px solid var(--line); padding-top: 6px; }
+.det { display: flex; gap: 10px; padding: 2px 0; }
+.det span:first-child { color: var(--quiet); min-width: 52px; }
+.det span:last-child { white-space: pre-line; }
+.det .open { color: #2e7d32; font-weight: 700; } .det .closed { color: var(--danger); font-weight: 700; }
 .routeInfo b { color: var(--accent); }
 .row { display: flex; gap: 10px; }
-.bigBtn { min-height: 64px; padding: 0 20px; font-size: 19px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; font-family: inherit; }
+.bigBtn { min-height: 54px; padding: 0 16px; font-size: 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; font-family: inherit; }
 .bigBtn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; flex: 1; }
 .bigBtn.danger { background: var(--danger); color: #fff; border-color: var(--danger); font-weight: 700; }
 .bigBtn:active { filter: brightness(.9); }
 
-#navBanner { position: absolute; top: 12px; right: 12px; left: 12px; max-width: 620px; background: var(--banner); color: #fff; border-radius: 16px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 16px; padding: 14px 18px; }
-#turnIcon { width: 84px; height: 84px; flex: none; }
+#navBanner { position: absolute; top: 8px; right: 8px; left: 8px; max-width: 520px; background: var(--banner); color: #fff; border-radius: 14px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 12px; padding: 8px 14px; }
+#turnIcon { width: 52px; height: 52px; flex: none; }
 #turnIcon svg { width: 100%; height: 100%; stroke: #fff; fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
-#navDist { font-size: 40px; font-weight: 800; line-height: 1.05; }
-#navInstr { font-size: 22px; margin-top: 4px; }
+#navDist { font-size: 28px; font-weight: 800; line-height: 1.05; }
+#navInstr { font-size: 17px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.navText { min-width: 0; flex: 1; }
 
-#navBottom { position: absolute; bottom: 12px; right: 12px; left: 12px; max-width: 620px; display: flex; align-items: center; gap: 14px; padding: 10px 14px; }
-.navStat { flex: 1; text-align: center; }
-.navStat span { display: block; font-size: 26px; font-weight: 800; }
-.navStat small { color: var(--quiet); font-size: 14px; }
+#navBottom { position: absolute; bottom: 8px; right: 8px; left: 8px; max-width: 520px; display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 12px; }
+.navStat { flex: 1; text-align: center; min-width: 0; }
+.navStat span { display: block; font-size: 19px; font-weight: 800; line-height: 1.2; }
+.navStat small { color: var(--quiet); font-size: 12px; }
+#navBottom .bigBtn { min-height: 46px; padding: 0 12px; font-size: 16px; }
 
-#floatBtns { position: absolute; left: 12px; bottom: 50%; transform: translateY(50%); display: flex; flex-direction: column; gap: 10px; }
-.roundBtn { width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); font-size: 30px; display: grid; place-items: center; cursor: pointer; }
+#floatBtns { position: absolute; left: 8px; bottom: 50%; transform: translateY(50%); display: flex; flex-direction: column; gap: 8px; }
+body.navigating #homeBtn { display: none; }
+.roundBtn { width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); font-size: 30px; display: grid; place-items: center; cursor: pointer; }
 #statusChips { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; pointer-events: none; }
 body.hasCard #statusChips, body.navigating #statusChips { bottom: auto; top: 84px; }
-body.navigating #statusChips { top: 140px; }
+body.navigating #statusChips { display: none; }
 .chip { background: var(--panel); color: var(--ink); border-radius: 18px; padding: 6px 12px; font-size: 15px; box-shadow: var(--shadow); }
 .chip.ok { color: #2e7d32; } body.night .chip.ok { color: #81c784; }
 .chip.warn { color: #b26a00; }
@@ -77,3 +86,16 @@ body.navigating #statusChips { top: 140px; }
 #pointMenu { position: absolute; bottom: 12px; right: 12px; left: 12px; max-width: 560px; display: flex; gap: 10px; padding: 12px; }
 #pointMenu .bigBtn { flex: 1; }
 #loading { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--bg); color: var(--ink); font-size: 22px; padding: 24px; text-align: center; }
+
+/* שלט מהירות מותרת והתראות בזמן נסיעה */
+#speedSign { position: absolute; left: 10px; bottom: 76px; width: 58px; height: 58px; border-radius: 50%; background: #fff; border: 6px solid #d32f2f; display: grid; place-items: center; box-shadow: var(--shadow); }
+#speedSign b { color: #111; font-size: 22px; font-weight: 800; }
+#speedSign.over { animation: blink 1s infinite; background: #ffebee; }
+@keyframes blink { 50% { transform: scale(1.12); } }
+#alertChip { position: absolute; top: 80px; right: 8px; background: #fff8e1; color: #5d4037; border: 2px solid #f9a825; border-radius: 20px; padding: 6px 14px; font-size: 16px; font-weight: 700; box-shadow: var(--shadow); }
+#alertChip[data-t="1"] { background: #ffebee; border-color: #c62828; color: #b71c1c; }
+body:not(.navigating) .speedNow { display: none; }
+@media (max-width: 480px) {
+  #muteBtn { display: none; }
+  .navStat span { font-size: 17px; }
+}
