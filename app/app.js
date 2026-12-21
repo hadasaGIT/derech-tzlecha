@@ -1170,8 +1170,10 @@
     setLbl('dOverview', state.follow ? 'כל המסלול' : 'חזרה לנסיעה');
     $('dParking').disabled = !PLACES.some((p) => p.type === 'parking');
     $('dFuel').disabled = !PLACES.some((p) => p.type === 'fuel');
+    $('dShul').disabled = !PLACES.some((p) => p.type === 'synagogue');
+    $('dBrief').classList.toggle('on', !!opts.brief);
   }
-  const openDrawer = () => { syncDrawer(); hide($('stepsPanel')); show(drawer); };
+  const openDrawer = () => { if (state.navSearch) endNavSearch(); syncDrawer(); hide($('stepsPanel')); show(drawer); };
   const closeDrawer = () => hide(drawer);
   $('moreBtn').onclick = openDrawer;
   $('dClose').onclick = closeDrawer;
@@ -1234,18 +1236,24 @@
     toast((via ? 'עצירה בדרך: ' : 'יעד חדש: ') + r.title + ' · ' + fmtTime(route.time));
   }
   // תחנות דלק לאורך המסלול שעוד לפנינו
-  $('dFuel').onclick = () => {
+  $('dFuel').onclick = () => alongRoute('fuel', 800, 'אין תחנות דלק ליד המסלול');
+  $('dShul').onclick = () => alongRoute('synagogue', 600, 'אין בתי כנסת ליד המסלול');
+  $('dBrief').onclick = () => {
+    opts.brief = !opts.brief; saveOpts(); $('optBrief').checked = opts.brief; syncDrawer(); closeDrawer();
+    toast(opts.brief ? 'הנחיה מקוצרת: משפט אחד לכל פנייה' : 'הנחיה מלאה');
+  };
+  function alongRoute(type, maxOff, emptyMsg) {
     closeDrawer();
     const r = state.route, nav = state.nav; if (!r) return;
     const list = [];
     for (const p of PLACES) {
-      if (p.type !== 'fuel') continue;
+      if (p.type !== type) continue;
       let best = null;
       for (let i = Math.max(0, nav.idx); i < r.pts.length - 1; i += 1) {
         const a = r.pts[i], b = r.pts[i + 1];
         if (Math.abs(a.x - p.x) > 3000 || Math.abs(a.y - p.y) > 3000) continue;
         const q = projSeg(p.x, p.y, a.x, a.y, b.x, b.y);
-        if (q.d < 800 && (!best || q.d < best.d)) best = { d: q.d, s: r.cum[i] + q.t * (r.cum[i + 1] - r.cum[i]) };
+        if (q.d < maxOff && (!best || q.d < best.d)) best = { d: q.d, s: r.cum[i] + q.t * (r.cum[i + 1] - r.cum[i]) };
       }
       if (best && best.s > nav.along) list.push(Object.assign(placeResult(p, 0), { ahead: best.s - nav.along, off: best.d }));
     }
@@ -1253,8 +1261,8 @@
     const out = list.slice(0, 12).map((x) => Object.assign(x, { sub: `בעוד ${fmtDist(x.ahead)} · ${fmtDist(x.off)} מהמסלול`, via: true }));
     state.navSearch = true; hide($('navBanner'));
     renderResults(out.length ? out : [], null);
-    if (!out.length) resultsEl.innerHTML = '<div class="res"><div><div class="t">אין תחנות דלק ליד המסלול</div><div class="s">לחיצה על המפה לחזרה</div></div></div>';
-  };
+    if (!out.length) resultsEl.innerHTML = `<div class="res"><div><div class="t">${emptyMsg}</div><div class="s">לחיצה על המפה לחזרה</div></div></div>`;
+  }
   // חניונים ליד היעד
   $('dParking').onclick = () => {
     closeDrawer();
@@ -1397,6 +1405,12 @@
       else if (toM < far && toM > far * 0.6 && !nav.spoken.has(key('f'))) { nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', היעד יהיה לפניך'); }
       return;
     }
+    if (opts.brief) {
+      // הנחיה מקוצרת: משפט אחד לכל פנייה, כמה שניות לפניה
+      const at = Math.max(120, v * 8);
+      if (toM <= at && !nav.spoken.has(key('b'))) { nav.spoken.add(key('b')); speak(next.text); }
+      return;
+    }
     if (toM <= Math.max(30, v * 3) && !nav.spoken.has(key('n'))) { nav.spoken.add(key('n')); nav.spoken.add(key('m')); nav.spoken.add(key('f')); speak('עכשיו, ' + next.text); }
     else if (toM <= 160 && toM > 60 && !nav.spoken.has(key('m'))) { nav.spoken.add(key('m')); nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', ' + next.text); }
     else if (toM <= far && toM > far * 0.6 && !nav.spoken.has(key('f'))) { nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', ' + next.text); }
@@ -1423,7 +1437,7 @@
     const toA = Math.max(0, a.dist - nav.along);
     chip.textContent = ALERT[a.type].name + ' · ' + fmtDist(toA); chip.dataset.t = a.type; show(chip);
     const key = 'al' + a.dist.toFixed(0);
-    if (ALERT[a.type].say && !nav.spoken.has(key)) { nav.spoken.add(key); speak(`בעוד ${sayDist(toA)}, ${ALERT[a.type].name}`); }
+    if (ALERT[a.type].say && !(opts.brief && a.type !== 1) && !nav.spoken.has(key)) { nav.spoken.add(key); speak(`בעוד ${sayDist(toA)}, ${ALERT[a.type].name}`); }
   }
   function drawAlertsOnMap(vx0, vx1, vy0, vy1) {
     if (cam.scale < 0.4 || !KN_) return;
@@ -1530,7 +1544,7 @@
   $('closeMenu').onclick = () => hide($('menu'));
   const bind = (id, key, after) => { const el = $(id); if (el.type === 'checkbox') el.checked = !!opts[key]; else el.value = String(opts[key]); el.onchange = () => { opts[key] = el.type === 'checkbox' ? el.checked : Number(el.value); saveOpts(); after && after(); }; };
   if (opts.night == null) { const h = new Date().getHours(); opts.night = h < 6 || h >= 18; }
-  bind('optVoice', 'voice'); bind('optNight', 'night', applyNight); bind('optAvoidHw', 'avoidHw'); bind('optAvoidToll', 'avoidToll'); bind('optAvoidA', 'avoidA'); bind('optAllowBus', 'allowBus'); bind('optAlerts', 'alerts'); bind('optSim', 'sim'); bind('optSimSpeed', 'simSpeed');
+  bind('optVoice', 'voice'); bind('optNight', 'night', applyNight); bind('optAvoidHw', 'avoidHw'); bind('optAvoidToll', 'avoidToll'); bind('optAvoidA', 'avoidA'); bind('optAllowBus', 'allowBus'); bind('optAlerts', 'alerts'); bind('optBrief', 'brief'); bind('optSim', 'sim'); bind('optSimSpeed', 'simSpeed');
   function applyNight() { document.body.classList.toggle('night', !!opts.night); requestDraw(); }
   function renderFavs() {
     const el = $('favList'); el.innerHTML = '';
