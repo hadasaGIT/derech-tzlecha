@@ -323,3 +323,5 @@ body.night .bannerCard.near { background: #1FB8A0; }
 .vsHelp ol { margin: 6px 0 8px; padding-inline-start: 20px; }
 body:has(#results:not(.hidden)) #floatBtns { display: none; }
 .cat.moreCat { background: transparent; border: 1.5px dashed var(--line); color: var(--accent-strong); font-weight: 700; }
+.nearBox { margin-top: 8px; padding: 8px 12px; border-radius: 14px; background: color-mix(in srgb, #F57C00 14%, transparent); color: #B45309; font-weight: 700; font-size: 15px; }
+body.night .nearBox { color: #FDBA74; }

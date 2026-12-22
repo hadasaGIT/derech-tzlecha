@@ -312,6 +312,18 @@ function readPbf(onItem) {
       if (n * 2 >= coords.length) flags |= z.flag;
     });
     if (flags & 4) flags &= ~8;
+    // ליד כפרים ערביים: כביש שעובר עד כ-250 מ' משטח A/B (גם אם הוא עצמו בשטח C) – flag 16
+    if (!(flags & 12)) {
+      let near = 0;
+      for (const c of coords) {
+        let hit = false;
+        for (const [dx, dy] of [[0.0026, 0], [-0.0026, 0], [0, 0.0022], [0, -0.0022], [0.0018, 0.0016], [-0.0018, 0.0016], [0.0018, -0.0016], [-0.0018, -0.0016]]) {
+          if (zoneTests.some((tz) => tz && tz(c[0] + dx, c[1] + dy))) { hit = true; break; }
+        }
+        if (hit) near++;
+      }
+      if (near >= 3 || near * 3 >= coords.length) flags |= 16;
+    }
     outWays.push({ cls: w.cls, name: w.name, dest: w.dest, oneway: w.oneway, speed: w.speed, max: w.max, flags, rb: w.rb, coords, nodes, city: w.name ? nearestCity(sx / coords.length, sy / coords.length) : -1 });
   }
   log(`כבישים: ${outWays.length}, צמתים בגרף: ${gn}`);

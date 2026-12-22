@@ -254,6 +254,7 @@
     if (opts.avoidToll && w.flags & 1) c *= 8;                // כביש אגרה
     if (opts.avoidA && w.flags & 4) c *= 200;                  // שטח A, חברון H1, עזה – אסור לכניסה
     if (opts.avoidA && w.flags & 8) c *= 40;                   // שטח B – מסוכן
+    if (opts.avoidA && w.flags & 16) c *= 2.5;                 // ליד כפרים ערביים – עדיף לעקוף
     return c;
   }
   const drivable = (w) => !(w.flags & 2) || opts.allowBus;
@@ -399,9 +400,9 @@
     const r = { pts: P, cum, cumT, length: cum[cum.length - 1], time: cumT[cumT.length - 1], dest };
     r.maneuvers = buildManeuvers(r);
     r.alerts = alertsAlong(r);
-    let toll = 0, areaA = 0, areaB = 0;
-    for (let i = 0; i < P.length - 1; i++) { const f = WAYS[P[i].way].flags, l = cum[i + 1] - cum[i]; if (f & 1) toll += l; if (f & 4) areaA += l; if (f & 8) areaB += l; }
-    r.toll = toll; r.areaA = areaA; r.areaB = areaB;
+    let toll = 0, areaA = 0, areaB = 0, nearV = 0;
+    for (let i = 0; i < P.length - 1; i++) { const f = WAYS[P[i].way].flags, l = cum[i + 1] - cum[i]; if (f & 1) toll += l; if (f & 4) areaA += l; if (f & 8) areaB += l; if (f & 16) nearV += l; }
+    r.toll = toll; r.areaA = areaA; r.areaB = areaB; r.nearV = nearV;
     // היעד עצמו באזור מסוכן?
     { const f = WAYS[P[Math.max(0, P.length - 2)].way].flags; r.destDanger = f & 4 ? 'A' : f & 8 ? 'B' : null; }
     return r;
@@ -1456,6 +1457,7 @@
     }
     const danger = dangerText(route);
     if (danger) $('routeInfo').innerHTML += `<div class="dangerBox">⚠ ${danger}</div>`;
+    else if (route.nearV > 500) $('routeInfo').innerHTML += `<div class="nearBox">המסלול עובר ליד כפרים ערביים (${fmtDist(route.nearV)})</div>`;
     const warn = [];
     if (route.toll > 50) warn.push('המסלול כולל כביש אגרה');
     if (route.alerts.some((a) => a.type === 1)) warn.push(route.alerts.filter((a) => a.type === 1).length + ' מצלמות מהירות בדרך');
@@ -1469,7 +1471,7 @@
       b.className = 'altBtn' + (r === state.route ? ' on' : '');
       const diff = Math.round((r.time - fastest) / 60);
       const tags = [];
-      if (r.toll > 50) tags.push('אגרה'); if (r.areaA > 50) tags.push('⚠ שטח A'); else if (r.areaB > 50) tags.push('⚠ שטח B');
+      if (r.toll > 50) tags.push('אגרה'); if (r.areaA > 50) tags.push('⚠ שטח A'); else if (r.areaB > 50) tags.push('⚠ שטח B'); else if (r.nearV > 500) tags.push('ליד כפרים ערביים');
       b.innerHTML = `<span class="altTime">${fmtTime(r.time)}</span>` +
         `<span class="altSub">${i === 0 ? 'הכי מהיר' : '+' + Math.max(1, diff) + ' דק\''} · ${fmtDist(r.length)}</span>` +
         `<span class="altVia">${r.via ? escapeHtml(viaText(r.via)) : 'מסלול ' + (i + 1)}${tags.length ? ' · ' + tags.join(', ') : ''}</span>`;
@@ -1700,7 +1702,7 @@
     card(cur, fmtTime(curLeft), 'המסלול הנוכחי', closeNavAlts, true);
     alts.forEach((r, i) => {
       const diff = Math.round((r.time - curLeft) / 60);
-      const tags = []; if (r.toll > 50) tags.push('אגרה'); if (r.areaA > 50) tags.push('⚠ שטח A'); else if (r.areaB > 50) tags.push('⚠ שטח B');
+      const tags = []; if (r.toll > 50) tags.push('אגרה'); if (r.areaA > 50) tags.push('⚠ שטח A'); else if (r.areaB > 50) tags.push('⚠ שטח B'); else if (r.nearV > 500) tags.push('ליד כפרים ערביים');
       const sub = (diff <= -1 ? `חוסך ${-diff} דק'` : diff >= 1 ? `+${diff} דק'` : 'אותו זמן') + ' · ' + fmtDist(r.length) + (tags.length ? ' · ' + tags.join(', ') : '');
       card(r, fmtTime(r.time), (i === 0 && r === fresh ? 'הכי מהיר מכאן · ' : '') + sub, () => {
         state.navAlts = null; hide($('navAlts'));
