@@ -322,3 +322,4 @@ body.night .bannerCard.near { background: #1FB8A0; }
 .vsHelp { margin: 0 14px 12px; padding: 10px 12px; border-radius: 14px; background: var(--surface2); font-size: 14px; line-height: 1.55; }
 .vsHelp ol { margin: 6px 0 8px; padding-inline-start: 20px; }
 body:has(#results:not(.hidden)) #floatBtns { display: none; }
+.cat.moreCat { background: transparent; border: 1.5px dashed var(--line); color: var(--accent-strong); font-weight: 700; }

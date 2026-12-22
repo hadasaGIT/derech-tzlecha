@@ -35,8 +35,8 @@ function placeType0(t) {
   if (t.amenity === 'place_of_worship' && t.religion === 'jewish') return 'synagogue';
   if (t.amenity === 'mikveh' || t.amenity === 'mikvah' || t.amenity === 'ritual_bath') return 'mikveh';
   // אולמות: אולמות אירועים, אולמות כנסים, מתנ"סים
-  if (['events_venue', 'conference_centre', 'community_centre'].includes(t.amenity)) return 'hall';
-  if (!t.highway && !t.leisure && /^(אולם|אולמי|אולמות|גן אירועים|גני אירועים|גן האירועים)/.test(nameOf(t)) && !/ספורט|טניס|כדור|התעמלות|ספר|ספריה|קולנוע|תיאטרון|הרצאות/.test(nameOf(t))) return 'hall';
+  if (['events_venue', 'conference_centre', 'community_centre', 'hall'].includes(t.amenity)) return 'hall';
+  if (!t.highway && !t.natural && !t.historic && t.amenity !== 'place_of_worship' && /(^|\s)(אולם|אולמי|אולמות|גן אירועים|גני אירועים|גן האירועים)(\s|$)|אירועים$|אירועים והפקות/.test(nameOf(t)) && !/ספורט|טניס|כדור|התעמלות|ספר|ספריה|קולנוע|תיאטרון|הרצא|בניין אולמות|אבירים|נחל|תצוגה|טרמינל|מקבלי|הפועל|ספורט/.test(nameOf(t))) return 'hall';
   // מקומות בילוי: פארקים וגני שעשועים, ואטרקציות (גן חיות, מוזיאון, תצפית, פארק מים...)
   if (['park', 'playground', 'garden', 'nature_reserve'].includes(t.leisure) && t.access !== 'private') return 'park';
   if (['zoo', 'attraction', 'museum', 'viewpoint', 'theme_park', 'picnic_site', 'aquarium'].includes(t.tourism) || ['water_park', 'miniature_golf', 'amusement_arcade'].includes(t.leisure)) return 'attraction';

@@ -1328,12 +1328,20 @@
   function homeResults() {
     const head = document.createElement('div');
     const cats = document.createElement('div'); cats.className = 'cats';
-    for (const [type, lbl] of [['synagogue', 'בתי כנסת'], ['mikveh', 'מקוואות'], ['fuel', 'תחנות דלק'], ['grocery', 'מכולות וסופר'], ['pharmacy', 'בתי מרקחת'], ['shop', 'חנויות'], ['mall', 'קניונים'], ['parking', 'חניה'], ['medical', 'רפואה'], ['bank', 'בנקים'], ['post', 'דואר'], ['hall', 'אולמות'], ['park', 'פארקים וגנים'], ['attraction', 'מקומות בילוי']]) {
-      if (!PLACES.some((p) => p.type === type)) continue;
-      const b = document.createElement('button'); b.className = 'cat'; b.textContent = lbl;
+    // הנפוצים מוצגים תמיד; השאר מאחורי "עוד"
+    const MAIN = [['synagogue', 'בתי כנסת'], ['fuel', 'דלק'], ['grocery', 'מכולת וסופר'], ['hall', 'אולמות']];
+    const MORE = [['parking', 'חניה'], ['pharmacy', 'בתי מרקחת'], ['attraction', 'מקומות בילוי'], ['park', 'פארקים וגנים'], ['mikveh', 'מקוואות'], ['mall', 'קניונים'], ['shop', 'חנויות'], ['medical', 'רפואה'], ['bank', 'בנקים'], ['post', 'דואר']];
+    const addCat = (type, lbl, extra) => {
+      if (!PLACES.some((p) => p.type === type)) return;
+      const b = document.createElement('button'); b.className = 'cat' + (extra ? ' extra hidden' : ''); b.textContent = lbl;
       b.onclick = () => renderResults(nearby(type));
       cats.appendChild(b);
-    }
+    };
+    for (const [t, l] of MAIN) addCat(t, l, false);
+    const more = document.createElement('button'); more.className = 'cat moreCat'; more.textContent = 'עוד ▾';
+    more.onclick = () => { for (const e of cats.querySelectorAll('.extra')) e.classList.toggle('hidden'); more.textContent = more.textContent === 'עוד ▾' ? 'פחות ▴' : 'עוד ▾'; };
+    cats.appendChild(more);
+    for (const [t, l] of MORE) addCat(t, l, true);
     // בית ועבודה – כפתורים גדולים בראש הרשימה
     const favs = getFavs(), quick = document.createElement('div'); quick.className = 'quickRow';
     for (const kind of ['home', 'work']) {
