@@ -489,7 +489,7 @@
   }
 
   // ---------- הגדרות ----------
-  const opts = Object.assign({ voice: true, theme: 'auto', avoidHw: false, avoidToll: false, avoidA: true, allowBus: false, alerts: true, sim: !!META.demo, simSpeed: 3 }, store.get('opts', {}));
+  const opts = Object.assign({ voice: true, theme: 'auto', avoidHw: false, avoidToll: false, avoidA: true, allowBus: false, voiceSrc: 'auto', alerts: true, sim: !!META.demo, simSpeed: 3 }, store.get('opts', {}));
   function saveOpts() { store.set('opts', opts); }
 
   let isNight = document.body.classList.contains('night');
@@ -956,13 +956,55 @@
     : null;
   let nativeHe = null; // null = לא נבדק, true/false = יש/אין עברית
   let ttsLang = 'he-IL';
+  // קול המכשיר: האם יש קול עברי, והאם הוא עובד בלי אינטרנט (localService)
+  const devVoice = { checked: false, ok: false, offline: null, name: '' };
   if (nativeTTS) {
     (async () => {
       for (const lang of ['he-IL', 'iw-IL', 'he']) {
-        try { const r = await nativeTTS('isLanguageSupported', { lang }); if (r && r.supported) { nativeHe = true; ttsLang = lang; return; } } catch (e) { /* ממשיכים */ }
+        try { const r = await nativeTTS('isLanguageSupported', { lang }); if (r && r.supported) { nativeHe = true; ttsLang = lang; break; } } catch (e) { /* ממשיכים */ }
       }
-      nativeHe = false;
+      if (nativeHe !== true) nativeHe = false;
+      try {
+        const r = await nativeTTS('getSupportedVoices', {});
+        const he = (r && r.voices || []).filter((v) => /^(he|iw)/i.test(v.lang || ''));
+        const local = he.find((v) => v.localService !== false);
+        if (he.length) { devVoice.ok = true; devVoice.offline = !!local; devVoice.name = (local || he[0]).name || ''; }
+        else devVoice.ok = !!nativeHe;
+      } catch (e) { devVoice.ok = !!nativeHe; }
+      devVoice.checked = true; syncVoiceUI();
     })();
+  } else {
+    // בדפדפן (תצוגה מקדימה): הקול העברי של המחשב
+    const chk = () => { pickVoice(); devVoice.ok = !!heVoice; devVoice.offline = heVoice ? heVoice.localService !== false : null; devVoice.name = heVoice ? heVoice.name : ''; devVoice.checked = true; syncVoiceUI(); };
+    setTimeout(chk, 600); try { speechSynthesis.addEventListener('voiceschanged', chk); } catch (e) { /* */ }
+  }
+  // האם להשתמש עכשיו בקול המכשיר
+  function useDeviceVoice() {
+    if (opts.voiceSrc === 'recorded') return false;
+    if (opts.voiceSrc === 'device') return devVoice.ok;
+    return devVoice.ok && devVoice.offline !== false; // אוטומטי: רק קול שעובד בלי אינטרנט
+  }
+  function syncVoiceUI() {
+    const st = $('devVoiceStatus'); if (!st) return;
+    if (!devVoice.checked) st.textContent = 'בודק אם יש קול עברי במכשיר…';
+    else if (devVoice.ok && devVoice.offline !== false) st.textContent = 'קול עברי במכשיר: זמין ✓' + (devVoice.name ? ' (' + devVoice.name + ')' : '');
+    else if (devVoice.ok) st.textContent = 'קול עברי במכשיר: קיים, אבל צריך אינטרנט. כדאי להוריד אותו (הוראות למטה)';
+    else st.textContent = 'אין קול עברי מותקן במכשיר – משתמשים בקול המוקלט';
+    for (const b of document.querySelectorAll('.vsSeg button')) b.setAttribute('aria-checked', String(b.dataset.vs === opts.voiceSrc));
+    $('devVoiceHelp').classList.toggle('hidden', devVoice.checked && devVoice.ok && devVoice.offline !== false);
+    $('openTtsInstall').classList.toggle('hidden', !nativeTTS);
+  }
+  // הטקסט לקול המכשיר: פותחים קיצורים כדי שיוקראו נכון
+  function deviceText(t) {
+    return t.replace(/שד'\s*/g, 'שדרות ').replace(/רח'\s*/g, 'רחוב ').replace(/סמ'\s*/g, 'סמטת ').replace(/ד"ר/g, 'דוקטור').replace(/ר'\s+/g, 'רבי ');
+  }
+  function speakDevice(text, clips) {
+    const fallback = () => { if (hasClips && clips && clips.every((c) => c != null)) playClips(clips); else beep(); };
+    if (nativeTTS) {
+      nativeTTS('speak', { text: deviceText(text), lang: ttsLang, rate: 1.0, pitch: 1.0, volume: 1.0, queueStrategy: 0 }).catch(fallback);
+      return;
+    }
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(deviceText(text)); u.lang = 'he-IL'; u.voice = heVoice; u.rate = 1; u.onerror = fallback; speechSynthesis.speak(u); } catch (e) { fallback(); }
   }
   // ---------- קול מוקלט מראש (תיקיית voice/, קובץ לכל משפט) – עובד בלי אינטרנט ובלי מנוע דיבור ----------
   let hasClips = false, clipAudio = null, clipQueue = [];
@@ -1047,6 +1089,7 @@
   }
   function speak(text, clips) {
     if (!opts.voice || muted) return;
+    if (text && useDeviceVoice()) { speakDevice(text, clips); return; }
     if (hasClips && clips && clips.every((c) => c != null)) { playClips(clips); return; }
     if (nativeTTS && nativeHe !== false) {
       nativeTTS('speak', { text, lang: ttsLang, rate: 1.0, pitch: 1.0, volume: 1.0, queueStrategy: 0 }).catch(() => { nativeHe = false; beep(); voiceHelp(); });
@@ -2133,10 +2176,16 @@
       $('themeHint').textContent = st ? `עובר ללילה בשקיעה (${hhmm(st.set)}) וליום בזריחה (${hhmm(st.rise)})` : '';
     }
     if (opts.theme !== 'auto') $('themeHint').textContent = '';
-    for (const b of document.querySelectorAll('.segmented button')) b.setAttribute('aria-checked', String(b.dataset.theme === opts.theme));
+    for (const b of document.querySelectorAll('.segmented button[data-theme]')) b.setAttribute('aria-checked', String(b.dataset.theme === opts.theme));
     if (night !== isNight) { isNight = night; document.body.classList.toggle('night', night); requestDraw(); }
   }
-  for (const b of document.querySelectorAll('.segmented button')) b.onclick = () => { opts.theme = b.dataset.theme; saveOpts(); applyTheme(); };
+  for (const b of document.querySelectorAll('.segmented button[data-theme]')) b.onclick = () => { opts.theme = b.dataset.theme; saveOpts(); applyTheme(); };
+  for (const b of document.querySelectorAll('.vsSeg button')) b.onclick = () => {
+    opts.voiceSrc = b.dataset.vs; saveOpts(); syncVoiceUI();
+    if (opts.voiceSrc === 'device' && devVoice.checked && !devVoice.ok) toast('אין קול עברי במכשיר – בינתיים משתמשים בקול המוקלט');
+  };
+  $('openTtsInstall').onclick = () => { if (nativeTTS) nativeTTS('openInstall', {}).catch(() => toast('לא הצלחתי לפתוח – אפשר לעשות את זה ידנית לפי ההוראות')); };
+  syncVoiceUI();
   function renderFavs() {
     const el = $('favList'); el.innerHTML = '';
     const favs = getFavs();

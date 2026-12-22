@@ -166,8 +166,25 @@
     <div class="menuBody">
       <div class="secTitle">קול</div>
       <div class="card">
-        <label class="srow"><span class="stext"><span class="slabel">הנחיה קולית</span><span class="ssub">קול מוקלט, עובד בלי אינטרנט</span></span><input type="checkbox" role="switch" class="switch" id="optVoice"></label>
+        <label class="srow"><span class="stext"><span class="slabel">הנחיה קולית</span><span class="ssub">עובד בלי אינטרנט</span></span><input type="checkbox" role="switch" class="switch" id="optVoice"></label>
         <label class="srow"><span class="stext"><span class="slabel">הנחיה מקוצרת</span><span class="ssub">משפט אחד לכל פנייה</span></span><input type="checkbox" role="switch" class="switch" id="optBrief"></label>
+        <div class="srow vsRow"><span class="stext"><span class="slabel">איזה קול</span><span class="ssub" id="devVoiceStatus">בודק אם יש קול עברי במכשיר…</span></span></div>
+        <div class="segmented vsSeg" role="radiogroup" aria-label="מקור הקול">
+          <button role="radio" data-vs="device">קול המכשיר</button>
+          <button role="radio" data-vs="recorded">קול מוקלט</button>
+          <button role="radio" data-vs="auto">אוטומטי</button>
+        </div>
+        <div id="devVoiceHelp" class="vsHelp hidden">
+          <b>איך מתקינים קול עברי במכשיר (פעם אחת, עם <bdi>Wi-Fi</bdi>):</b>
+          <ol>
+            <li>מחברים את המכשיר ל-<bdi>Wi-Fi</bdi>.</li>
+            <li>הגדרות ← מערכת ← שפות וקלט ← <b>פלט של המרת טקסט לדיבור</b>.</li>
+            <li>מנוע מועדף: <b>Google</b> (שירותי דיבור של Google).</li>
+            <li>לוחצים על ⚙ ליד המנוע ← <b>התקנת נתוני קול</b> ← <b>עברית</b> ← הורדה.</li>
+            <li>מנתקים את ה-<bdi>Wi-Fi</bdi>. מעכשיו הקול עובד גם בלי אינטרנט.</li>
+          </ol>
+          <button id="openTtsInstall" class="softBtn hidden">פתח את התקנת הקול</button>
+        </div>
         <div class="cardBtns">
           <button id="testVoice" class="softBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>בדיקת קול</button>
           <button id="listenAll" class="softBtn">כל משפטי ההנחיה</button>
