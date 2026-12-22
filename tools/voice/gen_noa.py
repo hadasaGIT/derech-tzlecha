@@ -24,8 +24,18 @@ def ids_of(ph):
         else: missing.add(ch)
     return ids + list(idmap['$']), missing
 
+# הגייה מתוקנת ביד למשפטים שהממיר האוטומטי טועה בהם (פְּנֵה, קַלּוֹת, הַמְשֵׁךְ, הִגַּעְתָּ...)
+IPA = json.load(open(os.path.join(os.path.dirname(__file__), 'ipa_fix.json')))
+PREFIX = {'לרחוב ': 'liʁχˈov ', 'לכביש ': 'likvˈiʃ ', 'לשדרות ': 'lisdeʁˈot ', 'לדרך ': 'ledˈeʁeχ ', 'למחלף ': 'lemeχlˈaf ', 'לכיכר ': 'lekikˈaʁ ', 'לסמטת ': 'lesimtˈat '}
+
+def phonemize(text):
+    if text in IPA: return IPA[text]
+    for pre, ipa in PREFIX.items():
+        if text.startswith(pre): return ipa + g2p.phonemize(text[len(pre):])
+    return g2p.phonemize(text)
+
 def synth(text, path):
-    ph = g2p.phonemize(text)
+    ph = phonemize(text)
     ids, missing = ids_of(ph)
     feed = {'input': np.array([ids], dtype=np.int64), 'input_lengths': np.array([len(ids)], dtype=np.int64), 'scales': scales}
     if 'sid' in inputs: feed['sid'] = np.array([0], dtype=np.int64)
