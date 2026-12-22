@@ -113,7 +113,7 @@
       if (X[g] < x0) x0 = X[g]; if (X[g] > x1) x1 = X[g]; if (Y[g] < y0) y0 = Y[g]; if (Y[g] > y1) y1 = Y[g];
       vCum[g] = g === g0 ? 0 : vCum[g - 1] + Math.hypot(X[g] - X[g - 1], Y[g] - Y[g - 1]);
     }
-    WAYS[i] = { cls: S.wayCls[i], name: S.wayName[i], oneway: S.wayOneway[i], speed: S.waySpeed[i], rb: S.wayRb[i], city: S.wayCity[i], flags: S.wayFlags ? S.wayFlags[i] : 0, max: S.wayMax ? S.wayMax[i] : 0, g0, g1, x0, y0, x1, y1 };
+    WAYS[i] = { cls: S.wayCls[i], name: S.wayName[i], oneway: S.wayOneway[i], speed: S.waySpeed[i], rb: S.wayRb[i], city: S.wayCity[i], flags: S.wayFlags ? S.wayFlags[i] : 0, max: S.wayMax ? S.wayMax[i] : 0, dest: S.wayDest ? S.wayDest[i] : 0, g0, g1, x0, y0, x1, y1 };
     if (S.waySpeed[i] > maxSpeed) maxSpeed = S.waySpeed[i];
   }
 
@@ -469,6 +469,11 @@
       if (g && g.name === segName(i) && g.rb === segRb(i)) g.end = i + 1;
       else groups.push({ start: i, end: i + 1, name: segName(i), rb: segRb(i), way: pts[i].way });
     }
+    // יעד מהשלט ("לכיוון תל אביב, ירושלים"): היעד הראשון שמופיע על הכביש בכמה מאות המטרים שאחרי הפנייה
+    const towardAt = (v) => { for (let i = v; i < pts.length - 1 && cum[i] - cum[v] < 600; i++) { const d = WAYS[pts[i].way].dest; if (d) return NAMES[d]; } return ''; };
+    // שם הכביש שאליו מגיעים: רמפה בלי שם – לוקחים את שם הכביש שאחריה (עד 3 ק"מ)
+    const roadAfter = (gi) => { for (let k = gi; k < groups.length && cum[groups[k].start] - cum[groups[gi].start] < 3000; k++) { const n = NAMES[groups[k].name]; if (n) return n; if (!isLink(WAYS[groups[k].way].cls)) return ''; } return ''; };
+    const withToward = (t, tw) => t + (tw ? ', לכיוון ' + tw : '');
     const out = [];
     for (let gi = 1; gi < groups.length; gi++) {
       const g = groups[gi], v = g.start, s = cum[v];
@@ -486,12 +491,14 @@
         }
         exits = Math.max(1, exits);
         const st = exitG ? NAMES[exitG.name] : '';
+        const tw = towardAt(Math.min(g.end, pts.length - 1));
         // כיוון היציאה ביחס לכיוון הכניסה – כדי שהסמל יראה את היציאה האמיתית
         const ve = Math.min(g.end, pts.length - 1), pX = pointAt(r, cum[ve] + 25);
         const bex = bearing(pts[ve].x, pts[ve].y, pX.x, pX.y);
         const exitAngle = ((bex - bin) % 360 + 540) % 360 - 180;
-        out.push({ v, dist: s, type: 'roundabout', exit: exits, angle: exitAngle, street: st,
-          text: `בכיכר, צא ביציאה ${ORD[exits - 1] || exits}${st ? ' ' + toStreet(st) : ''}` });
+        const verbR = `בכיכר, צא ביציאה ${ORD[exits - 1] || exits}`;
+        out.push({ v, dist: s, type: 'roundabout', exit: exits, angle: exitAngle, street: st, verb: verbR, toward: tw,
+          text: withToward(verbR + (st ? ' ' + toStreet(st) : ''), tw) });
         gi++; // היציאה מהכיכר כלולה בהנחיה
         continue;
       }
@@ -507,7 +514,11 @@
       else if (isFast(outCls) && !isLink(outCls) && isLink(inCls)) { verb = 'השתלב'; type = 'straight'; }
       if (type === 'straight' && !nameStr) continue;
       if (type === 'straight' && verb === 'המשך ישר' && prevG.name === g.name) continue;
-      out.push({ v, dist: s, type, angle: delta, street: nameStr || '', text: verb + (nameStr ? ' ' + toStreet(nameStr) : '') });
+      // כביש ראשי שרק מחליף שם בדרך (כביש 443 / דרך הלווים) – לא צריך "המשך ישר"
+      if (type === 'straight' && verb === 'המשך ישר' && inCls === outCls && ['motorway', 'trunk', 'primary', 'secondary'].includes(CLASSES[outCls])) continue;
+      const road = nameStr || (isLink(outCls) ? roadAfter(gi) : '');
+      const tw = towardAt(v);
+      out.push({ v, dist: s, type, angle: delta, street: road || '', verb, toward: tw, text: withToward(verb + (road ? ' ' + toStreet(road) : ''), tw) });
     }
     out.push({ v: pts.length - 1, dist: r.length, type: 'arrive', text: 'הגעת ליעד' });
     return out;
@@ -1996,9 +2007,9 @@
     // הוראה: פעולה בשורה גדולה, שם הרחוב בשורה נפרדת; ירוק כשצריך לפנות עכשיו
     const now = next.type !== 'arrive' && toM < 60;
     $('navDist').textContent = now ? 'עכשיו' : fmtDist(toM);
-    const mm = next.text.match(/^(.*?)\s+(ל(?:רחוב|כביש|שדרות|דרך|סמטת|כיכר)?\s?.+)$/);
-    $('navInstr').textContent = mm ? mm[1] : next.text;
-    $('navStreet').textContent = mm ? mm[2] : ''; $('navStreet').classList.toggle('hidden', !mm);
+    const stLine = (next.street ? toStreet(next.street) : '') + (next.toward ? (next.street ? ' · ' : '') + 'לכיוון ' + next.toward : '');
+    $('navInstr').textContent = next.verb || next.text;
+    $('navStreet').textContent = stLine; $('navStreet').classList.toggle('hidden', !stLine);
     const prevDist = idx > 0 ? r.maneuvers[idx - 1].dist : 0, span = Math.min(800, Math.max(1, next.dist - prevDist));
     $('turnProg').style.width = Math.round(Math.max(0, Math.min(1, 1 - toM / span)) * 100) + '%';
     const card = $('navBanner').querySelector('.bannerCard');

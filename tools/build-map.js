@@ -25,6 +25,13 @@ const SPEED = {
   living_street: 10, service: 15, motorway_link: 50, trunk_link: 45, primary_link: 40, secondary_link: 35, tertiary_link: 30,
 };
 const nameOf = (t) => t['name:he'] || t.name || '';
+// יעדים מהשלטים (destination ב-OpenStreetMap), למשל "תל אביב-יפו, ירושלים" – בעיקר במחלפים
+function destOf(t) {
+  let d = t['destination:lang:he'] || t.destination || '';
+  const parts = d.split(';').map((x) => x.trim()).filter((x) => /[\u05D0-\u05EA]/.test(x));
+  if (!parts.length) return '';
+  return [...new Set(parts)].slice(0, 3).join(', ');
+}
 function placeType(t) {
   const pt = placeType0(t);
   // אולמות ומקומות בילוי: רק עם שם בעברית (רלוונטי לציבור שלנו)
@@ -132,7 +139,7 @@ function readPbf(onItem) {
       const legal = parseInt(t.maxspeed, 10) > 0 ? parseInt(t.maxspeed, 10) : 0;
       const ms = legal || SPEED[hw];
       const flags = (t.toll === 'yes' ? 1 : 0) | (busOnly ? 2 : 0);
-      ways.push({ cls: hw, name: nameOf(t) || (t.ref ? 'כביש ' + t.ref.split(';')[0] : ''), oneway, speed: ms, max: legal, flags, rb: t.junction === 'roundabout' ? 1 : 0, refs: it.refs });
+      ways.push({ cls: hw, name: nameOf(t) || (t.ref ? 'כביש ' + t.ref.split(';')[0] : ''), dest: destOf(t), oneway, speed: ms, max: legal, flags, rb: t.junction === 'roundabout' ? 1 : 0, refs: it.refs });
       return;
     }
     const pt = placeType(t), nm = nameOf(t);
@@ -305,7 +312,7 @@ function readPbf(onItem) {
       if (n * 2 >= coords.length) flags |= z.flag;
     });
     if (flags & 4) flags &= ~8;
-    outWays.push({ cls: w.cls, name: w.name, oneway: w.oneway, speed: w.speed, max: w.max, flags, rb: w.rb, coords, nodes, city: w.name ? nearestCity(sx / coords.length, sy / coords.length) : -1 });
+    outWays.push({ cls: w.cls, name: w.name, dest: w.dest, oneway: w.oneway, speed: w.speed, max: w.max, flags, rb: w.rb, coords, nodes, city: w.name ? nearestCity(sx / coords.length, sy / coords.length) : -1 });
   }
   log(`כבישים: ${outWays.length}, צמתים בגרף: ${gn}`);
 
