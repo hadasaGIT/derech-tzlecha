@@ -247,3 +247,15 @@ body.navigating #results { z-index: 7; }
 #navAltList { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; }
 .altBtn.wide { min-width: 0; width: 100%; }
 #navAltsNote { color: var(--accent-strong); font-weight: 700; }
+
+#licOverlay { position: fixed; inset: 0; z-index: 40; background: var(--bg); display: grid; place-items: center; padding: 20px; overflow-y: auto; }
+.licBox { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; text-align: center; }
+.licTitle { font-size: 26px; font-weight: 800; }
+.licText { color: var(--quiet); font-size: 16px; margin-bottom: 6px; }
+.licLbl { font-size: 14px; font-weight: 700; color: var(--quiet); margin-top: 6px; }
+.licDev { font-size: 30px; font-weight: 800; letter-spacing: 2px; direction: ltr; font-variant-numeric: tabular-nums; color: var(--accent-strong); }
+#licInput { min-height: 56px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 700 20px var(--font); text-align: center; letter-spacing: 1px; }
+.licErr { color: var(--danger); font-weight: 600; min-height: 20px; }
+.licContact { font-size: 14px; color: var(--quiet); margin-top: 6px; }
+.licRow { padding: 10px 0; font-weight: 600; } .licRow.ok { color: var(--ok); }
+#licCard .bigBtn { width: 100%; margin: 6px 0 4px; }

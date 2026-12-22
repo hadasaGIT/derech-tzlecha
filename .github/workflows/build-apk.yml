@@ -19,6 +19,10 @@ jobs:
           java-version: 21
       - name: התקנת Capacitor
         run: npm install
+      - name: מפתח הרישיון (מתוך הסודות של המאגר)
+        env:
+          LICENSE_SECRET: ${{ secrets.LICENSE_SECRET }}
+        run: node tools/make-lk.js
       - name: יצירת פרויקט אנדרואיד
         run: |
           npx cap add android

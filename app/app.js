@@ -1896,6 +1896,18 @@
     });
   }
   $('about').innerHTML = '';
+  // מצב הרישיון בהגדרות
+  function renderLic() {
+    const L = window.DT_LICENSE || {}, el = $('licCard'); el.innerHTML = '';
+    const line = (t, cls) => { const d = document.createElement('div'); d.className = 'licRow' + (cls ? ' ' + cls : ''); d.textContent = t; el.appendChild(d); };
+    if (L.state === 'active') line('האפליקציה מופעלת במכשיר הזה ✓', 'ok');
+    else if (L.state === 'trial') line(`גרסת ניסיון – נשארו ${L.daysLeft} ימים`);
+    else if (L.state === 'expired') line('תקופת הניסיון הסתיימה');
+    else line('גרסה פתוחה (תצוגה מקדימה)');
+    if (L.device) line('קוד מכשיר: ' + L.device.replace(/(\d{3})(?=\d)/g, '$1-'));
+    if (L.open) { const b = document.createElement('button'); b.className = 'bigBtn primary'; b.textContent = 'הזנת קוד הפעלה'; b.onclick = () => { $('closeMenu').click(); L.open(); }; el.appendChild(b); }
+  }
+  renderLic(); document.addEventListener('dt-license', renderLic);
   (function about() {
     const m = META, el = $('about');
     const lines = [

@@ -4,3 +4,4 @@ tools/node_modules/
 dist/
 dist-israel/
 *.zip
+app/lk.js
