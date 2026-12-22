@@ -153,6 +153,16 @@
     }
   }
 
+  // כביש מתפתל איטי יותר: יחס בין אורך הקטע לקו האווירי שבין קצותיו
+  const eSlow = new Float32Array(NE);
+  for (let n = 0; n < NN; n++) for (let e = eOff[n]; e < eOff[n + 1]; e++) {
+    const straight = Math.hypot(nodeX[eTo[e]] - nodeX[n], nodeY[eTo[e]] - nodeY[n]);
+    const ratio = straight > 30 ? eLen[e] / straight : 1;
+    eSlow[e] = 1 + Math.min(0.5, Math.max(0, ratio - 1.1) * 0.8);
+  }
+  // כל צומת (יותר משתי יציאות) מוסיף כמה שניות – מעדיף כבישים ראשיים על פני חציית שכונות
+  const junctionCost = (u) => (eOff[u + 1] - eOff[u] > 2 ? 2.5 : 0);
+
   // ---------- אינדקס מרחבי של קטעי כביש (מערכים רציפים: טעינה מהירה וחסכונית) ----------
   const CELL = 200;
   const cellKey = (cx, cy) => (cx + 100000) * 200000 + (cy + 100000);
@@ -231,8 +241,12 @@
   }
 
   // ---------- חישוב מסלול ----------
-  const MAXV = maxSpeed / 3.6;
-  const speedOf = (w) => w.speed / 3.6;
+  const MAXV = maxSpeed / 3.6 * 0.97; // המהירות המציאותית הגבוהה ביותר
+  // מהירות נסיעה מציאותית: לא מהירות החוק, אלא הממוצע בפועל לפי סוג הכביש (צמתים, רמזורים, תנועה)
+  const REAL = { motorway: 0.97, trunk: 0.95, primary: 0.9, secondary: 0.88, tertiary: 0.82, unclassified: 0.75, residential: 0.7, living_street: 0.6, service: 0.6,
+    motorway_link: 0.8, trunk_link: 0.8, primary_link: 0.78, secondary_link: 0.76, tertiary_link: 0.74 };
+  const REALC = CLASSES.map((c) => REAL[c] || 0.7); // לפי מספר הסוג
+  const speedOf = (w) => w.speed / 3.6 * REALC[w.cls];
   function edgeCost(len, w) {
     let c = len / speedOf(w);
     if (w.flags & 2 && !opts.allowBus) return Infinity;        // נת"צ – סגור לרכב פרטי
@@ -293,7 +307,7 @@
       const tg = targets.get(u);
       if (tg) { const c = gu + tg.c; if (c < best) { best = c; bestNode = u; direct = false; } }
       for (let e = eOff[u]; e < eOff[u + 1]; e++) {
-        let ec = edgeCost(eLen[e], WAYS[eWay[e]]);
+        let ec = edgeCost(eLen[e], WAYS[eWay[e]]) * eSlow[e] + junctionCost(u);
         if (avoid && avoid.has(Math.min(eGs[e], eGe[e]))) ec *= 1.6; // מסלול חלופי: מעדיפים כבישים אחרים
         const v = eTo[e], c = gu + ec;
         if (c < gget(v)) { gset(v, c, e); heap.push(c + h(v), v); }
@@ -343,15 +357,21 @@
       const same = out.some((o) => { const ks = new Set(o.edges.map(edgeKey)); let sh = 0; for (const e of r.edges) if (ks.has(edgeKey(e))) sh += eLen[e]; return sh / tot > 0.8; });
       if (!same) out.push(r);
     }
-    // שם הכביש שמבדיל כל מסלול מהאחרים ("דרך כביש 6")
-    const byName = out.map((r) => { const m = new Map(); for (let i = 0; i < r.pts.length - 1; i++) { const n = WAYS[r.pts[i].way].name; if (n) m.set(n, (m.get(n) || 0) + r.cum[i + 1] - r.cum[i]); } return m; });
+    // תיאור כל מסלול לפי הכבישים הראשיים שלו ("דרך כביש 444 ודרך הלווים") – כבישים ראשיים שווים יותר מרחובות
+    const W = { motorway: 4, trunk: 4, primary: 3, secondary: 2.5, tertiary: 1.5, motorway_link: 0.5, trunk_link: 0.5, primary_link: 0.5 };
+    const byName = out.map((r) => { const m = new Map(); for (let i = 0; i < r.pts.length - 1; i++) { const w = WAYS[r.pts[i].way], n = w.name >= 0 ? NAMES[w.name] : null; if (n) { const e = m.get(n) || { l: 0, wl: 0 }; const l = r.cum[i + 1] - r.cum[i]; e.l += l; e.wl += l * (W[CLASSES[w.cls]] || 0.3); m.set(n, e); } } return m; });
     out.forEach((r, i) => {
-      let bestN = null, bestL = 0;
-      for (const [n, l] of byName[i]) {
-        const elsewhere = byName.some((m, j) => j !== i && (m.get(n) || 0) > l * 0.5);
-        if (!elsewhere && l > bestL) { bestL = l; bestN = n; }
+      let bestN = null, bestW = 0;
+      const ranked = [...byName[i]].sort((x, y) => y[1].wl - x[1].wl);
+      for (const [n, e] of ranked) {
+        const elsewhere = byName.some((m, j) => j !== i && ((m.get(n) || {}).l || 0) > e.l * 0.5);
+        if (!elsewhere && e.wl > bestW && e.wl >= 2000) { bestW = e.wl; bestN = n; }
       }
-      r.via = bestN != null && bestL > 300 ? NAMES[bestN] : null;
+      // הכביש המבדיל (אם יש), ואחריו הכביש הראשי הבא בחשיבותו
+      const first = bestN != null ? bestN : ranked.length ? ranked[0][0] : null;
+      const nxt = ranked.find(([n, e]) => n !== first && e.wl >= 4000);
+      const second = nxt ? nxt[0] : null;
+      r.via = first != null ? first + (second != null ? ' ו' + second : '') : null;
     });
     return out;
   }
@@ -369,7 +389,7 @@
     for (let i = 1; i < P.length; i++) {
       const len = Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y);
       cum.push(cum[i - 1] + len);
-      cumT.push(cumT[i - 1] + len / speedOf(WAYS[Math.max(0, P[i - 1].way)]) * 1.12); // תוספת לרמזורים וצמתים
+      cumT.push(cumT[i - 1] + len / speedOf(WAYS[Math.max(0, P[i - 1].way)]) * 1.03); // מהירות מציאותית כבר כוללת צמתים
     }
     const r = { pts: P, cum, cumT, length: cum[cum.length - 1], time: cumT[cumT.length - 1], dest };
     r.maneuvers = buildManeuvers(r);
@@ -1816,7 +1836,7 @@
       const tg = targets.get(u);
       if (tg) { const c = gu + tg.rem - remMin; if (c < best) { best = c; bestNode = u; } }
       for (let e = eOff[u]; e < eOff[u + 1]; e++) {
-        const v = eTo[e], c = gu + edgeCost(eLen[e], WAYS[eWay[e]]);
+        const v = eTo[e], c = gu + edgeCost(eLen[e], WAYS[eWay[e]]) * eSlow[e] + junctionCost(u);
         if (c < gget(v)) { gset(v, c, e); heap.push(c, v); }
       }
     }
