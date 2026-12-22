@@ -6,7 +6,14 @@
 (async function () {
   const $ = (id) => document.getElementById(id);
   const loadingEl = $('loading');
-  const setLoading = (t) => { if (loadingEl) loadingEl.textContent = t; };
+  const loadMsgEl = $('loadMsg'), loadBarEl = $('loadBar');
+  const setLoadPct = (f) => { if (loadBarEl) loadBarEl.style.width = Math.min(100, Math.round(f * 100)) + '%'; };
+  const setLoading = (t) => { if (loadMsgEl) loadMsgEl.textContent = t; };
+  // מסך הפתיחה בצבעי השעה (לפני שהמפה והמיקום ידועים)
+  try {
+    const th = JSON.parse(localStorage.getItem('kn_opts') || '{}').theme || 'auto', h = new Date().getHours();
+    if (th === 'night' || (th === 'auto' && (h < 6 || h >= 18))) document.body.classList.add('night');
+  } catch (e) { /* ממשיכים בבהיר */ }
 
   // ---------- אחסון מקומי (מועדפים והגדרות) ----------
   const store = {
@@ -35,7 +42,7 @@
           for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
         } else b = new Uint8Array(await r.arrayBuffer());
         parts.push(b); got += b.length;
-        setLoading(`טוען מפה… ${(got / 1e6).toFixed(0)} מתוך ${(man.bytes / 1e6).toFixed(0)} MB`);
+        setLoadPct(got / man.bytes);
       }
       const u8 = new Uint8Array(got); let o = 0; for (const p of parts) { u8.set(p, o); o += p.length; }
       return u8.buffer;
@@ -46,7 +53,7 @@
     for (;;) {
       const { done, value } = await reader.read(); if (done) break;
       parts.push(value); got += value.length;
-      setLoading(`טוען מפה… ${(got / 1e6).toFixed(0)}${total ? ' מתוך ' + (total / 1e6).toFixed(0) : ''} MB`);
+      if (total) setLoadPct(got / total);
     }
     const u8 = new Uint8Array(got); let o = 0; for (const p of parts) { u8.set(p, o); o += p.length; }
     return u8.buffer;
@@ -69,7 +76,7 @@
     setLoading('לא נמצא קובץ מפה תקין במכשיר. יש לטעון מפה דרך עמדת העדכון.');
     return;
   }
-  setLoading('מכין את המפה…');
+  setLoadPct(1);
   await new Promise((r) => setTimeout(r, 0));
   const { header: HDR, S } = MAP;
   const META = HDR.meta;
@@ -445,7 +452,7 @@
   const opts = Object.assign({ voice: true, theme: 'auto', avoidHw: false, avoidToll: false, avoidA: true, allowBus: false, alerts: true, sim: !!META.demo, simSpeed: 3 }, store.get('opts', {}));
   function saveOpts() { store.set('opts', opts); }
 
-  let isNight = false;
+  let isNight = document.body.classList.contains('night');
   // ---------- ציור המפה ----------
   const canvas = $('map'), ctx = canvas.getContext('2d');
   let W = 0, H = 0, DPR = 1;
@@ -772,8 +779,9 @@
   function fmtTime(sec) { const m = Math.max(1, Math.round(sec / 60)); return m < 60 ? m + ' דק\'' : Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + ' שע\''; }
   const hhmm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 
-  // ---------- זמני היום (שקיעה) – חישוב מקומי ----------
-  function sunUT(date, lat, lng, rising) {
+  // ---------- זמני היום – חישוב מקומי לפי המיקום ----------
+  // zenith: 90.833 זריחה/שקיעה, 106.1 עלות השחר (16.1°), 98.5 צאת הכוכבים (8.5°)
+  function sunUT(date, lat, lng, rising, zenith = 90.833) {
     const R = Math.PI / 180, start = Date.UTC(date.getFullYear(), 0, 0);
     const N1 = Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - start) / 864e5);
     const lngH = lng / 15, t = N1 + ((rising ? 6 : 18) - lngH) / 24;
@@ -782,21 +790,55 @@
     let RA = Math.atan(0.91764 * Math.tan(L * R)) / R; RA = (RA + 360) % 360;
     RA = (RA + Math.floor(L / 90) * 90 - Math.floor(RA / 90) * 90) / 15;
     const sinD = 0.39782 * Math.sin(L * R), cosD = Math.cos(Math.asin(sinD));
-    const cosH = (Math.cos(90.833 * R) - sinD * Math.sin(lat * R)) / (cosD * Math.cos(lat * R));
+    const cosH = (Math.cos(zenith * R) - sinD * Math.sin(lat * R)) / (cosD * Math.cos(lat * R));
     if (cosH > 1 || cosH < -1) return null;
     const Hh = (rising ? 360 - Math.acos(cosH) / R : Math.acos(cosH) / R) / 15;
     const T = Hh + RA - 0.06571 * t - 6.622;
     return ((T - lngH) % 24 + 24) % 24;
   }
-  function sunset(date, lat, lng) {
-    const ut = sunUT(date, lat, lng, false); if (ut == null) return null;
+  function sunTime(date, lat, lng, rising, zenith) {
+    const ut = sunUT(date, lat, lng, rising, zenith); if (ut == null) return null;
     return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) + ut * 3600e3);
   }
-  function updateSun() {
-    const p = state.me || { x: cam.x, y: cam.y };
-    const ss = sunset(new Date(), toLat(p.y), toLon(p.x));
-    if (ss) { $('sunChip').textContent = 'שקיעה ' + hhmm(ss); show($('sunChip')); }
+  function sunset(date, lat, lng) { return sunTime(date, lat, lng, false); }
+  // רשימת זמני היום ליום נתון, לפי הסדר
+  function zmanimFor(date, lat, lng) {
+    const sr = sunTime(date, lat, lng, true), ss = sunTime(date, lat, lng, false);
+    if (!sr || !ss) return [];
+    const alot = sunTime(date, lat, lng, true, 106.1), tzeit = sunTime(date, lat, lng, false, 98.5);
+    const at = (base, h, hour) => new Date(base.getTime() + h * hour);
+    const gra = (ss - sr) / 12;                         // שעה זמנית לגר"א
+    const mgaStart = new Date(sr - 72 * 60e3), mga = (ss - sr + 144 * 60e3) / 12; // מג"א (72 דקות)
+    const chatzot = new Date((sr.getTime() + ss.getTime()) / 2);
+    const list = [
+      ['עלות השחר', alot], ['זריחה', sr],
+      ['סוף זמן ק"ש מג"א', at(mgaStart, 3, mga)], ['סוף זמן ק"ש גר"א', at(sr, 3, gra)],
+      ['סוף זמן תפילה גר"א', at(sr, 4, gra)], ['חצות היום', chatzot],
+      ['מנחה גדולה', at(sr, 6.5, gra)], ['מנחה קטנה', at(sr, 9.5, gra)], ['פלג המנחה', at(sr, 10.75, gra)],
+      ['שקיעה', ss], ['צאת הכוכבים', tzeit], ['חצות הלילה', new Date(chatzot.getTime() + 12 * 3600e3)],
+    ];
+    return list.filter((z) => z[1]);
   }
+  function upcomingZmanim(lat, lng) {
+    const now = new Date(), tom = new Date(now.getTime() + 864e5);
+    const yest = new Date(now.getTime() - 864e5);
+    const all = [...zmanimFor(yest, lat, lng).slice(-1), ...zmanimFor(now, lat, lng), ...zmanimFor(tom, lat, lng)];
+    return all.filter((z) => z[1] > now);
+  }
+  function hereLatLng() { const p = state.me || { x: cam.x, y: cam.y }; return [toLat(p.y), toLon(p.x)]; }
+  function updateSun() {
+    const [lat, lng] = hereLatLng();
+    const next = upcomingZmanim(lat, lng)[0];
+    if (next) { $('sunChip').textContent = next[0] + ' ' + hhmm(next[1]); show($('sunChip')); }
+  }
+  $('sunChip').addEventListener('click', () => {
+    const [lat, lng] = hereLatLng();
+    const today = zmanimFor(new Date(), lat, lng), now = new Date();
+    $('zmanimList').innerHTML = today.map(([n, d]) =>
+      `<div class="zRow${d < now ? ' past' : ''}"><span>${n}</span><b>${hhmm(d)}</b></div>`).join('');
+    show($('zmanimPanel'));
+  });
+  $('zmanimClose').addEventListener('click', () => hide($('zmanimPanel')));
 
   // ---------- קול ----------
   let muted = false, heVoice = null, warnedVoice = false, audioCtx = null;

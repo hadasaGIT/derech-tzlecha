@@ -186,7 +186,22 @@ body.navigating #statusChips { display: none; }
 #toast { position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%); background: rgba(16,20,26,.92); color: #fff; padding: 12px 20px; border-radius: 14px; font-size: 16px; font-weight: 600; max-width: 90%; text-align: center; z-index: 10; }
 #pointMenu { position: absolute; bottom: 10px; right: 10px; left: 10px; max-width: 560px; display: flex; gap: 8px; padding: 10px; }
 #pointMenu .bigBtn { flex: 1; padding: 0 8px; }
-#loading { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--bg); color: var(--ink); font-size: 22px; font-weight: 700; padding: 24px; text-align: center; }
+#loading { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--bg); color: var(--ink); padding: 24px; text-align: center; }
+.loadBox { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.loadLogo { width: 120px; height: 120px; animation: loadPulse 1.8s ease-in-out infinite; }
+@keyframes loadPulse { 50% { transform: translateY(-6px); } }
+.loadName { font-size: 40px; font-weight: 800; letter-spacing: .5px; }
+.loadSlogan { font-size: 20px; color: var(--accent); font-weight: 600; }
+.loadTrack { width: 220px; height: 6px; border-radius: 3px; background: var(--line, rgba(127,127,127,.25)); overflow: hidden; margin-top: 18px; }
+#loadBar { width: 0; height: 100%; background: var(--accent); border-radius: 3px; transition: width .2s; }
+#loadMsg { font-size: 16px; opacity: .8; max-width: 320px; }
+#sunChip { cursor: pointer; border: 0; font-family: inherit; pointer-events: auto; }
+#zmanimPanel { position: absolute; top: 80px; max-height: calc(100% - 96px); overflow-y: auto; inset-inline: 12px; margin-inline: auto; max-width: 420px; z-index: 12; padding: 14px 16px; }
+.zHead { display: flex; align-items: center; justify-content: space-between; font-size: 20px; margin-bottom: 6px; }
+.zRow { display: flex; justify-content: space-between; font-size: 18px; padding: 7px 2px; border-bottom: 1px solid rgba(127,127,127,.18); }
+.zRow.past { opacity: .45; }
+.zRow b { font-variant-numeric: tabular-nums; }
+.zNote { font-size: 13px; opacity: .7; margin-top: 8px; }
 body.navigating #searchBar { z-index: 7; }
 body.navigating #results { z-index: 7; }
 @media (max-width: 400px) {

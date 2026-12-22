@@ -23,6 +23,11 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+      - name: סמל האפליקציה ומסך פתיחה (מתוך assets/)
+        run: |
+          npx --yes @capacitor/assets@3 generate --android \
+            --iconBackgroundColor '#2357E8' --iconBackgroundColorDark '#2357E8' \
+            --splashBackgroundColor '#F3F5F8' --splashBackgroundColorDark '#0E141B'
       - name: הרשאות – מיקום כן, אינטרנט לא
         run: |
           M=android/app/src/main/AndroidManifest.xml
