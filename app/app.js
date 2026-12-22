@@ -992,12 +992,12 @@
   }
   // ---------- קול טבעי (Noa, CC BY 4.0): משפטים קבועים + שמות רחובות, מוכנים מראש ----------
   // voice/noa/index.json: { ext, phrases: [מספרים], streets: { "שם": [חבילה, מיקום, אורך] } }
-  // כל חבילה (voice/noa/s/<n>.bin) מכילה כמה מאות שמות; נטענת רק כשצריך, ונשמרת בזיכרון
+  // כל חבילה (voice/noa/s/<n>.pack.<ext>) מכילה כמה מאות שמות; נטענת רק כשצריך, ונשמרת בזיכרון
   let noa = null; const noaBins = new Map();
   fetch('voice/noa/index.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) { noa = j; hasClips = true; } }).catch(() => {});
   function noaBin(b) {
     if (!noaBins.has(b)) {
-      noaBins.set(b, fetch('voice/noa/s/' + b + '.bin').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+      noaBins.set(b, fetch('voice/noa/s/' + b + '.pack.' + noa.ext).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
       if (noaBins.size > 8) noaBins.delete(noaBins.keys().next().value); // זיכרון מוגבל
     }
     return noaBins.get(b);
@@ -1019,8 +1019,10 @@
   }
   // משפט הנחיה: פעולה + שם הרחוב (אם יש לו הקלטה)
   function turnClips(m) {
-    const a = actionClip(m); if (a == null) return [null];
-    return noa && m.street && noa.streets[m.street] ? [a, 's:' + m.street] : [a];
+    let a = actionClip(m); if (a == null) return [null];
+    if (!(noa && m.street && noa.streets[m.street])) return [a];
+    if (a === 22 && noa.phrases.includes(38)) a = 38; // "השתלב" + "לכביש 6" (ולא "השתלב בכביש לכביש 6")
+    return [a, 's:' + m.street];
   }
   const DIST_CLIPS = [[100, 1], [150, 2], [200, 3], [300, 4], [400, 5], [500, 6], [800, 7], [1000, 8], [1500, 9], [2000, 10]];
   function distClip(m) {
@@ -1064,7 +1066,7 @@
   };
   $('testVoice').onclick = () => {
     warnedVoice = false; const was = muted; muted = false; const v = opts.voice; opts.voice = true;
-    speak('בדיקת קול. בעוד מאה מטר, פנה ימינה לרחוב רבי עקיבא', [37, 4, 12]);
+    speak('בדיקת קול. בעוד מאה מטר, פנה ימינה לרחוב רבי עקיבא', noa && noa.streets['רבי עקיבא'] ? [37, 1, 12, 's:רבי עקיבא'] : [37, 1, 12]);
     muted = was; opts.voice = v;
     if (nativeTTS && nativeHe === false) voiceHelp();
   };
@@ -2189,6 +2191,7 @@
       `חבילת מפה: ${m.name}${m.demo ? ' (מפת הדגמה דמיונית)' : ''}, עודכנה ${m.built}.`,
       `${WAYS.length.toLocaleString('he-IL')} קטעי כביש, ${PLACES.length.toLocaleString('he-IL')} מקומות.`,
       'נתוני מפה: ' + m.attribution,
+      'קול ההנחיות: Noa (piper-he-noa) מאת thewh1teagle, ברישיון CC BY 4.0. הגייה: renikud (CC BY 4.0).',
     ];
     for (const l of lines) { const p = document.createElement('div'); p.textContent = l; el.appendChild(p); }
   })();
