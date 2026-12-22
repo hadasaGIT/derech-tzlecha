@@ -530,9 +530,9 @@
   };
   const WID = { motorway: 20, trunk: 17, primary: 15, secondary: 13, tertiary: 11, unclassified: 9, residential: 9, living_street: 6, service: 5 };
   const PLACE_COL = { synagogue: '#3949ab', mikveh: '#00838f', institution: '#6d4c41', medical: '#c62828', fuel: '#ef6c00', parking: '#1565c0', place: '#455a64',
-    pharmacy: '#2e7d32', bank: '#5d4037', post: '#f9a825', food: '#d84315', mall: '#8e24aa', grocery: '#43a047', shop: '#7b1fa2' };
+    pharmacy: '#2e7d32', bank: '#5d4037', post: '#f9a825', food: '#d84315', mall: '#8e24aa', grocery: '#43a047', shop: '#7b1fa2', hall: '#C2185B', park: '#2E7D32', attraction: '#F57C00' };
   const PLACE_NAME = { synagogue: 'בית כנסת', mikveh: 'מקווה', institution: 'מוסד', medical: 'רפואה', fuel: 'תחנת דלק', parking: 'חניה', place: 'אזור',
-    pharmacy: 'בית מרקחת', bank: 'בנק', post: 'דואר', food: 'אוכל', mall: 'קניון', grocery: 'מכולת', shop: 'חנות' };
+    pharmacy: 'בית מרקחת', bank: 'בנק', post: 'דואר', food: 'אוכל', mall: 'קניון', grocery: 'מכולת', shop: 'חנות', hall: 'אולם', park: 'פארק', attraction: 'מקום בילוי' };
 
   // סמלים למקומות על המפה (במקום נקודות צבעוניות)
   const POI_ICON = {
@@ -542,6 +542,9 @@
     parking: 'M9 18V6h4.5a3.5 3.5 0 0 1 0 7H9', pharmacy: 'M12 5v14M5 12h14',
     bank: 'M3 9l9-5 9 5M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18', post: 'M3 6h18v12H3zM3 6l9 7 9-7',
     food: 'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 2-2 6 0 8v10', mall: 'M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0',
+    hall: 'M4 21V10l8-6 8 6v11M9 21v-6h6v6M4 10h16',
+    park: 'M12 3a5 5 0 0 1 4 8h-8a5 5 0 0 1 4-8zM12 11v10M8 21h8',
+    attraction: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z',
     grocery: 'M3 4h2l2 11h11l2-8H6M9 20h.01M17 20h.01', shop: 'M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0',
   };
   const POI_PATH = {}; for (const k in POI_ICON) POI_PATH[k] = new Path2D(POI_ICON[k]);
@@ -1141,7 +1144,9 @@
     }
     return s.addrs.values().next().value;
   }
-  PLACES.forEach((p) => { p.n = norm(p.name); if (p.det && p.det.k) p.kn = norm(p.det.k); });
+  // מילות חיפוש לפי סוג (אולם, אולמות, פארק, גן שעשועים, בילוי...)
+  const TYPE_WORDS = { hall: 'אולם אולמות אולם אירועים אירועים שמחות חתונה', park: 'פארק פארקים גן גנים גן שעשועים בילוי טיול', attraction: 'בילוי אטרקציה אטרקציות טיול מקומות בילוי' };
+  PLACES.forEach((p) => { p.n = norm(p.name); const k = [(p.det && p.det.k) || '', (p.det && p.det.sub) || '', TYPE_WORDS[p.type] || ''].join(' ').trim(); if (k) p.kn = norm(k); });
   // מיקום משוער של מספר בית שלא קיים במפה: לפי המספרים הקרובים באותו רחוב
   function interpolateHn(s, hn) {
     const n = parseInt(hn, 10); if (!(n > 0)) return null;
@@ -1323,7 +1328,7 @@
   function homeResults() {
     const head = document.createElement('div');
     const cats = document.createElement('div'); cats.className = 'cats';
-    for (const [type, lbl] of [['synagogue', 'בתי כנסת'], ['mikveh', 'מקוואות'], ['fuel', 'תחנות דלק'], ['grocery', 'מכולות וסופר'], ['pharmacy', 'בתי מרקחת'], ['shop', 'חנויות'], ['mall', 'קניונים'], ['parking', 'חניה'], ['medical', 'רפואה'], ['bank', 'בנקים'], ['post', 'דואר']]) {
+    for (const [type, lbl] of [['synagogue', 'בתי כנסת'], ['mikveh', 'מקוואות'], ['fuel', 'תחנות דלק'], ['grocery', 'מכולות וסופר'], ['pharmacy', 'בתי מרקחת'], ['shop', 'חנויות'], ['mall', 'קניונים'], ['parking', 'חניה'], ['medical', 'רפואה'], ['bank', 'בנקים'], ['post', 'דואר'], ['hall', 'אולמות'], ['park', 'פארקים וגנים'], ['attraction', 'מקומות בילוי']]) {
       if (!PLACES.some((p) => p.type === type)) continue;
       const b = document.createElement('button'); b.className = 'cat'; b.textContent = lbl;
       b.onclick = () => renderResults(nearby(type));
