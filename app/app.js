@@ -550,6 +550,12 @@
   }
   const FILLS = {};
   for (const w of WAYS) { const key = w.cls; if (!FILLS[key]) FILLS[key] = { day: roadStyle(key, STY.day).fill, night: roadStyle(key, STY.night).fill }; const f = FILLS[key]; w.fill = (st) => (st === STY.night ? f.night : f.day); }
+  // כבישים באזורים מסוכנים צבועים באדום (שטח A) ובכתום-אדום (שטח B)
+  const DANGER = { 4: { day: '#EF5350', night: '#9B3434', cday: '#B71C1C', cnight: '#5A1515' }, 8: { day: '#FF8A65', night: '#8E4A30', cday: '#D84315', cnight: '#4E2414' } };
+  for (const w of WAYS) {
+    const d = w.flags & 4 ? DANGER[4] : w.flags & 8 ? DANGER[8] : null;
+    if (d) { w.fill = (st) => (st === STY.night ? d.night : d.day); w.casing = (st) => (st === STY.night ? d.cnight : d.cday); }
+  }
   const MAJOR = []; WAYS.forEach((w, i) => { if (w.rank >= 6) MAJOR.push(i); });
   const WCELL = 2000, wayGrid = new Map();
   WAYS.forEach((w, i) => {
@@ -616,7 +622,7 @@
     ctx.setTransform(DPR * ma, DPR * mb, DPR * mc, DPR * md, DPR * me_, DPR * mf);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const pxw = (w) => Math.max(w.rank >= 6 ? 3 : 1.5, w.width * k);
-    for (const i of visible) { const w = WAYS[i]; ctx.strokeStyle = st.casing; ctx.lineWidth = (pxw(w) + 2) / k; ctx.stroke(wayPath(i)); }
+    for (const i of visible) { const w = WAYS[i]; ctx.strokeStyle = w.casing ? w.casing(st) : st.casing; ctx.lineWidth = (pxw(w) + 2) / k; ctx.stroke(wayPath(i)); }
     for (const i of visible) { const w = WAYS[i]; ctx.strokeStyle = w.fill(st); ctx.lineWidth = pxw(w) / k; ctx.stroke(wayPath(i)); }
     ctx.restore();
 
