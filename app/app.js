@@ -238,7 +238,8 @@
     if (w.flags & 2 && !opts.allowBus) return Infinity;        // נת"צ – סגור לרכב פרטי
     if (opts.avoidHw && isFast(w.cls)) c *= 6;
     if (opts.avoidToll && w.flags & 1) c *= 8;                // כביש אגרה
-    if (opts.avoidA && w.flags & 4) c *= 40;                   // שטח A
+    if (opts.avoidA && w.flags & 4) c *= 200;                  // שטח A, חברון H1, עזה – אסור לכניסה
+    if (opts.avoidA && w.flags & 8) c *= 40;                   // שטח B – מסוכן
     return c;
   }
   const drivable = (w) => !(w.flags & 2) || opts.allowBus;
@@ -373,9 +374,11 @@
     const r = { pts: P, cum, cumT, length: cum[cum.length - 1], time: cumT[cumT.length - 1], dest };
     r.maneuvers = buildManeuvers(r);
     r.alerts = alertsAlong(r);
-    let toll = 0, areaA = 0;
-    for (let i = 0; i < P.length - 1; i++) { const f = WAYS[P[i].way].flags, l = cum[i + 1] - cum[i]; if (f & 1) toll += l; if (f & 4) areaA += l; }
-    r.toll = toll; r.areaA = areaA;
+    let toll = 0, areaA = 0, areaB = 0;
+    for (let i = 0; i < P.length - 1; i++) { const f = WAYS[P[i].way].flags, l = cum[i + 1] - cum[i]; if (f & 1) toll += l; if (f & 4) areaA += l; if (f & 8) areaB += l; }
+    r.toll = toll; r.areaA = areaA; r.areaB = areaB;
+    // היעד עצמו באזור מסוכן?
+    { const f = WAYS[P[Math.max(0, P.length - 2)].way].flags; r.destDanger = f & 4 ? 'A' : f & 8 ? 'B' : null; }
     return r;
   }
 
@@ -1269,8 +1272,9 @@
     if (ss && new Date().getDay() === 5 && eta > new Date(ss.getTime() - 40 * 60e3) && eta.getDate() === ss.getDate()) {
       $('routeInfo').innerHTML += `<div style="color:var(--danger);font-size:17px;margin-top:6px">שימו לב: ערב שבת – ההגעה המשוערת קרובה לשקיעה (${hhmm(ss)})</div>`;
     }
+    const danger = dangerText(route);
+    if (danger) $('routeInfo').innerHTML += `<div class="dangerBox">⚠ ${danger}</div>`;
     const warn = [];
-    if (route.areaA > 50) warn.push('המסלול עובר בשטח A');
     if (route.toll > 50) warn.push('המסלול כולל כביש אגרה');
     if (route.alerts.some((a) => a.type === 1)) warn.push(route.alerts.filter((a) => a.type === 1).length + ' מצלמות מהירות בדרך');
     if (warn.length) $('routeInfo').innerHTML += `<div class="warn">${warn.join(' · ')}</div>`;
@@ -1283,7 +1287,7 @@
       b.className = 'altBtn' + (r === state.route ? ' on' : '');
       const diff = Math.round((r.time - fastest) / 60);
       const tags = [];
-      if (r.toll > 50) tags.push('אגרה'); if (r.areaA > 50) tags.push('שטח A');
+      if (r.toll > 50) tags.push('אגרה'); if (r.areaA > 50) tags.push('⚠ שטח A'); else if (r.areaB > 50) tags.push('⚠ שטח B');
       b.innerHTML = `<span class="altTime">${fmtTime(r.time)}</span>` +
         `<span class="altSub">${i === 0 ? 'הכי מהיר' : '+' + Math.max(1, diff) + ' דק\''} · ${fmtDist(r.length)}</span>` +
         `<span class="altVia">${r.via ? 'דרך ' + escapeHtml(r.via) : 'מסלול ' + (i + 1)}${tags.length ? ' · ' + tags.join(', ') : ''}</span>`;
@@ -1382,8 +1386,18 @@
 
   // ---------- ניווט ----------
   $('goBtn').onclick = startNav;
+  // אזורים מסוכנים לישראלים: שטח A (וחברון H1, עזה) – אסור; שטח B – מסוכן
+  function dangerText(r) {
+    if (r.destDanger === 'A') return 'היעד נמצא בשטח A – הכניסה אסורה לישראלים ומסכנת חיים';
+    if (r.destDanger === 'B') return 'היעד נמצא בשטח B – אזור מסוכן לישראלים';
+    if (r.areaA > 50) return 'המסלול עובר בשטח A – הכניסה אסורה לישראלים ומסכנת חיים';
+    if (r.areaB > 50) return 'המסלול עובר בשטח B – אזור מסוכן לישראלים';
+    return null;
+  }
   function startNav() {
     if (!state.route) return;
+    const danger = dangerText(state.route);
+    if (danger && !confirm(danger + '.\n\nלהתחיל ניווט בכל זאת?')) return;
     state.alts = null; state.navAlts = null; hide($("altList"));
     const recents = store.get('recents', []).filter((r) => r.title !== state.dest.title);
     recents.unshift({ title: state.dest.title, lon: toLon(state.dest.x), lat: toLat(state.dest.y) }); store.set('recents', recents.slice(0, 8));
@@ -1504,7 +1518,7 @@
     card(cur, fmtTime(curLeft), 'המסלול הנוכחי', closeNavAlts, true);
     alts.forEach((r, i) => {
       const diff = Math.round((r.time - curLeft) / 60);
-      const tags = []; if (r.toll > 50) tags.push('אגרה'); if (r.areaA > 50) tags.push('שטח A');
+      const tags = []; if (r.toll > 50) tags.push('אגרה'); if (r.areaA > 50) tags.push('⚠ שטח A'); else if (r.areaB > 50) tags.push('⚠ שטח B');
       const sub = (diff <= -1 ? `חוסך ${-diff} דק'` : diff >= 1 ? `+${diff} דק'` : 'אותו זמן') + ' · ' + fmtDist(r.length) + (tags.length ? ' · ' + tags.join(', ') : '');
       card(r, fmtTime(r.time), (i === 0 && r === fresh ? 'הכי מהיר מכאן · ' : '') + sub, () => {
         state.navAlts = null; hide($('navAlts'));
@@ -1764,6 +1778,18 @@
     const r = state.route, nav = state.nav; if (!r || !nav) return;
     const next = r.maneuvers.find((m) => m.dist > nav.along + 8) || r.maneuvers[r.maneuvers.length - 1];
     nav.next = next;
+    // התראה לפני כניסה לאזור מסוכן
+    if (!r.dangerWarned && (r.areaA > 50 || r.areaB > 50)) {
+      for (let i = Math.max(0, nav.idx); i < r.pts.length - 1 && r.cum[i] - nav.along < 1500; i++) {
+        const f = WAYS[r.pts[i].way].flags;
+        if (f & 12) {
+          r.dangerWarned = true;
+          const m = 'שימו לב: בעוד ' + sayDist(Math.max(0, r.cum[i] - nav.along)) + ' כניסה ל' + (f & 4 ? 'שטח A, אסור לישראלים' : 'שטח B, אזור מסוכן');
+          toast(m); speak(m);
+          break;
+        }
+      }
+    }
     const toM = Math.max(0, next.dist - nav.along);
     $('turnIcon').innerHTML = iconSvg(next);
     // "ואז..." – הפנייה שאחרי, כשהיא קרובה

@@ -68,7 +68,11 @@ function detailsOf(t, type) {
   if (t['addr:street']) d.ad = t['addr:street'] + (t['addr:housenumber'] ? ' ' + t['addr:housenumber'] : '');
   return Object.keys(d).length ? d : null;
 }
-const AREA_A_REL = 3791783; // relation "Area A" ב-OpenStreetMap
+// אזורים מסוכנים לישראלים (קשרים ב-OpenStreetMap). flag: 4 – אסור לכניסה, 8 – מסוכן
+const ZONES = [
+  { name: 'שטח A, H1 וחבל עזה', flag: 4, rels: [3791783, 7391021, 1473938] }, // Area A, Hebron H1, Gaza Strip
+  { name: 'שטח B', flag: 8, rels: [3791784] },                               // Area B
+];
 const CITY_TYPES = { city: 3, town: 2, village: 1 };
 
 function readPbf(onItem) {
@@ -83,16 +87,16 @@ function readPbf(onItem) {
 
 (async () => {
   // ---- מעבר 0: גבולות שטח A (קשר ב-OSM) ----
-  const areaWayIds = new Set();
+  const zoneWayIds = ZONES.map(() => new Set());
   await readPbf((it) => {
     if (it.type !== 'relation') return;
-    const t = it.tags || {};
-    if (+it.id === AREA_A_REL || (t['name:en'] === 'Area A' && (t.boundary || t.type === 'multipolygon' || t.type === 'boundary'))) {
-      for (const m of it.members || []) if (m.type === 'way' && m.role !== 'inner') areaWayIds.add(+(m.id ?? m.ref));
-    }
+    ZONES.forEach((z, zi) => {
+      if (!z.rels.includes(+it.id)) return;
+      for (const m of it.members || []) if (m.type === 'way' && m.role !== 'inner') zoneWayIds[zi].add(+(m.id ?? m.ref));
+    });
   });
-  log(`שטח A: ${areaWayIds.size} קטעי גבול`);
-  const areaWays = [];
+  ZONES.forEach((z, zi) => log(`${z.name}: ${zoneWayIds[zi].size} קטעי גבול`));
+  const zoneWays = ZONES.map(() => []);
 
   // ---- מעבר 1: כבישים ומבנים עם כתובת ----
   const ways = [];      // {cls, name, oneway, speed, rb, refs}
@@ -102,7 +106,7 @@ function readPbf(onItem) {
     if (it.type !== 'way') return;
     nWays++;
     const t = it.tags || {};
-    if (areaWayIds.has(+it.id)) areaWays.push(it.refs);
+    zoneWayIds.forEach((set, zi) => { if (set.has(+it.id)) zoneWays[zi].push(it.refs); });
     const hw = t.highway;
     const yes = (v) => v === 'yes' || v === 'designated';
     const busOnly = (t.access === 'no' || t.motor_vehicle === 'no' || t.motorcar === 'no') && (yes(t.bus) || yes(t.psv) || yes(t.taxi));
@@ -125,9 +129,9 @@ function readPbf(onItem) {
   log(`מעבר 1: ${nWays} דרכים, נשמרו ${ways.length} כבישים ו-${bways.length} מבנים`);
 
   // מזהים נדרשים
-  let total = 0; for (const w of ways) total += w.refs.length; for (const b of bways) total += b.refs.length; for (const r of areaWays) total += r.length;
+  let total = 0; for (const w of ways) total += w.refs.length; for (const b of bways) total += b.refs.length; for (const zw of zoneWays) for (const r of zw) total += r.length;
   const need = new Float64Array(total); let q = 0;
-  for (const r of areaWays) for (const x of r) need[q++] = +x;
+  for (const zw of zoneWays) for (const r of zw) for (const x of r) need[q++] = +x;
   for (const w of ways) for (const r of w.refs) need[q++] = +r;
   for (const b of bways) for (const r of b.refs) need[q++] = +r;
   need.sort();
@@ -211,6 +215,7 @@ function readPbf(onItem) {
   log(`יישובים: ${cities.length}`);
 
   // ---- שטח A: חיבור קטעי הגבול לטבעות, ומילוי לרשת של שורות ----
+  function zoneRaster(areaWays) {
   const ringsLL = [];
   {
     const segs = areaWays.map((r) => r.map((x) => +x));
@@ -247,11 +252,14 @@ function readPbf(onItem) {
       if (xs.length >= 2) { xs.sort((p, q2) => p - q2); areaRows.set(row, xs); }
     }
   }
-  const inAreaA = (x, y) => {
+  const inZone = (x, y) => {
     const xs = areaRows.get(Math.floor(y / AREA_STEP)); if (!xs) return false;
     let n = 0; for (const v of xs) { if (v > x) break; n++; } return n % 2 === 1;
   };
-  log(`שטח A: ${ringsLL.length} טבעות`);
+  return { inZone, rings: ringsLL.length, rows: areaRows.size };
+  }
+  const zoneTests = ZONES.map((z, zi) => { const r = zoneRaster(zoneWays[zi]); log(`${z.name}: ${r.rings} טבעות`); return r.rows ? r.inZone : null; });
+
 
   // ---- צמתים בגרף: נקודה משותפת לכמה כבישים, או קצה של כביש ----
   const useCount = new Uint8Array(u);
@@ -276,7 +284,12 @@ function readPbf(onItem) {
     nodes[nodes.length - 1] = gid(idx[idx.length - 1]);
     let sx = 0, sy = 0; for (const c of coords) { sx += c[0]; sy += c[1]; }
     let flags = w.flags;
-    if (areaRows.size) { let inA = 0; for (const c of coords) if (inAreaA(c[0], c[1])) inA++; if (inA * 2 >= coords.length) flags |= 4; }
+    ZONES.forEach((z, zi) => {
+      const test = zoneTests[zi]; if (!test) return;
+      let n = 0; for (const c of coords) if (test(c[0], c[1])) n++;
+      if (n * 2 >= coords.length) flags |= z.flag;
+    });
+    if (flags & 4) flags &= ~8;
     outWays.push({ cls: w.cls, name: w.name, oneway: w.oneway, speed: w.speed, max: w.max, flags, rb: w.rb, coords, nodes, city: w.name ? nearestCity(sx / coords.length, sy / coords.length) : -1 });
   }
   log(`כבישים: ${outWays.length}, צמתים בגרף: ${gn}`);

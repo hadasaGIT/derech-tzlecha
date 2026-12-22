@@ -295,3 +295,5 @@ body.navigating #navSide { display: flex; }
 @media (min-width: 700px) { .qList { display: grid; grid-template-columns: 1fr 1fr; } #navDrawer { max-width: 680px; } }
 body.navigating #floatBtns { bottom: 84px; }
 @media (max-height: 520px) { #navSide { gap: 8px; } .sideBtn .dIco { width: 54px; height: 54px; } .sideBtn .dLbl { display: none; } #speedBox { bottom: 140px; } }
+
+.dangerBox { margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); font-weight: 800; font-size: 16px; line-height: 1.35; }
