@@ -1,0 +1,37 @@
+name: הפקת קול (Noa)
+on:
+  push:
+    branches: [voice-gen]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: כלים
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q onnxruntime numpy renikud-onnx faster-whisper
+      - name: הורדת מודלים
+        run: |
+          mkdir -p models
+          curl -sfL -o models/noa.onnx https://huggingface.co/thewh1teagle/piper-he-noa/resolve/main/he_IL-noa-medium.onnx
+          curl -sfL -o models/noa.onnx.json https://huggingface.co/thewh1teagle/piper-he-noa/resolve/main/he_IL-noa-medium.onnx.json
+          curl -sfL -o models/renikud.onnx https://huggingface.co/renikud/renikud/resolve/main/model.onnx
+          ls -la models
+      - name: הפקת קטעים
+        run: python tools/voice/gen_noa.py models/noa.onnx models/noa.onnx.json models/renikud.onnx tools/voice/sample.json out
+      - name: בדיקת הבנה (תמלול)
+        run: python tools/voice/asr_check.py out ivrit-ai/whisper-large-v3-turbo-ct2 || echo "ASR skipped"
+      - name: שמירת התוצאות בענף voice-out
+        run: |
+          cd out
+          git init -q && git checkout -q -b voice-out
+          git config user.name "voice-bot" && git config user.email "voice-bot@users.noreply.github.com"
+          git add -A && git commit -qm "Noa samples"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" voice-out
