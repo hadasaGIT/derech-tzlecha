@@ -1283,21 +1283,19 @@
     setLbl('dVoice', muted ? 'הפעל קול' : 'השתק קול');
     $('dVoice').querySelector('.dIco').innerHTML = `<svg viewBox="0 0 24 24"><path d="${muted ? 'M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6' : 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11'}"/></svg>`;
     $('dVoice').classList.toggle('on', muted);
-    $('dToll').classList.toggle('on', !!opts.avoidToll);
-    $('dHw').classList.toggle('on', !!opts.avoidHw);
-    $('dNight').classList.toggle('on', isNight);
-    setLbl('dNight', isNight ? 'מצב יום' : 'מצב לילה');
     setLbl('dOverview', state.follow ? 'כל המסלול' : 'חזרה לנסיעה');
     $('dParking').disabled = !PLACES.some((p) => p.type === 'parking');
     $('dFuel').disabled = !PLACES.some((p) => p.type === 'fuel');
     $('dShul').disabled = !PLACES.some((p) => p.type === 'synagogue');
-    $('dBrief').classList.toggle('on', !!opts.brief);
+    { const [la, ln] = hereLatLng(), nx = upcomingZmanim(la, ln)[0]; $('dZmanimLbl').textContent = nx ? nx[0] + ' ' + hhmm(nx[1]) : 'זמני היום'; }
   }
   const openDrawer = () => { if (state.navSearch) endNavSearch(); syncDrawer(); hide($('stepsPanel')); show(drawer); };
   const closeDrawer = () => hide(drawer);
   $('moreBtn').onclick = openDrawer;
   $('dClose').onclick = closeDrawer;
   $('dStop').onclick = () => { closeDrawer(); stopNav(); };
+  $('dZmanim').onclick = () => { closeDrawer(); $('sunChip').click(); };
+  $('dSettings').onclick = () => { closeDrawer(); $('menuBtn').click(); };
   // החלקה למעלה על הפס התחתון פותחת את המגירה
   let swipeY = null;
   $('navBottom').addEventListener('pointerdown', (e) => { swipeY = e.clientY; });
@@ -1322,15 +1320,6 @@
     requestDraw();
   };
   $('dSteps').onclick = () => { closeDrawer(); renderSteps(); show($('stepsPanel')); };
-  $('dNight').onclick = () => { opts.theme = isNight ? 'day' : 'night'; saveOpts(); applyTheme(); syncDrawer(); closeDrawer(); toast(isNight ? 'מצב לילה' : 'מצב יום'); };
-  const toggleRouteOpt = (key, onMsg, offMsg) => {
-    opts[key] = !opts[key]; saveOpts();
-    const el = { avoidToll: 'optAvoidToll', avoidHw: 'optAvoidHw' }[key]; if (el) $(el).checked = opts[key];
-    closeDrawer(); toast(opts[key] ? onMsg : offMsg);
-    if (state.nav && state.me) reroute(true);
-  };
-  $('dToll').onclick = () => toggleRouteOpt('avoidToll', 'נמנעים מכבישי אגרה – מחשב מסלול', 'כבישי אגרה מותרים – מחשב מסלול');
-  $('dHw').onclick = () => toggleRouteOpt('avoidHw', 'נמנעים מכבישים מהירים – מחשב מסלול', 'כבישים מהירים מותרים – מחשב מסלול');
 
   // יעד חדש בלי לעצור את הניווט
   $('dSearch').onclick = () => {
@@ -1358,10 +1347,6 @@
   // תחנות דלק לאורך המסלול שעוד לפנינו
   $('dFuel').onclick = () => alongRoute('fuel', 800, 'אין תחנות דלק ליד המסלול');
   $('dShul').onclick = () => alongRoute('synagogue', 600, 'אין בתי כנסת ליד המסלול');
-  $('dBrief').onclick = () => {
-    opts.brief = !opts.brief; saveOpts(); $('optBrief').checked = opts.brief; syncDrawer(); closeDrawer();
-    toast(opts.brief ? 'הנחיה מקוצרת: משפט אחד לכל פנייה' : 'הנחיה מלאה');
-  };
   function alongRoute(type, maxOff, emptyMsg) {
     closeDrawer();
     const r = state.route, nav = state.nav; if (!r) return;
@@ -1666,8 +1651,13 @@
   function setGps(text, cls) { const c = $('gpsChip'); c.textContent = text; c.className = 'chip ' + (cls || ''); }
 
   // ---------- תפריט ----------
-  $('menuBtn').onclick = () => { renderFavs(); show($('menu')); };
-  $('closeMenu').onclick = () => hide($('menu'));
+  const routeKey = () => [opts.avoidHw, opts.avoidToll, opts.avoidA, opts.allowBus].join();
+  let routeKeyAtOpen = '';
+  $('menuBtn').onclick = () => { renderFavs(); routeKeyAtOpen = routeKey(); show($('menu')); };
+  $('closeMenu').onclick = () => {
+    hide($('menu'));
+    if (state.nav && state.me && routeKey() !== routeKeyAtOpen) { toast('העדפות המסלול השתנו – מחשב מסלול'); reroute(true); }
+  };
   const bind = (id, key, after) => { const el = $(id); if (el.type === 'checkbox') el.checked = !!opts[key]; else el.value = String(opts[key]); el.onchange = () => { opts[key] = el.type === 'checkbox' ? el.checked : Number(el.value); saveOpts(); after && after(); }; };
   if (!['day', 'night', 'auto'].includes(opts.theme)) opts.theme = 'auto';
   delete opts.night;
