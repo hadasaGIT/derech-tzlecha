@@ -249,14 +249,19 @@
     return { A: S.gNode[g0], B: S.gNode[g1], g0, g1, at, len: vCum[g1] - vCum[g0] };
   }
   const gPt = (g) => ({ x: X[g], y: Y[g], node: S.gNode[g], way: wayOfG[g] });
+  // מערכי עבודה משותפים לכל החישובים – בלי להקצות מחדש מגה-בייטים בכל חישוב
+  const SG = new Float64Array(NN), SP = new Int32Array(NN), SS = new Uint32Array(NN);
+  let sgen = 0;
+  const gget = (n) => (SS[n] === sgen ? SG[n] : Infinity);
+  const pget = (n) => (SS[n] === sgen ? SP[n] : -1);
+  const gset = (n, c, e) => { SS[n] = sgen; SG[n] = c; SP[n] = e; };
   function computeRoute(from, to, heading, avoid) {
     const s = nearestSegment(from.x, from.y, 600, drivable);
     const d = nearestSegment(to.x, to.y, 600, (w) => drivable(w) && !isFast(w.cls));
     if (!s || !d) return null;
     const sp = onPiece(s), dp = onPiece(d);
     const sw = WAYS[s.way], dw = WAYS[d.way];
-    const gArr = new Float64Array(NN).fill(Infinity);
-    const prevE = new Int32Array(NN).fill(-1);
+    sgen++;
     const heap = new Heap();
     const tx = d.x, ty = d.y;
     const h = (n) => Math.hypot(nodeX[n] - tx, nodeY[n] - ty) / MAXV;
@@ -267,7 +272,7 @@
       pen = diff < 90 ? [0, 60] : [60, 0];
     }
     const seedFrom = new Map(); // צומת -> 'B' (קדימה) או 'A' (אחורה)
-    const seed = (n, cost, dir) => { if (cost < gArr[n]) { gArr[n] = cost; prevE[n] = -2; seedFrom.set(n, dir); heap.push(cost + h(n), n); } };
+    const seed = (n, cost, dir) => { if (cost < gget(n)) { gset(n, cost, -2); seedFrom.set(n, dir); heap.push(cost + h(n), n); } };
     if (sw.oneway !== -1) seed(sp.B, edgeCost(sp.len - sp.at, sw) + pen[0], 'B');
     if (sw.oneway !== 1) seed(sp.A, edgeCost(sp.at, sw) + pen[1], 'A');
     const targets = new Map();
@@ -282,14 +287,15 @@
     while (heap.size) {
       const u = heap.pop(); const f = heap.lastKey;
       if (f >= best) break;
-      if (f - h(u) > gArr[u] + 1e-6) continue;
+      const gu = gget(u);
+      if (f - h(u) > gu + 1e-6) continue;
       const tg = targets.get(u);
-      if (tg) { const c = gArr[u] + tg.c; if (c < best) { best = c; bestNode = u; direct = false; } }
+      if (tg) { const c = gu + tg.c; if (c < best) { best = c; bestNode = u; direct = false; } }
       for (let e = eOff[u]; e < eOff[u + 1]; e++) {
         let ec = edgeCost(eLen[e], WAYS[eWay[e]]);
         if (avoid && avoid.has(Math.min(eGs[e], eGe[e]))) ec *= 1.6; // מסלול חלופי: מעדיפים כבישים אחרים
-        const v = eTo[e], c = gArr[u] + ec;
-        if (c < gArr[v]) { gArr[v] = c; prevE[v] = e; heap.push(c + h(v), v); }
+        const v = eTo[e], c = gu + ec;
+        if (c < gget(v)) { gset(v, c, e); heap.push(c + h(v), v); }
       }
     }
     if (best === Infinity) return null;
@@ -302,7 +308,7 @@
     } else {
       const edges = [];
       let n = bestNode;
-      while (prevE[n] >= 0) { const e = prevE[n]; edges.push(e); n = eGs[e] >= 0 ? S.gNode[eGs[e]] : -1; }
+      while (pget(n) >= 0) { const e = pget(n); edges.push(e); n = eGs[e] >= 0 ? S.gNode[eGs[e]] : -1; }
       edges.reverse(); usedEdges.push(...edges);
       // מנקודת ההתחלה אל הצומת הראשון
       if (seedFrom.get(n) === 'B') for (let g = s.g + 1; g <= sp.g1; g++) pushG(g);
@@ -652,9 +658,10 @@
       ctx.beginPath(); ctx.arc(sx, sy, 10, 0, 7); ctx.strokeStyle = '#d32f2f'; ctx.lineWidth = 4; ctx.stroke();
     }
     // הרכב
-    if (state.me) {
-      const [sx, sy] = w2s(state.me.x, state.me.y);
-      const hd = ((state.me.heading || 0) * Math.PI / 180) - cam.rot;
+    const meD = (state.nav && state.snap) || state.me;
+    if (meD) {
+      const [sx, sy] = w2s(meD.x, meD.y);
+      const hd = ((meD.heading || 0) * Math.PI / 180) - cam.rot;
       ctx.save(); ctx.translate(sx, sy); ctx.rotate(hd);
       ctx.beginPath(); ctx.arc(0, 0, 22, 0, 7); ctx.fillStyle = 'rgba(47,124,246,.18)'; ctx.fill();
       ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(13, 14); ctx.lineTo(0, 7); ctx.lineTo(-13, 14); ctx.closePath();
@@ -1577,21 +1584,98 @@
       if (!best || p.d < best.d - 0.01) best = { i, d: p.d, along: r.cum[i] + p.t * (r.cum[i + 1] - r.cum[i]) };
     }
     if (!best) return;
-    if (best.d > 45 && me.src !== 'sim') {
-      nav.off++;
-      if (nav.off >= 3 && !nav.rerouting) reroute();
+    // יציאה מהמסלול: רחוק מדי, או נוסעים בכיוון אחר מהכביש של המסלול
+    const a = r.pts[best.i], b = r.pts[best.i + 1];
+    const segB = bearing(a.x, a.y, b.x, b.y);
+    const hDiff = me.heading == null ? 0 : Math.abs(((me.heading - segB) % 360 + 540) % 360 - 180);
+    const moving = (me.speed || 0) > 3;
+    const off = best.d > 45 || (best.d > 20 && moving && hDiff > 50);
+    if (off && me.src !== 'sim') {
+      state.snap = null;
+      const now = performance.now();
+      if (!nav.offSince) nav.offSince = now;
+      if ((now - nav.offSince > (moving && hDiff > 50 ? 700 : 1200) || best.d > 90) && !nav.rerouting) { nav.offSince = 0; reroute(); }
       return;
     }
-    nav.off = 0; nav.idx = best.i; nav.along = Math.max(nav.along, best.along);
+    nav.offSince = 0; nav.off = 0; nav.idx = best.i; nav.along = Math.max(nav.along, best.along);
+    // הרכב מוצג על הכביש עצמו (ולא בסטייה של כמה מטרים של ה-GPS)
+    if (best.d < 25 && me.src === 'gps') {
+      const q = projSeg(me.x, me.y, a.x, a.y, b.x, b.y);
+      state.snap = { x: q.x, y: q.y, heading: segB, speed: me.speed, src: 'gps' };
+    } else state.snap = null;
     updateNav();
+  }
+  // חזרה מהירה למסלול: מחפשים רק בסביבה הקרובה את הדרך הכי טובה לחזור למסלול
+  // בטווח של כמה ק"מ קדימה. זה לוקח אלפיות שנייה במקום חיפוש בכל הארץ.
+  function rejoinRoute(from, heading, old, idx) {
+    const s = nearestSegment(from.x, from.y, 300, drivable);
+    if (!s) return null;
+    const sp = onPiece(s), sw = WAYS[s.way];
+    const targets = new Map();
+    const startAlong = old.cum[Math.min(idx, old.cum.length - 1)];
+    let remMin = Infinity;
+    for (let i = idx + 1; i < old.pts.length; i++) {
+      if (old.cum[i] - startAlong > 6000) break;
+      const n = old.pts[i].node;
+      if (n >= 0 && !targets.has(n)) { const rem = old.time - old.cumT[i]; targets.set(n, { i, rem }); remMin = Math.min(remMin, rem); }
+    }
+    if (!targets.size) return null;
+    sgen++;
+    const heap = new Heap(), seedFrom = new Map();
+    let pen = [0, 0];
+    if (heading != null) {
+      const segB = Math.atan2(X[s.g + 1] - X[s.g], Y[s.g + 1] - Y[s.g]) * 180 / Math.PI;
+      const diff = Math.abs(((heading - segB) % 360 + 540) % 360 - 180);
+      pen = diff < 90 ? [0, 60] : [60, 0]; // פרסה עולה זמן
+    }
+    const seed = (n, cost, dir) => { if (cost < gget(n)) { gset(n, cost, -2); seedFrom.set(n, dir); heap.push(cost, n); } };
+    if (sw.oneway !== -1) seed(sp.B, edgeCost(sp.len - sp.at, sw) + pen[0], 'B');
+    if (sw.oneway !== 1) seed(sp.A, edgeCost(sp.at, sw) + pen[1], 'A');
+    let best = Infinity, bestNode = -1, popped = 0;
+    while (heap.size) {
+      const u = heap.pop(), gu = heap.lastKey;
+      if (gu > gget(u) + 1e-6) continue;
+      if (gu >= best || ++popped > 60000) break;
+      const tg = targets.get(u);
+      if (tg) { const c = gu + tg.rem - remMin; if (c < best) { best = c; bestNode = u; } }
+      for (let e = eOff[u]; e < eOff[u + 1]; e++) {
+        const v = eTo[e], c = gu + edgeCost(eLen[e], WAYS[eWay[e]]);
+        if (c < gget(v)) { gset(v, c, e); heap.push(c, v); }
+      }
+    }
+    if (bestNode < 0) return null;
+    const edges = []; let n = bestNode;
+    while (pget(n) >= 0) { const e = pget(n); edges.push(e); n = eGs[e] >= 0 ? S.gNode[eGs[e]] : -1; }
+    edges.reverse();
+    const pts = [{ x: s.x, y: s.y, node: -1, way: s.way }];
+    const pushG = (g) => pts.push(gPt(g));
+    if (seedFrom.get(n) === 'B') for (let g = s.g + 1; g <= sp.g1; g++) pushG(g);
+    else for (let g = s.g; g >= sp.g0; g--) pushG(g);
+    for (const e of edges) {
+      const a = eGs[e], b = eGe[e], step = b > a ? 1 : -1;
+      pts[pts.length - 1].way = eWay[e];
+      for (let g = a + step; step > 0 ? g <= b : g >= b; g += step) pushG(g);
+    }
+    // ומשם – ההמשך של המסלול הקיים
+    const t = targets.get(bestNode);
+    pts[pts.length - 1].way = old.pts[t.i].way;
+    for (let i = t.i + 1; i < old.pts.length; i++) pts.push(old.pts[i]);
+    const r = buildRoute(pts, old.dest);
+    r.edges = edges.concat(old.edges || []);
+    return r;
   }
   function reroute(forced) {
     const nav = state.nav; nav.rerouting = true;
-    const r = computeRoute(state.me, state.route.dest, state.me.heading);
+    // קודם חזרה מהירה למסלול; חיפוש מלא רק כשאין דרך לחזור או כשהעדפות המסלול השתנו
+    // אם כבר חזרנו למסלול לפני רגע והנהג שוב סטה – כנראה הוא בוחר דרך אחרת: חישוב מלא
+    const now = Date.now(), again = nav.lastReroute && now - nav.lastReroute < 45000;
+    nav.lastReroute = now;
+    let r = forced || again ? null : rejoinRoute(state.me, state.me.heading, state.route, nav.idx);
+    if (!r) r = computeRoute(state.me, state.route.dest, state.me.heading);
     nav.rerouting = false;
     if (!r) { toast('לא נמצא מסלול חלופי'); return; }
-    state.route = r; nav.along = 0; nav.idx = 0; nav.off = 0; nav.spoken = new Set();
-    toast('מחשב מסלול מחדש'); speak('מחשב מסלול מחדש', [32]);
+    state.route = r; nav.along = 0; nav.idx = 0; nav.off = 0; nav.offSince = 0; nav.spoken = new Set(); state.snap = null;
+    toast('מסלול עודכן'); speak('מחשב מסלול מחדש', [32]);
     updateNav();
   }
   // סמל פנייה לפי הזווית האמיתית בצומת (ולא סמל קבוע לכל סוג)
@@ -1746,7 +1830,7 @@
     return r.cumT[i] + (r.cumT[i + 1] - r.cumT[i]) * (s - r.cum[i]) / seg;
   }
   function followCam() {
-    const me = state.me;
+    const me = (state.nav && state.snap) || state.me;
     cam.x = me.x; cam.y = me.y;
     cam.rot = (me.heading || 0) * Math.PI / 180;
     camYFrac = 0.7;
@@ -1792,40 +1876,63 @@
   let lastFix = null;
   function startGps() {
     if (!('geolocation' in navigator)) { setGps('אין GPS במכשיר', 'warn'); return; }
+    // מיקום אחרון ששמרנו – כדי שהמפה תיפתח מיד במקום הנכון
+    const saved = store.get('lastPos', null);
+    if (saved && !state.me) {
+      state.me = { x: toX(saved.lon), y: toY(saved.lat), heading: saved.h || 0, speed: 0, src: 'last' };
+      if (!state.route) { cam.x = state.me.x; cam.y = state.me.y; cam.scale = Math.max(cam.scale, 0.6); }
+      requestDraw();
+    }
+    const handle = (pos, quick) => {
+      const c = pos.coords; const x = toX(c.longitude), y = toY(c.latitude);
+      if (quick && state.me && state.me.src === 'gps') return; // כבר יש מיקום מדויק יותר
+      if (!quick) { state.gpsOk = true; setGps('GPS פעיל' + (c.accuracy ? ' (±' + Math.round(c.accuracy) + ' מ\')' : ''), 'ok'); }
+      if (state.sim) return;
+      let heading = c.heading, speed = c.speed;
+      if (lastFix && !quick) {
+        const d = Math.hypot(x - lastFix.x, y - lastFix.y);
+        if ((heading == null || isNaN(heading)) && d > 3) heading = bearing(lastFix.x, lastFix.y, x, y);
+        if (speed == null) speed = d / Math.max(0.5, (pos.timestamp - lastFix.t) / 1000);
+      }
+      if (heading == null || isNaN(heading)) heading = state.me ? state.me.heading : 0;
+      if (!quick) lastFix = { x, y, t: pos.timestamp };
+      const first = !state.gpsCentered && !state.nav && !state.route;
+      onFix({ x, y, heading, speed, src: quick ? 'last' : 'gps' });
+      if (first && !quick) { state.gpsCentered = true; cam.x = x; cam.y = y; cam.rot = 0; cam.scale = Math.max(cam.scale, 0.6); requestDraw(); }
+      if (speed != null && !quick) { $('speedChip').textContent = Math.round(speed * 3.6) + ' קמ"ש'; show($('speedChip')); }
+      if (!quick && (!startGps.saved || Date.now() - startGps.saved > 15000)) {
+        startGps.saved = Date.now(); store.set('lastPos', { lon: c.longitude, lat: c.latitude, h: heading });
+      }
+      updateSun();
+    };
     try {
-      navigator.geolocation.watchPosition((pos) => {
-        const c = pos.coords; const x = toX(c.longitude), y = toY(c.latitude);
-        state.gpsOk = true; setGps('GPS פעיל' + (c.accuracy ? ' (±' + Math.round(c.accuracy) + ' מ\')' : ''), 'ok');
-        if (state.sim) return;
-        let heading = c.heading, speed = c.speed;
-        if (lastFix) {
-          const d = Math.hypot(x - lastFix.x, y - lastFix.y);
-          if ((heading == null || isNaN(heading)) && d > 3) heading = bearing(lastFix.x, lastFix.y, x, y);
-          if (speed == null) speed = d / Math.max(0.5, (pos.timestamp - lastFix.t) / 1000);
-        }
-        if (heading == null || isNaN(heading)) heading = state.me ? state.me.heading : 0;
-        lastFix = { x, y, t: pos.timestamp };
-        const first = !state.gpsCentered && !state.nav && !state.route;
-        smoothTo({ x, y, heading, speed, src: 'gps' });
-        if (first) { state.gpsCentered = true; cam.x = x; cam.y = y; cam.rot = 0; cam.scale = Math.max(cam.scale, 0.6); requestDraw(); }
-        if (speed != null) { $('speedChip').textContent = Math.round(speed * 3.6) + ' קמ"ש'; show($('speedChip')); }
-        updateSun();
-      }, () => { state.gpsOk = false; setGps('אין קליטת GPS', 'warn'); }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
+      // מיקום מהיר מהמטמון של המכשיר (בלי לחכות לנעילת לוויינים)
+      navigator.geolocation.getCurrentPosition((p) => handle(p, true), () => {}, { enableHighAccuracy: false, maximumAge: Infinity, timeout: 3000 });
+      navigator.geolocation.watchPosition((p) => handle(p, false),
+        () => { state.gpsOk = false; setGps('מחפש לוויינים…', 'warn'); },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
     } catch (e) { setGps('אין GPS במכשיר', 'warn'); }
   }
-  // תנועה חלקה בין קריאות GPS (בערך פעם בשנייה) – הרכב לא "קופץ" על המפה
-  let smoothAnim = null;
-  function smoothTo(p) {
-    const from = state.me;
-    if (!state.nav || !from || from.src !== 'gps' || Math.hypot(p.x - from.x, p.y - from.y) > 150) { onPosition(p); return; }
-    if (smoothAnim) cancelAnimationFrame(smoothAnim.raf);
-    const t0 = performance.now(), dur = 900, h0 = from.heading || 0, dh = (((p.heading || 0) - h0) % 360 + 540) % 360 - 180;
-    const step = () => {
-      const t = Math.min(1, (performance.now() - t0) / dur);
-      onPosition({ x: from.x + (p.x - from.x) * t, y: from.y + (p.y - from.y) * t, heading: h0 + dh * t, speed: p.speed, src: 'gps' });
-      if (t < 1) smoothAnim.raf = requestAnimationFrame(step); else smoothAnim = null;
-    };
-    smoothAnim = { raf: requestAnimationFrame(step) };
+  // בין קריאות GPS (בערך פעם בשנייה) המיקום "נחזה" לפי המהירות והכיוון,
+  // כך שהרכב על המסך נמצא איפה שהרכב באמת נמצא עכשיו – בלי פיגור של שנייה.
+  let fix = null, predRaf = null;
+  function onFix(p) {
+    const cur = state.me;
+    fix = { ...p, t: performance.now() };
+    const jump = !state.nav || !cur || cur.src !== 'gps' || p.src !== 'gps' || Math.hypot(p.x - cur.x, p.y - cur.y) > 120;
+    if (jump) onPosition(p);
+    if (state.nav && p.src === 'gps' && !predRaf) predRaf = requestAnimationFrame(predict);
+  }
+  function predict() {
+    predRaf = null;
+    if (!state.nav || !fix || state.sim || !state.me) return;
+    const dt = Math.min(1.5, (performance.now() - fix.t) / 1000);
+    const v = fix.speed > 1.5 ? fix.speed : 0, hr = (fix.heading || 0) * Math.PI / 180;
+    const px = fix.x + Math.sin(hr) * v * dt, py = fix.y + Math.cos(hr) * v * dt;
+    const m = state.me, k = 0.35;
+    const dh = ((((fix.heading || 0) - (m.heading || 0)) % 360) + 540) % 360 - 180;
+    onPosition({ x: m.x + (px - m.x) * k, y: m.y + (py - m.y) * k, heading: (m.heading || 0) + dh * 0.3, speed: fix.speed, src: 'gps' });
+    predRaf = requestAnimationFrame(predict);
   }
   function setGps(text, cls) { const c = $('gpsChip'); c.textContent = text; c.className = 'chip ' + (cls || ''); }
 
@@ -1931,5 +2038,5 @@
     setTimeout(() => toast('מפת הדגמה: חפשו למשל "המלכים 13" או "בית כנסת", ואז "יאללה, נוסעים"', 6000), 600);
   }
   // חשיפה לבדיקות אוטומטיות
-  window.KN = { iconSvg, search, computeRoute, state, toX, toY, WAYS, NAMES, selectDest, startNav };
+  window.KN = { iconSvg, search, computeRoute, state, toX, toY, WAYS, NAMES, selectDest, startNav, onFix, rejoinRoute, reroute };
 })();
