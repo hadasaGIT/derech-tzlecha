@@ -87,38 +87,39 @@
     <div class="row drawerRow"><button id="navAltsClose" class="bigBtn">המשך במסלול הנוכחי</button></div>
   </div>
 
-  <!-- מגירת אפשרויות בזמן נסיעה -->
-  <div id="navDrawer" class="panel hidden">
-    <div class="sheetHandle"></div>
-    <div class="drawerHead"><h2>בזמן נסיעה</h2><button id="drawerX" class="iconBtn" aria-label="סגירה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="drawerGrid">
-      <button id="dVoice" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span><span class="dLbl">השתק קול</span></button>
-      <button id="dSearch" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.5 15.5L21 21"/></svg></span><span class="dLbl">יעד חדש</span></button>
-      <button id="dFuel" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M4 20h11M7 8h5M14 9l3 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span><span class="dLbl">דלק בדרך</span></button>
-      <button id="dShul" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M12 3l8 14H4zM12 21L4 7h16z"/></svg></span><span class="dLbl">בית כנסת בדרך</span></button>
-      <button id="dParking" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 17V7h4a3 3 0 0 1 0 6H9"/></svg></span><span class="dLbl">חניה ליד היעד</span></button>
-      <button id="dOverview" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M6 21a2 2 0 1 0 0-4a2 2 0 1 0 0 4M18 7a2 2 0 1 0 0-4a2 2 0 1 0 0 4M6 17V12a3 3 0 0 1 3-3h6a3 3 0 0 0 3-3"/></svg></span><span class="dLbl">כל המסלול</span></button>
-      <button id="dSteps" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span><span class="dLbl">הצעדים הבאים</span></button>
-      <button id="dRoutes" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M6 21V14c0-3 2-4 6-6M18 21V14c0-3-2-4-6-6V3M9 6l3-3 3 3"/></svg></span><span class="dLbl">מסלולים נוספים</span></button>
-      <button id="dZmanim" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2"/></svg></span><span class="dLbl" id="dZmanimLbl">זמני היום</span></button>
-      <button id="dSettings" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6"/></svg></span><span class="dLbl">הגדרות</span></button>
+  <!-- תפריט בזמן נסיעה: "מה תרצו לעשות?" -->
+  <div id="navShade" class="hidden"></div>
+  <div id="navDrawer" class="panel hidden" role="dialog" aria-label="מה תרצו לעשות?">
+    <div class="drawerHead"><h2>מה תרצו לעשות?</h2><button id="drawerX" class="iconBtn" aria-label="סגירה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="qList">
+      <button id="dFuel" class="qRow"><span class="qIco" style="--c:#E8833A"><svg viewBox="0 0 24 24"><path d="M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M4 20h11M7 8h5M14 9l3 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span><span class="qTxt"><span class="dLbl">לתדלק</span><small>תחנה קרובה בדרך</small></span></button>
+      <button id="dShul" class="qRow"><span class="qIco" style="--c:#7A5AF8"><svg viewBox="0 0 24 24"><path d="M12 3l8 14H4zM12 21L4 7h16z"/></svg></span><span class="qTxt"><span class="dLbl">להתפלל</span><small>בית כנסת בדרך</small></span></button>
+      <button id="dRoutes" class="qRow"><span class="qIco" style="--c:#1E8E5A"><svg viewBox="0 0 24 24"><path d="M6 21V14c0-3 2-4 6-6M18 21V14c0-3-2-4-6-6V3M9 6l3-3 3 3"/></svg></span><span class="qTxt"><span class="dLbl">לנסוע בדרך אחרת</span><small>מסלולים מהמקום הזה</small></span></button>
+      <button id="dZmanim" class="qRow"><span class="qIco" style="--c:#C08A1E"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2"/></svg></span><span class="qTxt"><span class="dLbl">זמני היום</span><small id="dZmanimLbl">לפי המקום שלך</small></span></button>
+      <button id="dParking" class="qRow"><span class="qIco" style="--c:#2E86C1"><svg viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 17V7h4a3 3 0 0 1 0 6H9"/></svg></span><span class="qTxt"><span class="dLbl">לחנות ליד היעד</span><small>חניות קרובות ליעד</small></span></button>
+      <button id="dOverview" class="qRow"><span class="qIco" style="--c:#16A085"><svg viewBox="0 0 24 24"><path d="M6 21a2 2 0 1 0 0-4a2 2 0 1 0 0 4M18 7a2 2 0 1 0 0-4a2 2 0 1 0 0 4M6 17V12a3 3 0 0 1 3-3h6a3 3 0 0 0 3-3"/></svg></span><span class="qTxt"><span class="dLbl">לראות את כל המסלול</span><small>תצוגה מלמעלה</small></span></button>
+      <button id="dSteps" class="qRow"><span class="qIco" style="--c:#2357E8"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span><span class="qTxt"><span class="dLbl">הפניות הבאות</span><small>רשימה של כל הפניות</small></span></button>
+      <button id="dSettings" class="qRow"><span class="qIco" style="--c:#566070"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6"/></svg></span><span class="qTxt"><span class="dLbl">הגדרות</span><small>קול, מסלול ותצוגה</small></span></button>
     </div>
     <div class="row drawerRow">
-      <button id="dStop" class="bigBtn danger">סיום ניווט</button>
-      <button id="dClose" class="bigBtn">סגור</button>
+      <button id="dClose" class="bigBtn">ביטול</button>
+      <button id="dStop" class="bigBtn dangerSoft">סיום ניווט</button>
     </div>
   </div>
 
-  <!-- מצב ניווט: פס תחתון -->
+  <!-- כפתורים עגולים בצד, בזמן נסיעה -->
+  <div id="navSide">
+    <button id="dVoice" class="sideBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span><span class="dLbl">קול</span></button>
+    <button id="dSearch" class="sideBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.5 15.5L21 21"/></svg></span><span class="dLbl">חיפוש</span></button>
+    <button id="moreBtn" class="sideBtn main" aria-label="תפריט"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></span><span class="dLbl">תפריט</span></button>
+  </div>
+
+  <!-- מצב ניווט: פס תחתון דק -->
   <div id="navBottom" class="panel hidden">
-    <div class="sheetHandle"></div>
     <div class="navRow">
-      <div class="navStat"><span id="etaTime"></span><small>הגעה</small></div>
-      <div class="navStat accentStat"><span id="remTime"></span><small>נותרו</small></div>
-      <div class="navStat"><span id="remDist"></span><small>מרחק</small></div>
-      <button id="moreBtn" aria-label="אפשרויות בזמן נסיעה">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>עוד
-      </button>
+      <span id="remTime" class="nbMain"></span>
+      <span id="remDist" class="nbSub"></span>
+      <span class="nbSub nbEta">הגעה <span id="etaTime"></span></span>
     </div>
   </div>
 

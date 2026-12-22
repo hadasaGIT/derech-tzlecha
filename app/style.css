@@ -104,11 +104,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round
 .navStat span { display: block; font-size: 21px; font-weight: 800; line-height: 1.15; }
 .navStat small { color: var(--quiet); font-size: 12px; }
 .accentStat span { color: var(--accent-strong); }
-#moreBtn { flex: none; height: 48px; padding: 0 16px; border-radius: 24px; border: 0; background: var(--accent); color: var(--accent-ink); font: 800 15px var(--font); display: flex; align-items: center; gap: 6px; }
-#moreBtn svg { width: 18px; height: 18px; stroke-width: 2.8; }
 
 /* מהירות */
-#speedBox { position: absolute; left: 12px; bottom: 104px; display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 2; }
+#speedBox { position: absolute; right: 12px; bottom: 150px; display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 2; }
 #speedSign { width: 62px; height: 62px; border-radius: 50%; background: #fff; border: 7px solid #D32F2F; display: grid; place-items: center; box-shadow: var(--shadow-soft); }
 #speedSign b { color: #111; font-size: 22px; font-weight: 800; }
 #speedSign.over { animation: pulse 1s infinite; background: #FFEBEE; }
@@ -207,7 +205,6 @@ body.navigating #results { z-index: 7; }
 @media (max-width: 400px) {
   #navDist { font-size: 26px; }
   .navStat span { font-size: 18px; }
-  #moreBtn { padding: 0 12px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
@@ -263,3 +260,38 @@ body.navigating #results { z-index: 7; }
 #navDrawer .sheetHandle, #navDrawer .drawerHead { touch-action: none; cursor: grab; }
 #navDrawer .sheetHandle { width: 56px; height: 6px; margin: 0 auto 0; box-shadow: 0 0 0 14px transparent; padding: 0; }
 #navDrawer .drawerHead { align-items: center; padding-top: 10px; }
+
+/* ---------- נסיעה: פס דק, כפתורים עגולים בצד, תפריט "מה תרצו לעשות?" ---------- */
+#navBottom { bottom: 12px; right: 12px; left: 12px; max-width: 520px; margin-inline: auto; padding: 12px 20px; border-radius: 40px; cursor: pointer; }
+#navBottom .navRow { justify-content: center; gap: 16px; white-space: nowrap; align-items: baseline; }
+.nbMain { font-size: 26px; font-weight: 800; color: var(--accent-strong); font-variant-numeric: tabular-nums; }
+.nbSub { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.nbEta { color: var(--quiet); }
+#navSide { display: none; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); flex-direction: column; gap: 14px; z-index: 3; }
+body.navigating #navSide { display: flex; }
+.sideBtn { display: flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: none; padding: 0; font-family: var(--font); color: var(--ink); cursor: pointer; }
+.sideBtn .dIco { width: 64px; height: 64px; border-radius: 32px; background: var(--surface); display: grid; place-items: center; box-shadow: 0 4px 14px rgba(20,40,80,.2); }
+.sideBtn .dIco svg { width: 30px; height: 30px; stroke: currentColor; }
+.sideBtn .dLbl { font-size: 14px; font-weight: 700; background: var(--surface); border-radius: 8px; padding: 0 7px; opacity: .95; }
+.sideBtn.main .dIco { background: var(--accent); color: var(--accent-ink); }
+.sideBtn.on .dIco { background: var(--danger); color: #fff; }
+.sideBtn:active .dIco { transform: scale(.94); }
+#navShade { position: absolute; inset: 0; background: rgba(14,20,27,.38); z-index: 8; }
+#navDrawer { top: 50%; bottom: auto; transform: translateY(-50%); right: 14px; left: 14px; max-width: 460px; border-radius: 28px; padding: 16px 14px 14px; z-index: 9; max-height: calc(100% - 28px); animation: pop .18s ease-out; }
+@keyframes pop { from { opacity: 0; transform: translateY(-50%) scale(.96); } }
+#navDrawer .drawerHead { justify-content: center; position: relative; padding-top: 0; margin-bottom: 12px; touch-action: auto; cursor: default; }
+#navDrawer .drawerHead h2 { font-size: 22px; }
+#navDrawer #drawerX { position: absolute; left: 0; top: 50%; transform: translateY(-50%); }
+.qList { display: flex; flex-direction: column; gap: 8px; }
+.qRow { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border: 0; border-radius: 18px; background: var(--surface2); color: var(--ink); font-family: var(--font); text-align: start; cursor: pointer; min-height: 64px; }
+.qRow:disabled { opacity: .45; }
+.qRow:active { transform: scale(.98); }
+.qIco { width: 46px; height: 46px; border-radius: 23px; background: var(--c); display: grid; place-items: center; flex: none; }
+.qIco svg { width: 24px; height: 24px; stroke: #fff; }
+.qTxt { display: flex; flex-direction: column; min-width: 0; }
+.qTxt .dLbl { font-size: 18px; font-weight: 800; }
+.qTxt small { font-size: 14px; color: var(--quiet); }
+.bigBtn.dangerSoft { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); font-weight: 800; }
+@media (min-width: 700px) { .qList { display: grid; grid-template-columns: 1fr 1fr; } #navDrawer { max-width: 680px; } }
+body.navigating #floatBtns { bottom: 84px; }
+@media (max-height: 520px) { #navSide { gap: 8px; } .sideBtn .dIco { width: 54px; height: 54px; } .sideBtn .dLbl { display: none; } #speedBox { bottom: 140px; } }

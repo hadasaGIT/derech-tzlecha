@@ -1414,17 +1414,19 @@
   const drawer = $('navDrawer');
   const setLbl = (id, t) => { $(id).querySelector('.dLbl').textContent = t; };
   function syncDrawer() {
-    setLbl('dVoice', muted ? 'הפעל קול' : 'השתק קול');
+    setLbl('dVoice', muted ? 'מושתק' : 'קול');
     $('dVoice').querySelector('.dIco').innerHTML = `<svg viewBox="0 0 24 24"><path d="${muted ? 'M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6' : 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11'}"/></svg>`;
     $('dVoice').classList.toggle('on', muted);
-    setLbl('dOverview', state.follow ? 'כל המסלול' : 'חזרה לנסיעה');
+    setLbl('dOverview', state.follow ? 'לראות את כל המסלול' : 'לחזור לתצוגת נסיעה');
     $('dParking').disabled = !PLACES.some((p) => p.type === 'parking');
     $('dFuel').disabled = !PLACES.some((p) => p.type === 'fuel');
     $('dShul').disabled = !PLACES.some((p) => p.type === 'synagogue');
-    { const [la, ln] = hereLatLng(), nx = upcomingZmanim(la, ln)[0]; $('dZmanimLbl').textContent = nx ? nx[0] + ' ' + hhmm(nx[1]) : 'זמני היום'; }
+    { const [la, ln] = hereLatLng(), nx = upcomingZmanim(la, ln)[0]; $('dZmanimLbl').textContent = nx ? nx[0] + ' ' + hhmm(nx[1]) : 'לפי המקום שלך'; }
   }
-  const openDrawer = () => { if (state.navSearch) endNavSearch(); syncDrawer(); hide($('stepsPanel')); show(drawer); };
-  const closeDrawer = () => hide(drawer);
+  const openDrawer = () => { if (state.navSearch) endNavSearch(); syncDrawer(); hide($('stepsPanel')); show($('navShade')); show(drawer); };
+  const closeDrawer = () => { hide(drawer); hide($('navShade')); };
+  $('navShade').onclick = closeDrawer;
+  $('navBottom').addEventListener('click', openDrawer);
   $('moreBtn').onclick = openDrawer;
   $('dClose').onclick = closeDrawer;
   $('dStop').onclick = () => { closeDrawer(); stopNav(); };
@@ -1458,7 +1460,6 @@
       g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
     }
   }
-  sheetDrag(drawer, [drawer.querySelector('.sheetHandle'), drawer.querySelector('.drawerHead')], closeDrawer);
   $('dVoice').onclick = () => {
     muted = !muted; if (muted && 'speechSynthesis' in window) speechSynthesis.cancel();
     syncDrawer(); toast(muted ? 'הקול מושתק' : 'הקול פועל'); closeDrawer();
