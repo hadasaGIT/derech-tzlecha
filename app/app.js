@@ -31,7 +31,7 @@
     let res = await fetch('data/map.knmap').catch(() => null);
     if (!res || !res.ok) {
       // מפה גדולה יכולה להגיע מחולקת לכמה קבצים
-      const man = await fetch('data/map.parts.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const man = await fetch('data/map.parts.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       if (!man) throw new Error('missing');
       const parts = []; let got = 0;
       for (const name of man.parts) {
