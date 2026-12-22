@@ -47,7 +47,17 @@
     <div id="destDetails" class="hidden"></div>
     <div id="altList" class="hidden"></div>
     <div class="routeInfo" id="routeInfo"></div>
-    <div class="row">
+    <div id="saveSheet" class="hidden">
+      <div class="saveHead">לשמור בתור</div>
+      <div class="saveKinds">
+        <button class="kindBtn" data-kind="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/></svg>בית</button>
+        <button class="kindBtn" data-kind="work"><svg viewBox="0 0 24 24"><path d="M4 8h16v11H4zM9 8V5h6v3"/></svg>עבודה</button>
+        <button class="kindBtn" data-kind="fav"><svg viewBox="0 0 24 24"><path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5L12 16.6 7.1 19.2 8 13.7 4 9.8l5.5-.8z"/></svg>יעד אחר</button>
+      </div>
+      <input id="saveName" type="text" class="hidden" placeholder="שם ליעד, למשל: סבתא, הישיבה" autocomplete="off">
+      <div class="row"><button id="saveOk" class="bigBtn primary" disabled>שמירה</button><button id="saveCancel" class="bigBtn">ביטול</button></div>
+    </div>
+    <div class="row" id="destActions">
       <button id="goBtn" class="bigBtn primary">יאללה, נוסעים</button>
       <button id="favBtn" class="bigBtn">שמור</button>
       <button id="cancelDest" class="bigBtn">ביטול</button>
@@ -171,7 +181,7 @@
         <label class="srow"><span class="stext"><span class="slabel">מהירות ההדגמה</span></span><select id="optSimSpeed"><option value="1">רגילה</option><option value="3" selected>פי 3</option><option value="8">פי 8</option></select></label>
       </div>
 
-      <div class="secTitle">מועדפים</div>
+      <div class="secTitle">יעדים שמורים</div>
       <div class="card" id="favList"></div>
 
       <div class="secTitle">אודות</div>

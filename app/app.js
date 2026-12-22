@@ -1148,12 +1148,24 @@
       .sort((a, b) => a.d - b.d).slice(0, 20);
   }
 
+  // ---------- יעדים שמורים: בית, עבודה ויעדים עם שם ----------
+  const KIND_LBL = { home: 'בית', work: 'עבודה', fav: 'יעד שמור' };
+  const KIND_ICON = {
+    home: '<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/></svg>',
+    work: '<svg viewBox="0 0 24 24"><path d="M4 8h16v11H4zM9 8V5h6v3"/></svg>',
+    fav: '<svg viewBox="0 0 24 24"><path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5L12 16.6 7.1 19.2 8 13.7 4 9.8l5.5-.8z"/></svg>',
+  };
+  const getFavs = () => store.get('favs', []).map((f) => ({ kind: 'fav', name: f.name || (f.kind && f.kind !== 'fav' ? '' : f.title), ...f }));
+  const setFavs = (a) => store.set('favs', a);
+  const sameSpot = (a, b) => Math.abs(a.lon - b.lon) < 3e-4 && Math.abs(a.lat - b.lat) < 3e-4;
+  const favDest = (f) => ({ x: toX(f.lon), y: toY(f.lat), title: f.kind === 'fav' ? (f.name || f.title) : KIND_LBL[f.kind], sub: f.kind === 'fav' && f.name && f.name !== f.title ? f.title : (f.kind === 'fav' ? 'יעד שמור' : f.title) });
   const resultsEl = $('results');
   function renderResults(list, head) {
     resultsEl.innerHTML = '';
     if (head) resultsEl.appendChild(head);
     if (!list.length && !head) { resultsEl.innerHTML = '<div class="res"><div><div class="t">לא נמצאו תוצאות</div><div class="s">נסו שם רחוב אחר, או מספר בית אחר</div></div></div>'; }
     for (const r of list) {
+      if (r.header) { const h = document.createElement('div'); h.className = 'resHead'; h.textContent = r.header; resultsEl.appendChild(h); continue; }
       const el = document.createElement('div'); el.className = 'res';
       el.innerHTML = '<span class="dot"></span><div><div class="t"></div><div class="s"></div></div>';
       el.querySelector('.dot').style.background = r.col || '#999';
@@ -1173,11 +1185,25 @@
       b.onclick = () => renderResults(nearby(type));
       cats.appendChild(b);
     }
-    head.appendChild(cats);
-    const favs = store.get('favs', []), recents = store.get('recents', []);
+    // בית ועבודה – כפתורים גדולים בראש הרשימה
+    const favs = getFavs(), quick = document.createElement('div'); quick.className = 'quickRow';
+    for (const kind of ['home', 'work']) {
+      const f = favs.find((x) => x.kind === kind), b = document.createElement('button');
+      b.className = 'quickBtn' + (f ? '' : ' empty');
+      b.innerHTML = KIND_ICON[kind] + `<span><b>${KIND_LBL[kind]}</b><small></small></span>`;
+      b.querySelector('small').textContent = f ? f.title : 'עוד לא נשמר';
+      b.onclick = () => {
+        if (f) { hideResults(); input.blur(); selectDest(favDest(f)); }
+        else toast(`כדי לשמור ${KIND_LBL[kind]}: חפשו את הכתובת, לחצו "שמור" ובחרו "${KIND_LBL[kind]}"`);
+      };
+      quick.appendChild(b);
+    }
+    head.append(quick, cats);
+    const others = favs.filter((f) => f.kind === 'fav'), recents = store.get('recents', []);
     const list = [];
-    if (favs.length) list.push(...favs.map((f) => ({ title: f.title, sub: 'מועדף', x: toX(f.lon), y: toY(f.lat), col: '#f9a825' })));
-    if (recents.length) list.push(...recents.filter((r) => !favs.some((f) => f.title === r.title)).map((f) => ({ title: f.title, sub: 'יעד אחרון', x: toX(f.lon), y: toY(f.lat), col: '#90a4ae' })));
+    if (others.length) list.push({ header: 'יעדים שמורים' }, ...others.map((f) => ({ ...favDest(f), col: '#f9a825' })));
+    const rec = recents.filter((r) => !favs.some((f) => sameSpot(f, r)));
+    if (rec.length) list.push({ header: 'אחרונים' }, ...rec.map((f) => ({ title: f.title, sub: 'יעד אחרון', x: toX(f.lon), y: toY(f.lat), col: '#90a4ae' })));
     renderResults(list, head);
   }
   function hideResults() { hide(resultsEl); }
@@ -1220,8 +1246,7 @@
         state.alts = alts; renderAlts(); fitRoute(mergedBox(alts)); requestDraw();
       }, 30);
     }
-    $('favBtn').textContent = isFav(state.dest) ? 'הוסר' : 'שמור';
-    $('favBtn').textContent = isFav(state.dest) ? 'במועדפים' : 'שמור';
+    closeSave(); syncFavBtn();
     show($('destCard')); document.body.classList.add('hasCard');
     requestDraw();
   }
@@ -1293,13 +1318,42 @@
     cam.x = (x0 + x1) / 2; cam.y = (y0 + y1) / 2;
     cam.scale = clampScale(Math.min((W - 80) / Math.max(50, x1 - x0), (H * 0.55) / Math.max(50, y1 - y0)));
   }
-  const isFav = (d) => store.get('favs', []).some((f) => f.title === d.title);
+  const isFav = (d) => !!favOf(d);
+  function favOf(d) { const lon = toLon(d.x), lat = toLat(d.y); return getFavs().find((f) => sameSpot(f, { lon, lat })); }
+  function syncFavBtn() {
+    const f = state.dest && favOf(state.dest);
+    $('favBtn').textContent = f ? (f.kind === 'fav' ? 'שמור ✓' : KIND_LBL[f.kind] + ' ✓') : 'שמור';
+    $('favBtn').classList.toggle('saved', !!f);
+  }
+  let saveKind = null;
   $('favBtn').onclick = () => {
     const d = state.dest; if (!d) return;
-    let favs = store.get('favs', []);
-    if (isFav(d)) favs = favs.filter((f) => f.title !== d.title);
-    else favs.unshift({ title: d.title, lon: toLon(d.x), lat: toLat(d.y) });
-    store.set('favs', favs.slice(0, 20)); $('favBtn').textContent = isFav(d) ? 'במועדפים' : 'שמור'; renderFavs();
+    const f = favOf(d);
+    if (f) { // כבר שמור – לחיצה מסירה
+      setFavs(getFavs().filter((x) => x !== f)); syncFavBtn(); renderFavs();
+      toast(`"${f.name || KIND_LBL[f.kind]}" הוסר מהיעדים השמורים`); return;
+    }
+    saveKind = null; $('saveName').value = ''; hide($('saveName')); $('saveOk').disabled = true;
+    for (const b of document.querySelectorAll('.kindBtn')) b.classList.remove('on');
+    hide($('destActions')); show($('saveSheet'));
+  };
+  for (const b of document.querySelectorAll('.kindBtn')) b.onclick = () => {
+    saveKind = b.dataset.kind;
+    for (const o of document.querySelectorAll('.kindBtn')) o.classList.toggle('on', o === b);
+    $('saveOk').disabled = false;
+    if (saveKind === 'fav') { show($('saveName')); $('saveName').value = $('saveName').value || state.dest.title; $('saveName').select(); }
+    else hide($('saveName'));
+  };
+  const closeSave = () => { hide($('saveSheet')); show($('destActions')); };
+  $('saveCancel').onclick = closeSave;
+  $('saveOk').onclick = () => {
+    const d = state.dest; if (!d || !saveKind) return;
+    let favs = getFavs();
+    if (saveKind !== 'fav') favs = favs.filter((f) => f.kind !== saveKind); // בית אחד ועבודה אחת
+    const name = saveKind === 'fav' ? ($('saveName').value.trim() || d.title) : '';
+    favs.unshift({ kind: saveKind, name, title: d.title, lon: toLon(d.x), lat: toLat(d.y) });
+    setFavs(favs.slice(0, 40)); closeSave(); syncFavBtn(); renderFavs();
+    toast(saveKind === 'fav' ? `נשמר: ${name}` : `נשמר בתור ${KIND_LBL[saveKind]}`);
   };
   $('cancelDest').onclick = clearDest;
   function goHome() {
@@ -1757,15 +1811,35 @@
   for (const b of document.querySelectorAll('.segmented button')) b.onclick = () => { opts.theme = b.dataset.theme; saveOpts(); applyTheme(); };
   function renderFavs() {
     const el = $('favList'); el.innerHTML = '';
-    const favs = store.get('favs', []);
-    if (!favs.length) { el.innerHTML = '<div class="favEmpty">אין עדיין מועדפים. בחרו יעד ולחצו "שמור".</div>'; return; }
-    favs.forEach((f, i) => {
+    const favs = getFavs();
+    if (!favs.length) { el.innerHTML = '<div class="favEmpty">אין עדיין יעדים שמורים. בחרו יעד ולחצו "שמור" – אפשר לשמור בית, עבודה ויעדים עם שם.</div>'; return; }
+    const order = { home: 0, work: 1, fav: 2 };
+    favs.map((f, i) => [f, i]).sort((a, b) => order[a[0].kind] - order[b[0].kind]).forEach(([f, i]) => {
       const row = document.createElement('div'); row.className = 'favItem';
-      const t = document.createElement('span'); t.textContent = f.title;
+      const ico = document.createElement('span'); ico.className = 'favIco'; ico.innerHTML = KIND_ICON[f.kind];
+      const txt = document.createElement('span'); txt.className = 'favTxt';
+      const t = document.createElement('b'), sub = document.createElement('small');
+      t.textContent = f.kind === 'fav' ? f.name || f.title : KIND_LBL[f.kind]; sub.textContent = f.title;
+      txt.append(t, sub);
+      const acts = document.createElement('span'); acts.className = 'favActs';
+      if (f.kind === 'fav') {
+        const ren = document.createElement('button'); ren.className = 'ren'; ren.textContent = 'שם';
+        ren.onclick = (e) => {
+          e.stopPropagation();
+          const inp = document.createElement('input'); inp.type = 'text'; inp.value = t.textContent; inp.className = 'renInput';
+          t.replaceWith(inp); inp.focus(); inp.select();
+          const done = () => { const a = getFavs(); a[i].name = inp.value.trim() || a[i].title; setFavs(a); renderFavs(); };
+          inp.onclick = (ev) => ev.stopPropagation();
+          inp.onkeydown = (ev) => { if (ev.key === 'Enter') inp.blur(); };
+          inp.onblur = done;
+        };
+        acts.appendChild(ren);
+      }
       const del = document.createElement('button'); del.textContent = 'מחק';
-      del.onclick = (e) => { e.stopPropagation(); const a = store.get('favs', []); a.splice(i, 1); store.set('favs', a); renderFavs(); };
-      row.onclick = () => { hide($('menu')); selectDest({ x: toX(f.lon), y: toY(f.lat), title: f.title, sub: 'מועדף' }); };
-      row.append(t, del); el.appendChild(row);
+      del.onclick = (e) => { e.stopPropagation(); const a = getFavs(); a.splice(i, 1); setFavs(a); renderFavs(); };
+      acts.appendChild(del);
+      row.onclick = () => { $('closeMenu').click(); selectDest(favDest(f)); };
+      row.append(ico, txt, acts); el.appendChild(row);
     });
   }
   $('about').innerHTML = '';
