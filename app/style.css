@@ -181,7 +181,9 @@ body.navigating #statusChips { display: none; }
 .favEmpty { color: var(--quiet); padding: 14px 0; font-size: 15px; }
 
 /* שונות */
-#toast { position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%); background: rgba(16,20,26,.92); color: #fff; padding: 12px 20px; border-radius: 14px; font-size: 16px; font-weight: 600; max-width: 90%; text-align: center; z-index: 10; }
+#toast { position: absolute; top: 76px; right: 12px; left: 12px; max-width: 520px; margin-inline: auto; background: #FFF4E0; color: #6B4500; padding: 9px 14px; border-radius: 14px; font-size: 15px; font-weight: 700; text-align: center; z-index: 10; box-shadow: 0 3px 10px rgba(20,40,80,.14); }
+body.night #toast { background: #3A2E12; color: #FFD98A; }
+body.navigating #toast { top: 186px; }
 #pointMenu { position: absolute; bottom: 10px; right: 10px; left: 10px; max-width: 560px; display: flex; gap: 8px; padding: 10px; }
 #pointMenu .bigBtn { flex: 1; padding: 0 8px; }
 #loading { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--bg); color: var(--ink); padding: 24px; text-align: center; }
@@ -305,3 +307,12 @@ body.navigating #floatBtns { bottom: 84px; }
 .focusTxt b { font-size: 19px; } .focusTxt small { color: var(--quiet); font-size: 15px; }
 .focusBtns .bigBtn { flex: 1; min-height: 50px; white-space: nowrap; font-size: 15px; padding: 0 8px; } .focusBtns .bigBtn:disabled { opacity: .4; }
 .step { cursor: pointer; } .step:active { background: var(--surface2); }
+
+.navText { flex: 1; min-width: 0; }
+#navStreet { font-size: 16px; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.turnTrack { height: 5px; border-radius: 3px; background: rgba(255,255,255,.28); margin-top: 7px; overflow: hidden; }
+#turnProg { height: 100%; width: 0; background: #fff; border-radius: 3px; transition: width .4s linear; }
+.bannerCard { transition: background-color .5s; }
+.bannerCard.near { background: #1A47C9; }
+body.night .bannerCard.near { background: #1FB8A0; }
+.bannerCard.now { background: #1E8E5A !important; color: #fff; }

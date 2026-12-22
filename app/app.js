@@ -534,6 +534,32 @@
   const PLACE_NAME = { synagogue: 'בית כנסת', mikveh: 'מקווה', institution: 'מוסד', medical: 'רפואה', fuel: 'תחנת דלק', parking: 'חניה', place: 'אזור',
     pharmacy: 'בית מרקחת', bank: 'בנק', post: 'דואר', food: 'אוכל', mall: 'קניון', grocery: 'מכולת', shop: 'חנות' };
 
+  // סמלים למקומות על המפה (במקום נקודות צבעוניות)
+  const POI_ICON = {
+    synagogue: 'M12 3l8 14H4zM12 21L4 7h16z', mikveh: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z',
+    institution: 'M3 20h18M5 20V10l7-5 7 5v10M10 20v-5h4v5', medical: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z',
+    fuel: 'M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M4 20h11M7 8h5M14 9l3 2v6a1.5 1.5 0 0 0 3 0V8l-3-3',
+    parking: 'M9 18V6h4.5a3.5 3.5 0 0 1 0 7H9', pharmacy: 'M12 5v14M5 12h14',
+    bank: 'M3 9l9-5 9 5M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18', post: 'M3 6h18v12H3zM3 6l9 7 9-7',
+    food: 'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 2-2 6 0 8v10', mall: 'M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0',
+    grocery: 'M3 4h2l2 11h11l2-8H6M9 20h.01M17 20h.01', shop: 'M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0',
+  };
+  const POI_PATH = {}; for (const k in POI_ICON) POI_PATH[k] = new Path2D(POI_ICON[k]);
+  const NAV_TYPES = new Set(['fuel', 'parking', 'synagogue']);
+  function drawPoi(p, sx, sy) {
+    const col = PLACE_COL[p.type] || '#555', R = 15;
+    ctx.save();
+    ctx.shadowColor = 'rgba(20,40,80,.28)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+    ctx.beginPath(); ctx.roundRect(sx - R, sy - R, 2 * R, 2 * R, 9);
+    ctx.fillStyle = isNight ? '#1C2530' : '#fff'; ctx.fill();
+    ctx.shadowColor = 'transparent'; ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke();
+    const path = POI_PATH[p.type];
+    if (path) {
+      ctx.translate(sx - 10.8, sy - 10.8); ctx.scale(0.9, 0.9);
+      ctx.lineWidth = 2.3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.stroke(path);
+    }
+    ctx.restore();
+  }
   function roadStyle(cls, st) {
     const n = CLASSES[cls];
     const base = n.replace(/_link$/, '');
@@ -634,9 +660,9 @@
       for (const p of PLACES) {
         if (p.type === 'place' || p.x < vx0 || p.x > vx1 || p.y < vy0 || p.y > vy1) continue;
         const [sx, sy] = w2s(p.x, p.y); if (sx < -20 || sy < -20 || sx > W + 20 || sy > H + 20) continue;
-        ctx.beginPath(); ctx.arc(sx, sy, 7, 0, 7); ctx.fillStyle = PLACE_COL[p.type] || '#555'; ctx.fill();
-        ctx.lineWidth = 2; ctx.strokeStyle = st.halo; ctx.stroke();
-        if (cam.scale > 1.1) label(p.name, sx, sy - 14, 0, 14, st, true);
+        if (state.nav && (!NAV_TYPES.has(p.type) || (p.type === 'synagogue' && cam.scale < 1.6))) continue; // בנסיעה: רק מה שנהג צריך
+        drawPoi(p, sx, sy);
+        if (cam.scale > 1.1) label(p.name, sx, sy + 26, 0, 13, st, true);
       }
     }
     drawStreetLabels(visible, st);
@@ -687,6 +713,12 @@
       const live = state.me.src === 'gps' || state.me.src === 'sim';
       ctx.fillStyle = live ? (isNight ? '#2FE0C4' : '#2357E8') : '#8a96a3'; ctx.fill();
       ctx.lineJoin = 'round'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.restore();
+      if (state.nav && state.follow && state.curStreet) {
+        ctx.save(); ctx.font = '700 14px ' + getComputedStyle(document.body).fontFamily; ctx.direction = 'rtl'; ctx.textAlign = 'center';
+        const tw = ctx.measureText(state.curStreet).width + 22, ty = sy + 44;
+        ctx.beginPath(); ctx.roundRect(sx - tw / 2, ty - 13, tw, 26, 10); ctx.fillStyle = 'rgba(20,24,31,.86)'; ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(state.curStreet, sx, ty + 1); ctx.restore();
+      }
     }
     // קרדיט מפה (חובה לפי רישיון ODbL)
     ctx.font = '12px sans-serif'; ctx.fillStyle = st.label; ctx.globalAlpha = 0.6; ctx.textAlign = 'left'; ctx.direction = 'ltr';
@@ -1838,8 +1870,18 @@
       $('nextIcon').innerHTML = iconSvg(next2); $('nextText').textContent = next2.type === 'arrive' ? 'היעד' : next2.text.replace(/^פנה /, '');
       show($('nextChip'));
     } else hide($('nextChip'));
-    $('navDist').textContent = fmtDist(toM);
-    $('navInstr').textContent = next.text;
+    // הוראה: פעולה בשורה גדולה, שם הרחוב בשורה נפרדת; ירוק כשצריך לפנות עכשיו
+    const now = next.type !== 'arrive' && toM < 60;
+    $('navDist').textContent = now ? 'עכשיו' : fmtDist(toM);
+    const mm = next.text.match(/^(.*?)\s+(ל(?:רחוב|כביש|שדרות|דרך|סמטת|כיכר)?\s?.+)$/);
+    $('navInstr').textContent = mm ? mm[1] : next.text;
+    $('navStreet').textContent = mm ? mm[2] : ''; $('navStreet').classList.toggle('hidden', !mm);
+    const prevDist = idx > 0 ? r.maneuvers[idx - 1].dist : 0, span = Math.min(800, Math.max(1, next.dist - prevDist));
+    $('turnProg').style.width = Math.round(Math.max(0, Math.min(1, 1 - toM / span)) * 100) + '%';
+    const card = $('navBanner').querySelector('.bannerCard');
+    card.classList.toggle('near', !now && toM < 200); card.classList.toggle('now', now);
+    // שם הרחוב שנוסעים בו – מתחת לחץ
+    { const w = WAYS[r.pts[Math.min(nav.idx, r.pts.length - 1)].way]; state.curStreet = w && w.name >= 0 ? NAMES[w.name] : ''; }
     const remT = Math.max(0, r.time - timeAt(r, nav.along)), remD = Math.max(0, r.length - nav.along);
     $('remTime').textContent = fmtTime(remT); $('remDist').textContent = fmtDist(remD);
     $('etaTime').textContent = hhmm(new Date(Date.now() + remT * 1000));
