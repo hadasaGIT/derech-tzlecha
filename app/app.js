@@ -99,6 +99,7 @@
   for (let g = 0; g < G; g++) { X[g] = toX(S.gLon[g] / 1e6); Y[g] = toY(S.gLat[g] / 1e6); }
 
   const isLink = (c) => /_link$/.test(CLASSES[c]);
+  const isMotorway = (c) => CLASSES[c] === 'motorway' || CLASSES[c] === 'motorway_link';
   const isFast = (c) => ['motorway', 'trunk', 'motorway_link', 'trunk_link'].includes(CLASSES[c]);
   const NW = S.wayCls.length;
   const WAYS = new Array(NW);
@@ -250,7 +251,7 @@
   function edgeCost(len, w) {
     let c = len / speedOf(w);
     if (w.flags & 2 && !opts.allowBus) return Infinity;        // נת"צ – סגור לרכב פרטי
-    if (opts.avoidHw && isFast(w.cls)) c *= 6;
+    if (opts.avoidHw && isMotorway(w.cls)) c *= 2.5;           // בלי כבישים מהירים: רק כבישים מהירים ממש (6, 1, 2...), לא כבישים ראשיים כמו 443
     if (opts.avoidToll && w.flags & 1) c *= 8;                // כביש אגרה
     if (opts.avoidA && w.flags & 4) c *= 200;                  // שטח A, חברון H1, עזה – אסור לכניסה
     if (opts.avoidA && w.flags & 8) c *= 40;                   // שטח B – מסוכן
@@ -510,6 +511,7 @@
       else if (a < 50) { type = delta > 0 ? 'slight-right' : 'slight-left'; verb = delta > 0 ? 'פנה קלות ימינה' : 'פנה קלות שמאלה'; }
       else if (a < 140) { type = delta > 0 ? 'right' : 'left'; verb = delta > 0 ? 'פנה ימינה' : 'פנה שמאלה'; }
       else { type = 'uturn'; verb = 'בצע פניית פרסה'; }
+      if (type !== 'uturn' && a > 120 && prevG.name === g.name && g.name) { type = 'uturn'; verb = 'בצע פניית פרסה'; } // חזרה לאותו רחוב בכיוון ההפוך
       const inCls = WAYS[prevG.way].cls, outCls = WAYS[g.way].cls;
       if (isLink(outCls) && isFast(inCls) && !isLink(inCls)) { verb = a < 22 ? 'צא' : delta > 0 ? 'צא ימינה' : 'צא שמאלה'; type = a < 22 ? 'slight-right' : type; }
       else if (isFast(outCls) && !isLink(outCls) && isLink(inCls)) { verb = 'השתלב'; type = 'straight'; }
@@ -519,7 +521,22 @@
       if (type === 'straight' && verb === 'המשך ישר' && inCls === outCls && ['motorway', 'trunk', 'primary', 'secondary'].includes(CLASSES[outCls])) continue;
       const road = nameStr || (isLink(outCls) ? roadAfter(gi) : '');
       const tw = towardAt(v);
-      out.push({ v, dist: s, type, angle: delta, street: road || '', verb, toward: tw, text: withToward(verb + (road ? ' ' + toStreet(road) : ''), tw) });
+      out.push({ v, dist: s, type, angle: delta, street: road || '', from: NAMES[prevG.name] || '', verb, toward: tw, text: withToward(verb + (road ? ' ' + toStreet(road) : ''), tw) });
+    }
+    // פניית פרסה שמורכבת משתי פניות צמודות (שמאלה ושוב שמאלה, למשל במעבר בשטח ההפרדה) – הנחיה אחת "פרסה"
+    for (let k = 0; k < out.length - 1; k++) {
+      const m1 = out[k], m2 = out[k + 1];
+      if (m1.type === 'roundabout' || m2.type === 'roundabout' || m2.dist - m1.dist > 60) continue;
+      if (!m2.street || m2.street !== m1.from) continue; // פרסה = חוזרים לאותו כביש שממנו באנו
+      const same = (m1.type.endsWith('left') && m2.type.endsWith('left')) || (m1.type.endsWith('right') && m2.type.endsWith('right'));
+      if (!same) continue;
+      const pIn = pointAt(r, m1.dist - 25), p1 = pointAt(r, m1.dist), p2 = pointAt(r, m2.dist), pOut = pointAt(r, m2.dist + 25);
+      const tot = ((bearing(p2.x, p2.y, pOut.x, pOut.y) - bearing(pIn.x, pIn.y, p1.x, p1.y)) % 360 + 540) % 360 - 180;
+      if (Math.abs(tot) > 145) {
+        const st = m2.street;
+        out.splice(k, 2, { v: m1.v, dist: m1.dist, type: 'uturn', angle: 180, street: st, verb: 'בצע פניית פרסה', toward: m2.toward,
+          text: 'בצע פניית פרסה' + (st ? ' ' + toStreet(st) : '') });
+      }
     }
     out.push({ v: pts.length - 1, dist: r.length, type: 'arrive', text: 'הגעת ליעד' });
     return out;
