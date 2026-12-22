@@ -442,9 +442,10 @@
   }
 
   // ---------- הגדרות ----------
-  const opts = Object.assign({ voice: true, night: null, avoidHw: false, avoidToll: false, avoidA: true, allowBus: false, alerts: true, sim: !!META.demo, simSpeed: 3 }, store.get('opts', {}));
+  const opts = Object.assign({ voice: true, theme: 'auto', avoidHw: false, avoidToll: false, avoidA: true, allowBus: false, alerts: true, sim: !!META.demo, simSpeed: 3 }, store.get('opts', {}));
   function saveOpts() { store.set('opts', opts); }
 
+  let isNight = false;
   // ---------- ציור המפה ----------
   const canvas = $('map'), ctx = canvas.getContext('2d');
   let W = 0, H = 0, DPR = 1;
@@ -473,12 +474,12 @@
   }
 
   const STY = {
-    day: { bg: '#eef0ea', casing: '#bdb8ab', label: '#2a2f35', halo: '#ffffff',
-      fill: { motorway: '#f0a04b', trunk: '#f6bd5e', primary: '#fbd77a', secondary: '#fff0a6', tertiary: '#ffffff', link: '#f7c46b', other: '#ffffff' },
-      route: '#2f7cf6', routeCase: '#0d47a1', done: '#9fb6d6' },
-    night: { bg: '#1a1e24', casing: '#0e1115', label: '#dfe5ea', halo: '#1a1e24',
-      fill: { motorway: '#a8692c', trunk: '#8f6a33', primary: '#7d6c3f', secondary: '#5e5a45', tertiary: '#4a525e', link: '#8a6a3a', other: '#434a55' },
-      route: '#4aa3ff', routeCase: '#0a2a55', done: '#3c4c63' },
+    day: { bg: '#E8EEE4', casing: '#C9D0C6', label: '#2A2F35', halo: '#FFFFFF',
+      fill: { motorway: '#F7B84B', trunk: '#FBC65F', primary: '#FFD98A', secondary: '#FFF0B3', tertiary: '#FFFFFF', link: '#FBC65F', other: '#FFFFFF' },
+      route: '#2357E8', routeCase: '#163C9E', done: '#9FB6D6' },
+    night: { bg: '#121A22', casing: '#0A0F14', label: '#C9D3DC', halo: '#121A22',
+      fill: { motorway: '#56657A', trunk: '#4E5D70', primary: '#46546A', secondary: '#3E4B5E', tertiary: '#36424F', link: '#4A586B', other: '#2B3541' },
+      route: '#2FE0C4', routeCase: '#0B3B35', done: '#2A4A47' },
   };
   const WID = { motorway: 20, trunk: 17, primary: 15, secondary: 13, tertiary: 11, unclassified: 9, residential: 9, living_street: 6, service: 5 };
   const PLACE_COL = { synagogue: '#3949ab', mikveh: '#00838f', institution: '#6d4c41', medical: '#c62828', fuel: '#ef6c00', parking: '#1565c0', place: '#455a64',
@@ -537,7 +538,7 @@
 
   function draw() {
     drawPending = false;
-    const st = opts.night ? STY.night : STY.day;
+    const st = isNight ? STY.night : STY.day;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.fillStyle = st.bg; ctx.fillRect(0, 0, W, H);
     const rad = Math.hypot(W, H) / cam.scale;
@@ -1213,15 +1214,14 @@
     state.nav = { along: 0, idx: 0, off: 0, spoken: new Set(), next: null, rerouting: false };
     state.follow = true;
     hide($('destCard')); hide($('searchBar')); hideResults(); hide($('toast'));
-    show($('navBanner')); show($('navBottom'));
+    show($('navBanner')); show($('navBottom')); show($('speedBox'));
     document.body.classList.remove('hasCard'); document.body.classList.add('navigating');
     if (opts.sim || !state.gpsOk) startSim();
     keepAwake(true);
     speak(state.route.maneuvers[0] ? 'מתחילים. ' + state.route.maneuvers[0].text : 'מתחילים', [33]); holdUntil = Date.now() + 1800; updateNav();
   }
-  $('stopBtn').onclick = stopNav;
   function stopNav() {
-    stopSim(); state.nav = null; clearDest(); keepAwake(false); hide(stepsEl); hide(drawer); state.via = null; state.navSearch = false; hide($('alertChip')); hide($('speedSign'));
+    stopSim(); state.nav = null; clearDest(); keepAwake(false); hide(stepsEl); hide(drawer); state.via = null; state.navSearch = false; hide($('alertChip')); hide($('speedSign')); hide($('speedBox')); hide($('nextChip'));
     hide($('navBanner')); hide($('navBottom')); show($('searchBar'));
     document.body.classList.remove('navigating'); cam.rot = 0; camYFrac = 0.5; requestDraw();
   }
@@ -1239,10 +1239,12 @@
   const setLbl = (id, t) => { $(id).querySelector('.dLbl').textContent = t; };
   function syncDrawer() {
     setLbl('dVoice', muted ? 'הפעל קול' : 'השתק קול');
-    $('dVoice').querySelector('.dIco').textContent = muted ? '🔇' : '🔊';
+    $('dVoice').querySelector('.dIco').innerHTML = `<svg viewBox="0 0 24 24"><path d="${muted ? 'M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6' : 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11'}"/></svg>`;
+    $('dVoice').classList.toggle('on', muted);
     $('dToll').classList.toggle('on', !!opts.avoidToll);
     $('dHw').classList.toggle('on', !!opts.avoidHw);
-    $('dNight').classList.toggle('on', !!opts.night);
+    $('dNight').classList.toggle('on', isNight);
+    setLbl('dNight', isNight ? 'מצב יום' : 'מצב לילה');
     setLbl('dOverview', state.follow ? 'כל המסלול' : 'חזרה לנסיעה');
     $('dParking').disabled = !PLACES.some((p) => p.type === 'parking');
     $('dFuel').disabled = !PLACES.some((p) => p.type === 'fuel');
@@ -1278,7 +1280,7 @@
     requestDraw();
   };
   $('dSteps').onclick = () => { closeDrawer(); renderSteps(); show($('stepsPanel')); };
-  $('dNight').onclick = () => { opts.night = !opts.night; saveOpts(); $('optNight').checked = opts.night; applyNight(); syncDrawer(); closeDrawer(); };
+  $('dNight').onclick = () => { opts.theme = isNight ? 'day' : 'night'; saveOpts(); applyTheme(); syncDrawer(); closeDrawer(); toast(isNight ? 'מצב לילה' : 'מצב יום'); };
   const toggleRouteOpt = (key, onMsg, offMsg) => {
     opts[key] = !opts[key]; saveOpts();
     const el = { avoidToll: 'optAvoidToll', avoidHw: 'optAvoidHw' }[key]; if (el) $(el).checked = opts[key];
@@ -1457,6 +1459,12 @@
     nav.next = next;
     const toM = Math.max(0, next.dist - nav.along);
     $('turnIcon').innerHTML = iconSvg(next);
+    // "ואז..." – הפנייה שאחרי, כשהיא קרובה
+    const idx = r.maneuvers.indexOf(next), next2 = r.maneuvers[idx + 1];
+    if (next2 && next.type !== 'arrive' && next2.dist - next.dist < 800) {
+      $('nextIcon').innerHTML = iconSvg(next2); $('nextText').textContent = next2.type === 'arrive' ? 'היעד' : next2.text.replace(/^פנה /, '');
+      show($('nextChip'));
+    } else hide($('nextChip'));
     $('navDist').textContent = fmtDist(toM);
     $('navInstr').textContent = next.text;
     const remT = Math.max(0, r.time - timeAt(r, nav.along)), remD = Math.max(0, r.length - nav.along);
@@ -1504,7 +1512,7 @@
       sign.classList.toggle('over', over);
       if (over && opts.alerts && Date.now() - lastSpeedBeep > 15000) { lastSpeedBeep = Date.now(); if (hasClips && opts.voice && !muted) speak('', [36]); else beep(); }
     } else hide(sign);
-    $('curSpeed').textContent = v != null ? Math.round(v) : '';
+    $('curSpeed').textContent = v != null ? Math.round(v) : '–';
     // התראה קרובה לאורך המסלול
     const chip = $('alertChip');
     if (!opts.alerts) { hide(chip); return; }
@@ -1619,13 +1627,34 @@
   $('menuBtn').onclick = () => { renderFavs(); show($('menu')); };
   $('closeMenu').onclick = () => hide($('menu'));
   const bind = (id, key, after) => { const el = $(id); if (el.type === 'checkbox') el.checked = !!opts[key]; else el.value = String(opts[key]); el.onchange = () => { opts[key] = el.type === 'checkbox' ? el.checked : Number(el.value); saveOpts(); after && after(); }; };
-  if (opts.night == null) { const h = new Date().getHours(); opts.night = h < 6 || h >= 18; }
-  bind('optVoice', 'voice'); bind('optNight', 'night', applyNight); bind('optAvoidHw', 'avoidHw'); bind('optAvoidToll', 'avoidToll'); bind('optAvoidA', 'avoidA'); bind('optAllowBus', 'allowBus'); bind('optAlerts', 'alerts'); bind('optBrief', 'brief'); bind('optSim', 'sim'); bind('optSimSpeed', 'simSpeed');
-  function applyNight() { document.body.classList.toggle('night', !!opts.night); requestDraw(); }
+  if (!['day', 'night', 'auto'].includes(opts.theme)) opts.theme = 'auto';
+  delete opts.night;
+  bind('optVoice', 'voice'); bind('optAvoidHw', 'avoidHw'); bind('optAvoidToll', 'avoidToll'); bind('optAvoidA', 'avoidA'); bind('optAllowBus', 'allowBus'); bind('optAlerts', 'alerts'); bind('optBrief', 'brief'); bind('optSim', 'sim'); bind('optSimSpeed', 'simSpeed');
+  // יום בהיר / לילה כהה; "אוטומטי" לפי זריחה ושקיעה במיקום הנוכחי
+  function sunTimesHere() {
+    const p = state.me || { x: cam.x, y: cam.y }, lat = toLat(p.y), lng = toLon(p.x), d = new Date();
+    const day0 = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+    const up = sunUT(d, lat, lng, true), down = sunUT(d, lat, lng, false);
+    return up == null || down == null ? null : { rise: new Date(day0 + up * 3600e3), set: new Date(day0 + down * 3600e3) };
+  }
+  function applyTheme() {
+    let night;
+    if (opts.theme === 'day') night = false;
+    else if (opts.theme === 'night') night = true;
+    else {
+      const st = sunTimesHere(), now = new Date();
+      night = st ? now < st.rise || now > st.set : now.getHours() < 6 || now.getHours() >= 18;
+      $('themeHint').textContent = st ? `עובר ללילה בשקיעה (${hhmm(st.set)}) וליום בזריחה (${hhmm(st.rise)})` : '';
+    }
+    if (opts.theme !== 'auto') $('themeHint').textContent = '';
+    for (const b of document.querySelectorAll('.segmented button')) b.setAttribute('aria-checked', String(b.dataset.theme === opts.theme));
+    if (night !== isNight) { isNight = night; document.body.classList.toggle('night', night); requestDraw(); }
+  }
+  for (const b of document.querySelectorAll('.segmented button')) b.onclick = () => { opts.theme = b.dataset.theme; saveOpts(); applyTheme(); };
   function renderFavs() {
     const el = $('favList'); el.innerHTML = '';
     const favs = store.get('favs', []);
-    if (!favs.length) { el.innerHTML = '<div style="color:var(--quiet)">אין עדיין מועדפים. בחרו יעד ולחצו "שמור".</div>'; return; }
+    if (!favs.length) { el.innerHTML = '<div class="favEmpty">אין עדיין מועדפים. בחרו יעד ולחצו "שמור".</div>'; return; }
     favs.forEach((f, i) => {
       const row = document.createElement('div'); row.className = 'favItem';
       const t = document.createElement('span'); t.textContent = f.title;
@@ -1649,9 +1678,9 @@
   })();
 
   // ---------- הפעלה ----------
-  applyNight(); resize(); startGps(); updateSun();
+  applyTheme(); resize(); startGps(); updateSun();
   if (loadingEl) loadingEl.remove();
-  setInterval(updateSun, 60e3);
+  setInterval(() => { updateSun(); applyTheme(); }, 60e3);
   if (META.demo) {
     // בהדגמה: מיקום התחלתי בפינת העיר
     const s = PLACES.find((p) => p.type === 'fuel') || { x: 0, y: 0 };

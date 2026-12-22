@@ -6,7 +6,7 @@
 <!-- כשרות ברמת הקוד: האפליקציה יכולה לקרוא רק את הקבצים שבתוכה, ולא שום כתובת ברשת -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; media-src 'self' data: blob:; font-src 'self'">
 <title>דרך צלחה – ניווט ללא אינטרנט</title>
-<meta name="claude:search" content="Hebrew offline car navigation app prototype, like Waze without internet. Search a street and house number or a place such as a synagogue, see the route on a map and follow turn-by-turn guidance with a simulated drive. Large right-to-left touch controls for a car screen, with day and night modes.">
+<meta name="claude:search" content="Hebrew offline car navigation app prototype, like Waze without internet. Search a street and house number or a place such as a synagogue, see the route on a map and follow turn-by-turn guidance with a simulated drive. Large right-to-left touch controls for a car screen, with a bright day theme and a dark night theme that switch automatically at sunset.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -16,18 +16,19 @@
 
   <!-- חיפוש -->
   <div id="searchBar" class="panel">
-    <button id="menuBtn" class="iconBtn" aria-label="תפריט">
-      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    <button id="menuBtn" class="iconBtn" aria-label="הגדרות">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
-    <input id="searchInput" type="text" placeholder="לאן נוסעים? רחוב ומספר, או שם מקום" autocomplete="off">
+    <input id="searchInput" type="text" placeholder="לאן נוסעים? רחוב ומספר, או שם מקום" autocomplete="off" aria-label="חיפוש יעד">
     <button id="clearSearch" class="iconBtn hidden" aria-label="נקה">
-      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </div>
   <div id="results" class="panel hidden"></div>
 
   <!-- כרטיס יעד / מסלול -->
   <div id="destCard" class="panel hidden">
+    <div class="sheetHandle"></div>
     <div class="destTitle" id="destTitle"></div>
     <div class="destSub" id="destSub"></div>
     <div id="destDetails" class="hidden"></div>
@@ -39,56 +40,73 @@
     </div>
   </div>
 
-  <!-- מצב ניווט -->
+  <!-- מצב ניווט: פס עליון -->
   <div id="navBanner" class="hidden">
-    <div id="turnIcon"></div>
-    <div class="navText">
-      <div id="navDist"></div>
-      <div id="navInstr"></div>
+    <div class="bannerCard" role="button" tabindex="0" aria-label="הצג את הצעדים הבאים">
+      <div id="turnIcon"></div>
+      <div class="navText">
+        <div id="navDist"></div>
+        <div id="navInstr"></div>
+      </div>
+    </div>
+    <div class="subRow">
+      <div id="nextChip" class="hidden"><span class="q">ואז</span><span id="nextIcon"></span><span id="nextText"></span></div>
+      <div id="alertChip" class="hidden"></div>
     </div>
   </div>
   <div id="stepsPanel" class="panel hidden"></div>
+
+  <!-- מגירת אפשרויות בזמן נסיעה -->
   <div id="navDrawer" class="panel hidden">
-    <div class="drawerHandle"></div>
+    <div class="sheetHandle"></div>
+    <div class="drawerHead"><h2>בזמן נסיעה</h2><span>החליקו למטה לסגירה</span></div>
     <div class="drawerGrid">
-      <button id="dVoice" class="dBtn"><span class="dIco">🔊</span><span class="dLbl">השתק קול</span></button>
-      <button id="dRepeat" class="dBtn"><span class="dIco">↻</span><span class="dLbl">חזור על ההנחיה</span></button>
-      <button id="dSearch" class="dBtn"><span class="dIco">⌕</span><span class="dLbl">יעד חדש</span></button>
-      <button id="dFuel" class="dBtn"><span class="dIco">⛽</span><span class="dLbl">דלק בדרך</span></button>
-      <button id="dShul" class="dBtn"><span class="dIco">✡</span><span class="dLbl">בית כנסת בדרך</span></button>
-      <button id="dParking" class="dBtn"><span class="dIco">P</span><span class="dLbl">חניה ליד היעד</span></button>
-      <button id="dOverview" class="dBtn"><span class="dIco">◎</span><span class="dLbl">כל המסלול</span></button>
-      <button id="dSteps" class="dBtn"><span class="dIco">☰</span><span class="dLbl">הצעדים הבאים</span></button>
-      <button id="dBrief" class="dBtn"><span class="dIco">≡</span><span class="dLbl">הנחיה מקוצרת</span></button>
-      <button id="dNight" class="dBtn"><span class="dIco">◐</span><span class="dLbl">יום / לילה</span></button>
-      <button id="dToll" class="dBtn"><span class="dIco">₪</span><span class="dLbl">בלי אגרה</span></button>
-      <button id="dHw" class="dBtn"><span class="dIco">⇉</span><span class="dLbl">בלי כבישים מהירים</span></button>
+      <button id="dVoice" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span><span class="dLbl">השתק קול</span></button>
+      <button id="dRepeat" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg></span><span class="dLbl">חזור על ההנחיה</span></button>
+      <button id="dSearch" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.5 15.5L21 21"/></svg></span><span class="dLbl">יעד חדש</span></button>
+      <button id="dFuel" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M4 20h11M7 8h5M14 9l3 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span><span class="dLbl">דלק בדרך</span></button>
+      <button id="dShul" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M12 3l8 14H4zM12 21L4 7h16z"/></svg></span><span class="dLbl">בית כנסת בדרך</span></button>
+      <button id="dParking" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 17V7h4a3 3 0 0 1 0 6H9"/></svg></span><span class="dLbl">חניה ליד היעד</span></button>
+      <button id="dOverview" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M6 21a2 2 0 1 0 0-4a2 2 0 1 0 0 4M18 7a2 2 0 1 0 0-4a2 2 0 1 0 0 4M6 17V12a3 3 0 0 1 3-3h6a3 3 0 0 0 3-3"/></svg></span><span class="dLbl">כל המסלול</span></button>
+      <button id="dBrief" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h9M5 16h5"/></svg></span><span class="dLbl">הנחיה מקוצרת</span></button>
+      <button id="dNight" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span class="dLbl">מצב לילה</span></button>
+      <button id="dToll" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M4 12h16M7 8l-3 4 3 4M17 8l3 4-3 4M12 5v2M12 17v2"/></svg></span><span class="dLbl">בלי אגרה</span></button>
+      <button id="dHw" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M8 3L5 21M16 3l3 18M12 4v3M12 10v4M12 17v3"/></svg></span><span class="dLbl">בלי כבישים מהירים</span></button>
+      <button id="dSteps" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span><span class="dLbl">הצעדים הבאים</span></button>
     </div>
     <div class="row drawerRow">
       <button id="dStop" class="bigBtn danger">סיום ניווט</button>
       <button id="dClose" class="bigBtn">סגור</button>
     </div>
   </div>
+
+  <!-- מצב ניווט: פס תחתון -->
   <div id="navBottom" class="panel hidden">
-    <div class="navStat"><span id="etaTime"></span><small>הגעה</small></div>
-    <div class="navStat"><span id="remTime"></span><small>זמן</small></div>
-    <div class="navStat"><span id="remDist"></span><small>מרחק</small></div>
-    <div class="navStat speedNow"><span id="curSpeed"></span><small>קמ"ש</small></div>
-    <button id="moreBtn" class="bigBtn" aria-label="אפשרויות בזמן נסיעה">▲ עוד</button>
-    <button id="stopBtn" class="bigBtn danger">סיום</button>
+    <div class="sheetHandle"></div>
+    <div class="navRow">
+      <div class="navStat"><span id="etaTime"></span><small>הגעה</small></div>
+      <div class="navStat accentStat"><span id="remTime"></span><small>נותרו</small></div>
+      <div class="navStat"><span id="remDist"></span><small>מרחק</small></div>
+      <button id="moreBtn" aria-label="אפשרויות בזמן נסיעה">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>עוד
+      </button>
+    </div>
+  </div>
+
+  <div id="speedBox" class="hidden">
+    <div id="speedSign" class="hidden"><b></b></div>
+    <div id="speedNow"><span id="curSpeed"></span> קמ״ש</div>
   </div>
 
   <!-- כפתורים צפים -->
-  <div id="alertChip" class="hidden"></div>
-  <div id="speedSign" class="hidden"><b></b></div>
   <div id="floatBtns">
     <button id="homeBtn" class="roundBtn" aria-label="מסך הבית וחיפוש חדש">
-      <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/></svg>
     </button>
-    <button id="zoomIn" class="roundBtn" aria-label="הגדל">+</button>
-    <button id="zoomOut" class="roundBtn" aria-label="הקטן">−</button>
-    <button id="centerBtn" class="roundBtn" aria-label="מרכז">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+    <button id="zoomIn" class="roundBtn" aria-label="הגדל"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button id="zoomOut" class="roundBtn" aria-label="הקטן"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+    <button id="centerBtn" class="roundBtn" aria-label="חזרה למיקום שלי">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
     </button>
   </div>
   <div id="statusChips">
@@ -97,29 +115,56 @@
     <span id="speedChip" class="chip hidden"></span>
   </div>
 
-  <!-- תפריט -->
-  <div id="menu" class="panel hidden">
-    <h2>הגדרות</h2>
-    <label class="setting"><input type="checkbox" id="optVoice" checked> הנחיה קולית</label>
-    <button id="testVoice" class="bigBtn" style="width:100%;margin:4px 0">בדיקת קול</button>
-    <button id="listenAll" class="bigBtn" style="width:100%;margin:4px 0">השמע את כל משפטי ההנחיה</button>
-    <label class="setting"><input type="checkbox" id="optBrief"> הנחיה מקוצרת (משפט אחד לכל פנייה)</label>
-    <label class="setting"><input type="checkbox" id="optNight"> מצב לילה</label>
-    <h2>מסלול</h2>
-    <label class="setting"><input type="checkbox" id="optAvoidA"> הימנע משטחי A</label>
-    <label class="setting"><input type="checkbox" id="optAvoidToll"> הימנע מכבישי אגרה</label>
-    <label class="setting"><input type="checkbox" id="optAllowBus"> מותר לנסוע בנת"צים (מוניות ותחבורה ציבורית בלבד)</label>
-    <label class="setting"><input type="checkbox" id="optAvoidHw"> הימנע מכבישים מהירים</label>
-    <h2>התראות</h2>
-    <label class="setting"><input type="checkbox" id="optAlerts"> מצלמות, מפגשי רכבת, פסי האטה וחריגה ממהירות</label>
-    <h2>כללי</h2>
-    <label class="setting"><input type="checkbox" id="optSim"> נסיעת הדגמה (בלי GPS)</label>
-    <div class="setting">מהירות הדגמה: <select id="optSimSpeed"><option value="1">רגילה</option><option value="3" selected>פי 3</option><option value="8">פי 8</option></select></div>
-    <h2>מועדפים</h2>
-    <div id="favList"></div>
-    <h2>אודות</h2>
-    <div id="about"></div>
-    <button id="closeMenu" class="bigBtn">סגור</button>
+  <!-- הגדרות -->
+  <div id="menu" class="hidden" role="dialog" aria-label="הגדרות">
+    <div class="menuHead">
+      <h1>הגדרות</h1>
+      <button id="closeMenu" class="iconBtn round" aria-label="סגור"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="menuBody">
+      <div class="secTitle">קול</div>
+      <div class="card">
+        <label class="srow"><span class="stext"><span class="slabel">הנחיה קולית</span><span class="ssub">קול מוקלט, עובד בלי אינטרנט</span></span><input type="checkbox" role="switch" class="switch" id="optVoice"></label>
+        <label class="srow"><span class="stext"><span class="slabel">הנחיה מקוצרת</span><span class="ssub">משפט אחד לכל פנייה</span></span><input type="checkbox" role="switch" class="switch" id="optBrief"></label>
+        <div class="cardBtns">
+          <button id="testVoice" class="softBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>בדיקת קול</button>
+          <button id="listenAll" class="softBtn">כל משפטי ההנחיה</button>
+        </div>
+      </div>
+
+      <div class="secTitle">מסלול</div>
+      <div class="card">
+        <label class="srow"><span class="stext"><span class="slabel">הימנע משטחי A <span class="tag">מומלץ</span></span><span class="ssub">הכניסה אסורה על פי חוק</span></span><input type="checkbox" role="switch" class="switch" id="optAvoidA"></label>
+        <label class="srow"><span class="stext"><span class="slabel">בלי כבישי אגרה</span><span class="ssub">כביש 6, מנהרות הכרמל</span></span><input type="checkbox" role="switch" class="switch" id="optAvoidToll"></label>
+        <label class="srow"><span class="stext"><span class="slabel">בלי כבישים מהירים</span><span class="ssub">מסלול עירוני בלבד</span></span><input type="checkbox" role="switch" class="switch" id="optAvoidHw"></label>
+        <label class="srow"><span class="stext"><span class="slabel">נת"צים</span><span class="ssub">למוניות ותחבורה ציבורית בלבד</span></span><input type="checkbox" role="switch" class="switch" id="optAllowBus"></label>
+      </div>
+
+      <div class="secTitle">התראות</div>
+      <div class="card">
+        <label class="srow"><span class="stext"><span class="slabel">מצלמות ומהירות</span><span class="ssub">מצלמות, מפגשי רכבת, פסי האטה וחריגה ממהירות</span></span><input type="checkbox" role="switch" class="switch" id="optAlerts"></label>
+      </div>
+
+      <div class="secTitle">תצוגה</div>
+      <div class="segmented" role="radiogroup" aria-label="מצב תצוגה">
+        <button role="radio" data-theme="day">יום</button>
+        <button role="radio" data-theme="night">לילה</button>
+        <button role="radio" data-theme="auto">אוטומטי</button>
+      </div>
+      <div class="hint" id="themeHint"></div>
+
+      <div class="secTitle">הדגמה</div>
+      <div class="card">
+        <label class="srow"><span class="stext"><span class="slabel">נסיעת הדגמה</span><span class="ssub">בלי GPS, נוסעים על המסלול לבד</span></span><input type="checkbox" role="switch" class="switch" id="optSim"></label>
+        <label class="srow"><span class="stext"><span class="slabel">מהירות ההדגמה</span></span><select id="optSimSpeed"><option value="1">רגילה</option><option value="3" selected>פי 3</option><option value="8">פי 8</option></select></label>
+      </div>
+
+      <div class="secTitle">מועדפים</div>
+      <div class="card" id="favList"></div>
+
+      <div class="secTitle">אודות</div>
+      <div class="card about" id="about"></div>
+    </div>
   </div>
 
   <div id="toast" class="hidden"></div>
