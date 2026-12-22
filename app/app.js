@@ -479,9 +479,14 @@
     const out = [];
     for (let gi = 1; gi < groups.length; gi++) {
       const g = groups[gi], v = g.start, s = cum[v];
-      const pIn = pointAt(r, s - 25), pOut = pointAt(r, s + 25);
-      const bin = bearing(pIn.x, pIn.y, pts[v].x, pts[v].y), bout = bearing(pts[v].x, pts[v].y, pOut.x, pOut.y);
-      const delta = ((bout - bin) % 360 + 540) % 360 - 180;
+      // זווית הפנייה: נמדדת גם על 25 מ' וגם על 60 מ' מכל צד. כביש שמתעקל לתוך הצומת
+      // נראה ב-25 מ' כמו "קלות", אבל הנהג רואה פנייה רגילה – לוקחים את הזווית הגדולה מבין השתיים
+      const angAt = (d) => { const a1 = pointAt(r, s - d), a2 = pointAt(r, s + d);
+        return ((bearing(pts[v].x, pts[v].y, a2.x, a2.y) - bearing(a1.x, a1.y, pts[v].x, pts[v].y)) % 360 + 540) % 360 - 180; };
+      const pIn = pointAt(r, s - 25);
+      const bin = bearing(pIn.x, pIn.y, pts[v].x, pts[v].y);
+      const d25 = angAt(25), d60 = angAt(Math.min(60, Math.max(25, s - (groups[gi - 1] ? cum[groups[gi - 1].start] : 0))));
+      const delta = Math.sign(d25) === Math.sign(d60) && Math.abs(d60) > Math.abs(d25) ? d60 : d25;
       const nameStr = NAMES[g.name];
       if (g.rb) {
         // כיכר: ספירת יציאות עד היציאה שלנו
@@ -508,7 +513,7 @@
       const a = Math.abs(delta);
       let type, verb;
       if (a < 22) { type = 'straight'; verb = 'המשך ישר'; }
-      else if (a < 50) { type = delta > 0 ? 'slight-right' : 'slight-left'; verb = delta > 0 ? 'פנה קלות ימינה' : 'פנה קלות שמאלה'; }
+      else if (a < 40) { type = delta > 0 ? 'slight-right' : 'slight-left'; verb = delta > 0 ? 'פנה קלות ימינה' : 'פנה קלות שמאלה'; }
       else if (a < 140) { type = delta > 0 ? 'right' : 'left'; verb = delta > 0 ? 'פנה ימינה' : 'פנה שמאלה'; }
       else { type = 'uturn'; verb = 'בצע פניית פרסה'; }
       if (type !== 'uturn' && a > 120 && prevG.name === g.name && g.name) { type = 'uturn'; verb = 'בצע פניית פרסה'; } // חזרה לאותו רחוב בכיוון ההפוך

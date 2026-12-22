@@ -28,7 +28,7 @@ const nameOf = (t) => t['name:he'] || t.name || '';
 // יעדים מהשלטים (destination ב-OpenStreetMap), למשל "תל אביב-יפו, ירושלים" – בעיקר במחלפים
 function destOf(t) {
   let d = t['destination:lang:he'] || t.destination || '';
-  const parts = d.split(';').map((x) => x.trim()).filter((x) => /[\u05D0-\u05EA]/.test(x));
+  const parts = d.split(';').map((x) => x.trim()).filter((x) => /[\u05D0-\u05EA]/.test(x)).map((x) => (/^\d+\s/.test(x) ? 'כביש ' + x : x)); // "6 צפון" -> "כביש 6 צפון"
   if (!parts.length) return '';
   return [...new Set(parts)].slice(0, 3).join(', ');
 }
