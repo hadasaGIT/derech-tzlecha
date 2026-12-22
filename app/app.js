@@ -676,11 +676,17 @@
     if (meD) {
       const [sx, sy] = w2s(meD.x, meD.y);
       const hd = ((meD.heading || 0) * Math.PI / 180) - cam.rot;
-      ctx.save(); ctx.translate(sx, sy); ctx.rotate(hd);
-      ctx.beginPath(); ctx.arc(0, 0, 22, 0, 7); ctx.fillStyle = 'rgba(47,124,246,.18)'; ctx.fill();
-      ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(13, 14); ctx.lineTo(0, 7); ctx.lineTo(-13, 14); ctx.closePath();
-      ctx.fillStyle = state.me.src === 'gps' || state.me.src === 'sim' ? '#2f7cf6' : '#8a96a3'; ctx.fill();
-      ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.restore();
+      // חץ מעוגל עם צל קטן מתחתיו (עיצוב ב)
+      ctx.save(); ctx.translate(sx, sy);
+      ctx.beginPath(); ctx.ellipse(0, 24, 19, 6, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.fill();
+      ctx.rotate(hd); ctx.scale(1.05, 1.05);
+      ctx.beginPath();
+      ctx.moveTo(0, -24); ctx.quadraticCurveTo(3, -24, 5, -20); ctx.lineTo(21, 16); ctx.quadraticCurveTo(23, 22, 17, 20);
+      ctx.lineTo(3, 14); ctx.quadraticCurveTo(0, 13, -3, 14); ctx.lineTo(-17, 20); ctx.quadraticCurveTo(-23, 22, -21, 16);
+      ctx.lineTo(-5, -20); ctx.quadraticCurveTo(-3, -24, 0, -24); ctx.closePath();
+      const live = state.me.src === 'gps' || state.me.src === 'sim';
+      ctx.fillStyle = live ? (isNight ? '#2FE0C4' : '#2357E8') : '#8a96a3'; ctx.fill();
+      ctx.lineJoin = 'round'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.restore();
     }
     // קרדיט מפה (חובה לפי רישיון ODbL)
     ctx.font = '12px sans-serif'; ctx.fillStyle = st.label; ctx.globalAlpha = 0.6; ctx.textAlign = 'left'; ctx.direction = 'ltr';
