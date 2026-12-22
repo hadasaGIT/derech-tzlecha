@@ -1434,18 +1434,34 @@
   let swipeY = null;
   $('navBottom').addEventListener('pointerdown', (e) => { swipeY = e.clientY; });
   $('navBottom').addEventListener('pointerup', (e) => { if (swipeY != null && swipeY - e.clientY > 30) openDrawer(); swipeY = null; });
-  drawer.addEventListener('pointerdown', (e) => { swipeY = e.clientY; });
-  drawer.addEventListener('pointerup', (e) => { if (swipeY != null && e.clientY - swipeY > 60) closeDrawer(); swipeY = null; });
+  $('drawerX').onclick = closeDrawer;
+  // גרירה למטה של הידית/הכותרת סוגרת את המגירה – עובד גם במסך מגע
+  // (הכותרת לא "גוללת", כך שהדפדפן לא בולע את התנועה)
+  function sheetDrag(sheet, grabs, onClose) {
+    let y0 = null, dy = 0, id = null;
+    for (const g of grabs) {
+      g.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        y0 = e.clientY; dy = 0; id = e.pointerId; g.setPointerCapture(id);
+        sheet.style.transition = 'none';
+      });
+      g.addEventListener('pointermove', (e) => {
+        if (y0 == null || e.pointerId !== id) return;
+        dy = Math.max(0, e.clientY - y0); sheet.style.transform = `translateY(${dy}px)`;
+      });
+      const end = () => {
+        if (y0 == null) return;
+        y0 = null; sheet.style.transition = 'transform .18s ease-out';
+        if (dy > 50) { sheet.style.transform = 'translateY(100%)'; setTimeout(() => { onClose(); sheet.style.transform = ''; sheet.style.transition = ''; }, 170); }
+        else { sheet.style.transform = ''; if (dy < 6) onClose(); } // נגיעה בידית – גם סוגרת
+      };
+      g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+    }
+  }
+  sheetDrag(drawer, [drawer.querySelector('.sheetHandle'), drawer.querySelector('.drawerHead')], closeDrawer);
   $('dVoice').onclick = () => {
     muted = !muted; if (muted && 'speechSynthesis' in window) speechSynthesis.cancel();
     syncDrawer(); toast(muted ? 'הקול מושתק' : 'הקול פועל'); closeDrawer();
-  };
-  $('dRepeat').onclick = () => {
-    closeDrawer();
-    const n = state.nav && state.nav.next; if (!n) return;
-    const was = muted; muted = false;
-    speak(n.type === 'arrive' ? 'בעוד ' + sayDist(n.dist - state.nav.along) + ', היעד' : 'בעוד ' + sayDist(n.dist - state.nav.along) + ', ' + n.text, [distClip(n.dist - state.nav.along), actionClip(n)]);
-    muted = was;
   };
   // ---------- מסלולים נוספים / חישוב מחדש באמצע נסיעה ----------
   function remainingTime(r, nav) {

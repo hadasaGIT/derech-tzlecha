@@ -20,7 +20,7 @@
     <div class="loadBox">
       <svg class="loadLogo" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 95C50 95 18 66 18 41a32 32 0 0 1 64 0C82 66 50 95 50 95z" fill="var(--accent)" stroke="none"/><circle cx="50" cy="41" r="27" fill="none" stroke="var(--bg)" stroke-width="1.6" stroke-opacity=".45"/><path d="M77 41h-5M23 41h5M50 68v-4" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round" stroke-opacity=".6"/><path d="M44.5 66C42.5 58 58 57 57 47C56 38 43 39 45 29" fill="none" stroke="var(--bg)" stroke-width="8.5" stroke-linecap="round"/><path d="M44.5 63C43 58 57 57 56.5 47C56 39 44.5 39.5 45.3 32" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="3 3.4" stroke-linecap="round"/><path d="M45.6 15L53 25.5H38.6z" fill="var(--bg)" stroke="var(--bg)" stroke-width="2" stroke-linejoin="round"/></svg>
       <div class="loadName">דרך צלחה</div>
-      <div class="loadSlogan">הדרך שלך, גם בלי אינטרנט.</div>
+      <div class="loadSlogan">ניווט חכם. בכל מקום.</div>
       <div class="loadTrack"><div id="loadBar"></div></div>
       <div id="loadMsg"></div>
     </div>
@@ -90,10 +90,9 @@
   <!-- מגירת אפשרויות בזמן נסיעה -->
   <div id="navDrawer" class="panel hidden">
     <div class="sheetHandle"></div>
-    <div class="drawerHead"><h2>בזמן נסיעה</h2><span>החליקו למטה לסגירה</span></div>
+    <div class="drawerHead"><h2>בזמן נסיעה</h2><button id="drawerX" class="iconBtn" aria-label="סגירה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="drawerGrid">
       <button id="dVoice" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span><span class="dLbl">השתק קול</span></button>
-      <button id="dRepeat" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg></span><span class="dLbl">חזור על ההנחיה</span></button>
       <button id="dSearch" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.5 15.5L21 21"/></svg></span><span class="dLbl">יעד חדש</span></button>
       <button id="dFuel" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M4 20h11M7 8h5M14 9l3 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span><span class="dLbl">דלק בדרך</span></button>
       <button id="dShul" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M12 3l8 14H4zM12 21L4 7h16z"/></svg></span><span class="dLbl">בית כנסת בדרך</span></button>

@@ -259,3 +259,7 @@ body.navigating #results { z-index: 7; }
 .licContact { font-size: 14px; color: var(--quiet); margin-top: 6px; }
 .licRow { padding: 10px 0; font-weight: 600; } .licRow.ok { color: var(--ok); }
 #licCard .bigBtn { width: 100%; margin: 6px 0 4px; }
+
+#navDrawer .sheetHandle, #navDrawer .drawerHead { touch-action: none; cursor: grab; }
+#navDrawer .sheetHandle { width: 56px; height: 6px; margin: 0 auto 0; box-shadow: 0 0 0 14px transparent; padding: 0; }
+#navDrawer .drawerHead { align-items: center; padding-top: 10px; }
