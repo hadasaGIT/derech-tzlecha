@@ -2047,7 +2047,7 @@
     if (!stepsEl.classList.contains('hidden') && Date.now() - stepsShownAt > 1000) renderSteps();
     // הנחיות קוליות
     const v = state.me && state.me.speed != null ? state.me.speed : 13;
-    const far = v > 19 ? 1000 : 400;
+    const far = v > 25 ? 1500 : v > 16 ? 1000 : 450;
     const key = (k) => next.dist.toFixed(0) + k;
     if (next.type === 'arrive') {
       if (toM < 30 && !nav.spoken.has(key('a'))) {
@@ -2064,12 +2064,15 @@
     }
     if (opts.brief) {
       // הנחיה מקוצרת: משפט אחד לכל פנייה, כמה שניות לפניה
-      const at = Math.max(120, v * 8);
+      const at = Math.max(120, v * 10);
       if (toM <= at && !nav.spoken.has(key('b'))) { nav.spoken.add(key('b')); speak(next.text, turnClips(next)); }
       return;
     }
-    if (toM <= Math.max(30, v * 3) && !nav.spoken.has(key('n'))) { nav.spoken.add(key('n')); nav.spoken.add(key('m')); nav.spoken.add(key('f')); speak('עכשיו, ' + next.text, [11, ...turnClips(next)]); }
-    else if (toM <= 160 && toM > 60 && !nav.spoken.has(key('m'))) { nav.spoken.add(key('m')); nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', ' + next.text, [distClip(toM), ...turnClips(next)]); }
+    // תזמון לפי מהירות: המשפט אורך 2–3 שניות, ולכן "עכשיו" נאמר כ-6 שניות לפני הפנייה,
+    // וההנחיה הקודמת כ-12 שניות לפני (ולא לפי מרחק קבוע, שבמהירות גבוהה מגיע מאוחר מדי)
+    const nowAt = Math.max(50, v * 6), midAt = Math.max(170, v * 13);
+    if (toM <= nowAt && !nav.spoken.has(key('n'))) { nav.spoken.add(key('n')); nav.spoken.add(key('m')); nav.spoken.add(key('f')); speak('עכשיו, ' + next.text, [11, ...turnClips(next)]); }
+    else if (toM <= midAt && toM > nowAt + 30 && !nav.spoken.has(key('m'))) { nav.spoken.add(key('m')); nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', ' + next.text, [distClip(toM), ...turnClips(next)]); }
     else if (toM <= far && toM > far * 0.6 && !nav.spoken.has(key('f'))) { nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', ' + next.text, [distClip(toM), ...turnClips(next)]); }
   }
   // ---------- התראות בזמן נסיעה ומהירות מותרת ----------
