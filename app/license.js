@@ -6,7 +6,7 @@
 'use strict';
 (function () {
   const TRIAL_DAYS = 7;
-  const CONTACT = ''; // למשל: 'לרכישה: 050-0000000' – יוצג במסך ההפעלה
+  const CONTACT = 'לרכישה וקבלת קוד הפעלה: 055-677-0855'; // מוצג במסך ההפעלה
   const $ = (id) => document.getElementById(id);
   const ls = {
     get(k) { try { return localStorage.getItem('dt_' + k); } catch (e) { return null; } },
