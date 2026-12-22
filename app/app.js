@@ -308,7 +308,7 @@
       if (tg) { const c = gu + tg.c; if (c < best) { best = c; bestNode = u; direct = false; } }
       for (let e = eOff[u]; e < eOff[u + 1]; e++) {
         let ec = edgeCost(eLen[e], WAYS[eWay[e]]) * eSlow[e] + junctionCost(u);
-        if (avoid && avoid.has(Math.min(eGs[e], eGe[e]))) ec *= 1.6; // מסלול חלופי: מעדיפים כבישים אחרים
+        if (avoid) { const k = avoid.get(Math.min(eGs[e], eGe[e])); if (k) ec *= k; } // מסלול חלופי: מעדיפים כבישים אחרים
         const v = eTo[e], c = gu + ec;
         if (c < gget(v)) { gset(v, c, e); heap.push(c + h(v), v); }
       }
@@ -347,14 +347,19 @@
   // ---------- מסלולים חלופיים ----------
   const edgeKey = (e) => Math.min(eGs[e], eGe[e]);
   function routeEdgeLen(r) { let l = 0; for (const e of r.edges) l += eLen[e]; return l; }
-  function alternatives(from, to, heading, first) {
-    const out = [first], avoid = new Set();
-    for (let k = 0; k < 3 && out.length < 3; k++) {
-      for (const e of out[out.length - 1].edges) avoid.add(edgeKey(e));
+  // מסלולים חלופיים: בכל ניסיון "מייקרים" את הכבישים שכבר הופיעו, כך שהחיפוש מוצא דרכים אחרות.
+  // also = כבישים נוספים להימנע מהם (למשל המסלול הנוכחי באמצע נסיעה)
+  const viaText = (v) => (/^דרך /.test(v) ? 'ב' : 'דרך ') + v; // "דרך כביש 6", "בדרך אריאל שרון"
+  function alternatives(from, to, heading, first, also) {
+    const out = [first], avoid = new Map();
+    const addAvoid = (edges) => { for (const e of edges) { const k = edgeKey(e); avoid.set(k, Math.min(4, (avoid.get(k) || 1) + 0.7)); } };
+    addAvoid(first.edges); if (also) addAvoid(also);
+    for (let k = 0; k < 5 && out.length < 3; k++) {
       const r = computeRoute(from, to, heading, avoid); if (!r) break;
-      if (r.time > first.time * 1.45 + 120) break;
+      addAvoid(r.edges); // גם מסלול שנדחה – כדי שהניסיון הבא יחפש דרך אחרת
+      if (r.time > first.time * 1.5 + 120) continue;
       const tot = routeEdgeLen(r) || 1;
-      const same = out.some((o) => { const ks = new Set(o.edges.map(edgeKey)); let sh = 0; for (const e of r.edges) if (ks.has(edgeKey(e))) sh += eLen[e]; return sh / tot > 0.8; });
+      const same = out.some((o) => { const ks = new Set(o.edges.map(edgeKey)); let sh = 0; for (const e of r.edges) if (ks.has(edgeKey(e))) sh += eLen[e]; return sh / tot > 0.75; });
       if (!same) out.push(r);
     }
     // תיאור כל מסלול לפי הכבישים הראשיים שלו ("דרך כביש 444 ודרך הלווים") – כבישים ראשיים שווים יותר מרחובות
@@ -1456,7 +1461,7 @@
       if (r.toll > 50) tags.push('אגרה'); if (r.areaA > 50) tags.push('⚠ שטח A'); else if (r.areaB > 50) tags.push('⚠ שטח B');
       b.innerHTML = `<span class="altTime">${fmtTime(r.time)}</span>` +
         `<span class="altSub">${i === 0 ? 'הכי מהיר' : '+' + Math.max(1, diff) + ' דק\''} · ${fmtDist(r.length)}</span>` +
-        `<span class="altVia">${r.via ? 'דרך ' + escapeHtml(r.via) : 'מסלול ' + (i + 1)}${tags.length ? ' · ' + tags.join(', ') : ''}</span>`;
+        `<span class="altVia">${r.via ? escapeHtml(viaText(r.via)) : 'מסלול ' + (i + 1)}${tags.length ? ' · ' + tags.join(', ') : ''}</span>`;
       b.onclick = () => { showRouteInfo(r); renderAlts(); requestDraw(); };
       el.appendChild(b);
     });
@@ -1667,7 +1672,7 @@
     if (!fresh) { toast('לא נמצא מסלול מהמקום הנוכחי'); return; }
     // מסלול שכמעט זהה לנוכחי לא מוצג פעמיים
     const curKeys = new Set((cur.edges || []).map(edgeKey));
-    const alts = alternatives(state.me, dest, state.me.heading, fresh).filter((r) => {
+    const alts = alternatives(state.me, dest, state.me.heading, fresh, cur.edges).filter((r) => {
       let sh = 0; for (const e of r.edges) if (curKeys.has(edgeKey(e))) sh += eLen[e];
       return sh / (routeEdgeLen(r) || 1) < 0.8;
     });
@@ -1678,7 +1683,7 @@
       const b = document.createElement('button'); b.className = 'altBtn wide' + (on ? ' on' : '');
       b.innerHTML = `<span class="altTime"></span><span class="altSub"></span><span class="altVia"></span>`;
       b.children[0].textContent = title; b.children[1].textContent = sub;
-      b.children[2].textContent = r.via ? 'דרך ' + r.via : '';
+      b.children[2].textContent = r.via ? viaText(r.via) : '';
       b.onclick = onPick; el.appendChild(b);
     };
     card(cur, fmtTime(curLeft), 'המסלול הנוכחי', closeNavAlts, true);
