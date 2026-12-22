@@ -80,6 +80,13 @@
   </div>
   <div id="stepsPanel" class="panel hidden"></div>
 
+  <!-- מסלולים מהמקום הנוכחי, באמצע נסיעה -->
+  <div id="navAlts" class="panel hidden">
+    <div class="drawerHead"><h2>מסלולים מכאן</h2><span id="navAltsNote"></span></div>
+    <div id="navAltList"></div>
+    <div class="row drawerRow"><button id="navAltsClose" class="bigBtn">המשך במסלול הנוכחי</button></div>
+  </div>
+
   <!-- מגירת אפשרויות בזמן נסיעה -->
   <div id="navDrawer" class="panel hidden">
     <div class="sheetHandle"></div>
@@ -93,6 +100,7 @@
       <button id="dParking" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 17V7h4a3 3 0 0 1 0 6H9"/></svg></span><span class="dLbl">חניה ליד היעד</span></button>
       <button id="dOverview" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M6 21a2 2 0 1 0 0-4a2 2 0 1 0 0 4M18 7a2 2 0 1 0 0-4a2 2 0 1 0 0 4M6 17V12a3 3 0 0 1 3-3h6a3 3 0 0 0 3-3"/></svg></span><span class="dLbl">כל המסלול</span></button>
       <button id="dSteps" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span><span class="dLbl">הצעדים הבאים</span></button>
+      <button id="dRoutes" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M6 21V14c0-3 2-4 6-6M18 21V14c0-3-2-4-6-6V3M9 6l3-3 3 3"/></svg></span><span class="dLbl">מסלולים נוספים</span></button>
       <button id="dZmanim" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2"/></svg></span><span class="dLbl" id="dZmanimLbl">זמני היום</span></button>
       <button id="dSettings" class="dBtn"><span class="dIco"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6"/></svg></span><span class="dLbl">הגדרות</span></button>
     </div>

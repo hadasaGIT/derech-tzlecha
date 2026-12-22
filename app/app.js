@@ -667,8 +667,9 @@
   }
 
   function drawRoute(st) {
-    if (!state.nav && state.alts && state.alts.length > 1) {
-      for (const a of state.alts) if (a !== state.route) drawRouteLine(a, 0, st.routeAlt, st.altCase);
+    const alts = state.nav ? state.navAlts : state.alts;
+    if (alts && alts.length > 1) {
+      for (const a of alts) if (a !== state.route) drawRouteLine(a, 0, st.routeAlt, st.altCase);
     }
     drawRouteLine(state.route, state.nav ? state.nav.along : 0, st.route, st.routeCase, true);
   }
@@ -1376,7 +1377,7 @@
   $('goBtn').onclick = startNav;
   function startNav() {
     if (!state.route) return;
-    state.alts = null; hide($("altList"));
+    state.alts = null; state.navAlts = null; hide($("altList"));
     const recents = store.get('recents', []).filter((r) => r.title !== state.dest.title);
     recents.unshift({ title: state.dest.title, lon: toLon(state.dest.x), lat: toLat(state.dest.y) }); store.set('recents', recents.slice(0, 8));
     state.nav = { along: 0, idx: 0, off: 0, spoken: new Set(), next: null, rerouting: false };
@@ -1389,7 +1390,7 @@
     speak(state.route.maneuvers[0] ? 'מתחילים. ' + state.route.maneuvers[0].text : 'מתחילים', [33]); holdUntil = Date.now() + 1800; updateNav();
   }
   function stopNav() {
-    stopSim(); state.nav = null; clearDest(); keepAwake(false); hide(stepsEl); hide(drawer); state.via = null; state.navSearch = false; hide($('alertChip')); hide($('speedSign')); hide($('speedBox')); hide($('nextChip'));
+    stopSim(); state.nav = null; state.navAlts = null; hide($('navAlts')); clearDest(); keepAwake(false); hide(stepsEl); hide(drawer); state.via = null; state.navSearch = false; hide($('alertChip')); hide($('speedSign')); hide($('speedBox')); hide($('nextChip'));
     hide($('navBanner')); hide($('navBottom')); show($('searchBar'));
     document.body.classList.remove('navigating'); cam.rot = 0; camYFrac = 0.5; requestDraw();
   }
@@ -1439,6 +1440,58 @@
     speak(n.type === 'arrive' ? 'בעוד ' + sayDist(n.dist - state.nav.along) + ', היעד' : 'בעוד ' + sayDist(n.dist - state.nav.along) + ', ' + n.text, [distClip(n.dist - state.nav.along), actionClip(n)]);
     muted = was;
   };
+  // ---------- מסלולים נוספים / חישוב מחדש באמצע נסיעה ----------
+  function remainingTime(r, nav) {
+    const i = Math.min(nav.idx, r.cumT.length - 1);
+    return Math.max(0, r.time - r.cumT[i]);
+  }
+  function applyNewRoute(r, msg) {
+    const nav = state.nav;
+    state.route = r; nav.along = 0; nav.idx = 0; nav.off = 0; nav.spoken = new Set();
+    toast(msg); speak(msg, [32]); updateNav(); requestDraw();
+  }
+  function closeNavAlts() {
+    state.navAlts = null; hide($('navAlts'));
+    state.follow = true; followCam(); requestDraw();
+  }
+  $('dRoutes').onclick = () => {
+    closeDrawer();
+    if (!state.nav || !state.route) return;
+    if (!state.me) { toast('אין עדיין מיקום GPS – אי אפשר לחשב מכאן'); return; }
+    const dest = state.route.dest, cur = state.route, nav = state.nav;
+    const fresh = computeRoute(state.me, dest, state.me.heading);
+    if (!fresh) { toast('לא נמצא מסלול מהמקום הנוכחי'); return; }
+    // מסלול שכמעט זהה לנוכחי לא מוצג פעמיים
+    const curKeys = new Set((cur.edges || []).map(edgeKey));
+    const alts = alternatives(state.me, dest, state.me.heading, fresh).filter((r) => {
+      let sh = 0; for (const e of r.edges) if (curKeys.has(edgeKey(e))) sh += eLen[e];
+      return sh / (routeEdgeLen(r) || 1) < 0.8;
+    });
+    const curLeft = remainingTime(cur, nav);
+    state.navAlts = [cur, ...alts];
+    const el = $('navAltList'); el.innerHTML = '';
+    const card = (r, title, sub, onPick, on) => {
+      const b = document.createElement('button'); b.className = 'altBtn wide' + (on ? ' on' : '');
+      b.innerHTML = `<span class="altTime"></span><span class="altSub"></span><span class="altVia"></span>`;
+      b.children[0].textContent = title; b.children[1].textContent = sub;
+      b.children[2].textContent = r.via ? 'דרך ' + r.via : '';
+      b.onclick = onPick; el.appendChild(b);
+    };
+    card(cur, fmtTime(curLeft), 'המסלול הנוכחי', closeNavAlts, true);
+    alts.forEach((r, i) => {
+      const diff = Math.round((r.time - curLeft) / 60);
+      const tags = []; if (r.toll > 50) tags.push('אגרה'); if (r.areaA > 50) tags.push('שטח A');
+      const sub = (diff <= -1 ? `חוסך ${-diff} דק'` : diff >= 1 ? `+${diff} דק'` : 'אותו זמן') + ' · ' + fmtDist(r.length) + (tags.length ? ' · ' + tags.join(', ') : '');
+      card(r, fmtTime(r.time), (i === 0 && r === fresh ? 'הכי מהיר מכאן · ' : '') + sub, () => {
+        state.navAlts = null; hide($('navAlts'));
+        state.follow = true; applyNewRoute(r, 'עוברים למסלול החדש'); followCam();
+      }, false);
+    });
+    const best = alts[0];
+    $('navAltsNote').textContent = best && best.time < curLeft - 120 ? `נמצא מסלול מהיר יותר ב-${Math.round((curLeft - best.time) / 60)} דק'` : 'המסלול הנוכחי טוב';
+    state.follow = false; fitRoute(mergedBox(state.navAlts)); show($('navAlts')); requestDraw();
+  };
+  $('navAltsClose').onclick = closeNavAlts;
   $('dOverview').onclick = () => {
     closeDrawer();
     if (state.follow) { state.follow = false; fitRoute(state.route); toast('תצוגת כל המסלול. לחיצה על ◎ או על כפתור המרכז מחזירה לנסיעה'); }

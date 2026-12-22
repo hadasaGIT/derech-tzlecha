@@ -242,3 +242,8 @@ body.navigating #results { z-index: 7; }
 .favActs { display: flex; }
 .favItem button.ren { color: var(--accent-strong); }
 .renInput { font: 700 16px var(--font); border: 1px solid var(--accent); border-radius: 8px; padding: 6px 8px; background: var(--surface); color: var(--ink); }
+
+#navAlts { position: absolute; bottom: 0; right: 0; left: 0; max-width: 560px; margin-inline: auto; border-radius: 28px 28px 0 0; padding: 14px 16px 18px; z-index: 8; max-height: 60%; overflow-y: auto; animation: rise .22s ease-out; }
+#navAltList { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; }
+.altBtn.wide { min-width: 0; width: 100%; }
+#navAltsNote { color: var(--accent-strong); font-weight: 700; }
