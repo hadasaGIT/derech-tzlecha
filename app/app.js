@@ -249,7 +249,7 @@
     return { A: S.gNode[g0], B: S.gNode[g1], g0, g1, at, len: vCum[g1] - vCum[g0] };
   }
   const gPt = (g) => ({ x: X[g], y: Y[g], node: S.gNode[g], way: wayOfG[g] });
-  function computeRoute(from, to, heading) {
+  function computeRoute(from, to, heading, avoid) {
     const s = nearestSegment(from.x, from.y, 600, drivable);
     const d = nearestSegment(to.x, to.y, 600, (w) => drivable(w) && !isFast(w.cls));
     if (!s || !d) return null;
@@ -286,11 +286,14 @@
       const tg = targets.get(u);
       if (tg) { const c = gArr[u] + tg.c; if (c < best) { best = c; bestNode = u; direct = false; } }
       for (let e = eOff[u]; e < eOff[u + 1]; e++) {
-        const v = eTo[e], c = gArr[u] + edgeCost(eLen[e], WAYS[eWay[e]]);
+        let ec = edgeCost(eLen[e], WAYS[eWay[e]]);
+        if (avoid && avoid.has(Math.min(eGs[e], eGe[e]))) ec *= 1.6; // מסלול חלופי: מעדיפים כבישים אחרים
+        const v = eTo[e], c = gArr[u] + ec;
         if (c < gArr[v]) { gArr[v] = c; prevE[v] = e; heap.push(c + h(v), v); }
       }
     }
     if (best === Infinity) return null;
+    const usedEdges = [];
     const pts = [{ x: s.x, y: s.y, node: -1, way: s.way }];
     const pushG = (g) => pts.push(gPt(g));
     if (direct) {
@@ -300,7 +303,7 @@
       const edges = [];
       let n = bestNode;
       while (prevE[n] >= 0) { const e = prevE[n]; edges.push(e); n = eGs[e] >= 0 ? S.gNode[eGs[e]] : -1; }
-      edges.reverse();
+      edges.reverse(); usedEdges.push(...edges);
       // מנקודת ההתחלה אל הצומת הראשון
       if (seedFrom.get(n) === 'B') for (let g = s.g + 1; g <= sp.g1; g++) pushG(g);
       else for (let g = s.g; g >= sp.g0; g--) pushG(g);
@@ -315,7 +318,35 @@
       else for (let g = dp.g1 - 1; g > d.g; g--) pushG(g);
     }
     pts.push({ x: d.x, y: d.y, node: -1, way: -1 });
-    return buildRoute(pts, to);
+    const route = buildRoute(pts, to);
+    route.edges = usedEdges;
+    return route;
+  }
+
+  // ---------- מסלולים חלופיים ----------
+  const edgeKey = (e) => Math.min(eGs[e], eGe[e]);
+  function routeEdgeLen(r) { let l = 0; for (const e of r.edges) l += eLen[e]; return l; }
+  function alternatives(from, to, heading, first) {
+    const out = [first], avoid = new Set();
+    for (let k = 0; k < 3 && out.length < 3; k++) {
+      for (const e of out[out.length - 1].edges) avoid.add(edgeKey(e));
+      const r = computeRoute(from, to, heading, avoid); if (!r) break;
+      if (r.time > first.time * 1.45 + 120) break;
+      const tot = routeEdgeLen(r) || 1;
+      const same = out.some((o) => { const ks = new Set(o.edges.map(edgeKey)); let sh = 0; for (const e of r.edges) if (ks.has(edgeKey(e))) sh += eLen[e]; return sh / tot > 0.8; });
+      if (!same) out.push(r);
+    }
+    // שם הכביש שמבדיל כל מסלול מהאחרים ("דרך כביש 6")
+    const byName = out.map((r) => { const m = new Map(); for (let i = 0; i < r.pts.length - 1; i++) { const n = WAYS[r.pts[i].way].name; if (n) m.set(n, (m.get(n) || 0) + r.cum[i + 1] - r.cum[i]); } return m; });
+    out.forEach((r, i) => {
+      let bestN = null, bestL = 0;
+      for (const [n, l] of byName[i]) {
+        const elsewhere = byName.some((m, j) => j !== i && (m.get(n) || 0) > l * 0.5);
+        if (!elsewhere && l > bestL) { bestL = l; bestN = n; }
+      }
+      r.via = bestN != null && bestL > 300 ? NAMES[bestN] : null;
+    });
+    return out;
   }
 
   function buildRoute(pts, dest) {
@@ -483,10 +514,10 @@
   const STY = {
     day: { bg: '#E8EEE4', casing: '#C9D0C6', label: '#2A2F35', halo: '#FFFFFF',
       fill: { motorway: '#F7B84B', trunk: '#FBC65F', primary: '#FFD98A', secondary: '#FFF0B3', tertiary: '#FFFFFF', link: '#FBC65F', other: '#FFFFFF' },
-      route: '#2357E8', routeCase: '#163C9E', done: '#9FB6D6' },
+      route: '#2357E8', routeCase: '#163C9E', routeAlt: '#9DB0D6', altCase: '#6F84AE', done: '#9FB6D6' },
     night: { bg: '#121A22', casing: '#0A0F14', label: '#C9D3DC', halo: '#121A22',
       fill: { motorway: '#56657A', trunk: '#4E5D70', primary: '#46546A', secondary: '#3E4B5E', tertiary: '#36424F', link: '#4A586B', other: '#2B3541' },
-      route: '#2FE0C4', routeCase: '#0B3B35', done: '#2A4A47' },
+      route: '#2FE0C4', routeCase: '#0B3B35', routeAlt: '#3F5C66', altCase: '#1C2B31', done: '#2A4A47' },
   };
   const WID = { motorway: 20, trunk: 17, primary: 15, secondary: 13, tertiary: 11, unclassified: 9, residential: 9, living_street: 6, service: 5 };
   const PLACE_COL = { synagogue: '#3949ab', mikveh: '#00838f', institution: '#6d4c41', medical: '#c62828', fuel: '#ef6c00', parking: '#1565c0', place: '#455a64',
@@ -636,7 +667,12 @@
   }
 
   function drawRoute(st) {
-    const r = state.route, along = state.nav ? state.nav.along : 0;
+    if (!state.nav && state.alts && state.alts.length > 1) {
+      for (const a of state.alts) if (a !== state.route) drawRouteLine(a, 0, st.routeAlt, st.altCase);
+    }
+    drawRouteLine(state.route, state.nav ? state.nav.along : 0, st.route, st.routeCase, true);
+  }
+  function drawRouteLine(r, along, color, caseColor, main) {
     const line = (from, to) => {
       ctx.beginPath(); let started = false;
       if (from > 0) { const p = pointAt(r, from); const [sx, sy] = w2s(p.x, p.y); ctx.moveTo(sx, sy); started = true; }
@@ -647,10 +683,10 @@
       }
     };
     const w = Math.max(6, 9 * Math.min(1.4, cam.scale * 2));
-    line(along, r.length); ctx.strokeStyle = st.routeCase; ctx.lineWidth = w + 4; ctx.stroke();
-    ctx.strokeStyle = st.route; ctx.lineWidth = w; ctx.stroke();
+    line(along, r.length); ctx.strokeStyle = caseColor; ctx.lineWidth = w + 4; ctx.stroke();
+    ctx.strokeStyle = color; ctx.lineWidth = main ? w : w * 0.8; ctx.stroke();
     // חץ בנקודת הפנייה הבאה
-    if (state.nav && state.nav.next && state.nav.next.type !== 'arrive') {
+    if (main && state.nav && state.nav.next && state.nav.next.type !== 'arrive') {
       const m = state.nav.next, a = pointAt(r, m.dist - 18), b = pointAt(r, m.dist), c = pointAt(r, m.dist + 22);
       const P = [a, b, c].map((p) => w2s(p.x, p.y));
       ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); ctx.lineTo(P[1][0], P[1][1]); ctx.lineTo(P[2][0], P[2][1]);
@@ -1171,27 +1207,62 @@
     renderDetails(r.place);
     const start = currentStart();
     const route = computeRoute(start, state.dest, start.heading);
-    state.route = route;
-    if (!route) { $('routeInfo').textContent = 'לא נמצא מסלול ליעד הזה'; $('goBtn').disabled = true; }
-    else {
-      $('goBtn').disabled = false;
-      const eta = new Date(Date.now() + route.time * 1000);
-      $('routeInfo').innerHTML = `<b>${fmtTime(route.time)}</b> · ${fmtDist(route.length)} · הגעה ${hhmm(eta)}`;
-      const ss = sunset(new Date(), toLat(state.dest.y), toLon(state.dest.x));
-      if (ss && new Date().getDay() === 5 && eta > new Date(ss.getTime() - 40 * 60e3) && eta.getDate() === ss.getDate()) {
-        $('routeInfo').innerHTML += `<div style="color:var(--danger);font-size:17px;margin-top:6px">שימו לב: ערב שבת – ההגעה המשוערת קרובה לשקיעה (${hhmm(ss)})</div>`;
-      }
-      const warn = [];
-      if (route.areaA > 50) warn.push('המסלול עובר בשטח A');
-      if (route.toll > 50) warn.push('המסלול כולל כביש אגרה');
-      if (route.alerts.some((a) => a.type === 1)) warn.push(route.alerts.filter((a) => a.type === 1).length + ' מצלמות מהירות בדרך');
-      if (warn.length) $('routeInfo').innerHTML += `<div class="warn">${warn.join(' · ')}</div>`;
+    state.alts = route ? [route] : null; $('altList').innerHTML = ''; hide($('altList'));
+    showRouteInfo(route);
+    if (route) {
       fitRoute(route);
+      // מחפשים חלופות אחרי שהכרטיס כבר מוצג, כדי לא לעכב
+      const dest = state.dest;
+      setTimeout(() => {
+        if (state.dest !== dest || state.nav) return;
+        const alts = alternatives(start, dest, start.heading, route);
+        if (state.dest !== dest || state.nav || alts.length < 2) return;
+        state.alts = alts; renderAlts(); fitRoute(mergedBox(alts)); requestDraw();
+      }, 30);
     }
     $('favBtn').textContent = isFav(state.dest) ? 'הוסר' : 'שמור';
     $('favBtn').textContent = isFav(state.dest) ? 'במועדפים' : 'שמור';
     show($('destCard')); document.body.classList.add('hasCard');
     requestDraw();
+  }
+  const escapeHtml = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function showRouteInfo(route) {
+    state.route = route;
+    if (!route) { $('routeInfo').textContent = 'לא נמצא מסלול ליעד הזה'; $('goBtn').disabled = true; return; }
+    $('goBtn').disabled = false;
+    const eta = new Date(Date.now() + route.time * 1000);
+    $('routeInfo').innerHTML = `<b>${fmtTime(route.time)}</b> · ${fmtDist(route.length)} · הגעה ${hhmm(eta)}`;
+    const ss = sunset(new Date(), toLat(state.dest.y), toLon(state.dest.x));
+    if (ss && new Date().getDay() === 5 && eta > new Date(ss.getTime() - 40 * 60e3) && eta.getDate() === ss.getDate()) {
+      $('routeInfo').innerHTML += `<div style="color:var(--danger);font-size:17px;margin-top:6px">שימו לב: ערב שבת – ההגעה המשוערת קרובה לשקיעה (${hhmm(ss)})</div>`;
+    }
+    const warn = [];
+    if (route.areaA > 50) warn.push('המסלול עובר בשטח A');
+    if (route.toll > 50) warn.push('המסלול כולל כביש אגרה');
+    if (route.alerts.some((a) => a.type === 1)) warn.push(route.alerts.filter((a) => a.type === 1).length + ' מצלמות מהירות בדרך');
+    if (warn.length) $('routeInfo').innerHTML += `<div class="warn">${warn.join(' · ')}</div>`;
+  }
+  function renderAlts() {
+    const el = $('altList'), alts = state.alts, fastest = alts[0].time;
+    el.innerHTML = '';
+    alts.forEach((r, i) => {
+      const b = document.createElement('button');
+      b.className = 'altBtn' + (r === state.route ? ' on' : '');
+      const diff = Math.round((r.time - fastest) / 60);
+      const tags = [];
+      if (r.toll > 50) tags.push('אגרה'); if (r.areaA > 50) tags.push('שטח A');
+      b.innerHTML = `<span class="altTime">${fmtTime(r.time)}</span>` +
+        `<span class="altSub">${i === 0 ? 'הכי מהיר' : '+' + Math.max(1, diff) + ' דק\''} · ${fmtDist(r.length)}</span>` +
+        `<span class="altVia">${r.via ? 'דרך ' + escapeHtml(r.via) : 'מסלול ' + (i + 1)}${tags.length ? ' · ' + tags.join(', ') : ''}</span>`;
+      b.onclick = () => { showRouteInfo(r); renderAlts(); requestDraw(); };
+      el.appendChild(b);
+    });
+    show(el);
+  }
+  function mergedBox(rs) {
+    // מסלול "מדומה" שמכיל את כל הנקודות, רק כדי להתאים את התצוגה
+    const pts = []; for (const r of rs) for (let i = 0; i < r.pts.length; i += 8) pts.push(r.pts[i]);
+    return { pts };
   }
   function renderDetails(p) {
     const el = $('destDetails'); el.innerHTML = '';
@@ -1241,7 +1312,7 @@
   }
   $('homeBtn').onclick = goHome;
   function clearDest() {
-    state.dest = null; state.route = null; hide($('destCard')); document.body.classList.remove('hasCard'); camYFrac = 0.5; requestDraw();
+    state.dest = null; state.route = null; state.alts = null; hide($('destCard')); document.body.classList.remove('hasCard'); camYFrac = 0.5; requestDraw();
   }
   $('pmNav').onclick = () => { const p = state.pick; const near = nearestSegment(p.x, p.y, 400); selectDest({ x: p.x, y: p.y, title: near && WAYS[near.way].name ? NAMES[WAYS[near.way].name] : 'נקודה במפה', sub: 'נקודה שנבחרה במפה' }); };
   $('pmStart').onclick = () => { const p = state.pick; state.me = { x: p.x, y: p.y, heading: state.me ? state.me.heading : 0, src: 'manual' }; state.pick = null; hide($('pointMenu')); document.body.classList.remove('hasCard'); toast('המיקום עודכן ידנית'); requestDraw(); };
@@ -1251,6 +1322,7 @@
   $('goBtn').onclick = startNav;
   function startNav() {
     if (!state.route) return;
+    state.alts = null; hide($("altList"));
     const recents = store.get('recents', []).filter((r) => r.title !== state.dest.title);
     recents.unshift({ title: state.dest.title, lon: toLon(state.dest.x), lat: toLat(state.dest.y) }); store.set('recents', recents.slice(0, 8));
     state.nav = { along: 0, idx: 0, off: 0, spoken: new Set(), next: null, rerouting: false };

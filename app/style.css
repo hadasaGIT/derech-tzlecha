@@ -210,3 +210,11 @@ body.navigating #results { z-index: 7; }
   #moreBtn { padding: 0 12px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+#altList { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; }
+.altBtn { flex: 1 1 0; min-width: 120px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: start; padding: 10px 12px; border-radius: 14px; border: 2px solid transparent; background: var(--surface-2, rgba(127,127,127,.12)); color: var(--ink); font-family: inherit; cursor: pointer; }
+.altBtn.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.altTime { font-size: 20px; font-weight: 800; }
+.altBtn.on .altTime { color: var(--accent-strong); }
+.altSub { font-size: 14px; opacity: .8; }
+.altVia { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
