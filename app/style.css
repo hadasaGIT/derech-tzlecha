@@ -297,3 +297,11 @@ body.navigating #floatBtns { bottom: 84px; }
 @media (max-height: 520px) { #navSide { gap: 8px; } .sideBtn .dIco { width: 54px; height: 54px; } .sideBtn .dLbl { display: none; } #speedBox { bottom: 140px; } }
 
 .dangerBox { margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); font-weight: 800; font-size: 16px; line-height: 1.35; }
+
+#stepFocus { position: absolute; bottom: 84px; right: 12px; left: 12px; max-width: 520px; margin-inline: auto; padding: 12px 14px; z-index: 5; border-radius: 22px; }
+.focusRow { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.focusRow .stepIcon svg { width: 40px; height: 40px; }
+.focusTxt { display: flex; flex-direction: column; min-width: 0; }
+.focusTxt b { font-size: 19px; } .focusTxt small { color: var(--quiet); font-size: 15px; }
+.focusBtns .bigBtn { flex: 1; min-height: 50px; white-space: nowrap; font-size: 15px; padding: 0 8px; } .focusBtns .bigBtn:disabled { opacity: .4; }
+.step { cursor: pointer; } .step:active { background: var(--surface2); }

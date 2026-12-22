@@ -662,6 +662,11 @@
       ctx.beginPath(); ctx.moveTo(sx - 9, sy - 14); ctx.lineTo(sx, sy); ctx.lineTo(sx + 9, sy - 14); ctx.fill();
       ctx.beginPath(); ctx.arc(sx, sy - 22, 5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
     }
+    if (state.focus) { // הפנייה שנבחרה מהרשימה
+      const [sx, sy] = w2s(state.focus.x, state.focus.y);
+      ctx.beginPath(); ctx.arc(sx, sy, 26, 0, 7); ctx.fillStyle = 'rgba(255,152,0,.25)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(sx, sy, 11, 0, 7); ctx.fillStyle = '#FF9800'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.stroke();
+    }
     if (state.pick) {
       const [sx, sy] = w2s(state.pick.x, state.pick.y);
       ctx.beginPath(); ctx.arc(sx, sy, 10, 0, 7); ctx.strokeStyle = '#d32f2f'; ctx.lineWidth = 4; ctx.stroke();
@@ -1417,7 +1422,7 @@
     speak(state.route.maneuvers[0] ? 'מתחילים. ' + state.route.maneuvers[0].text : 'מתחילים', [33]); holdUntil = Date.now() + 1800; updateNav();
   }
   function stopNav() {
-    stopSim(); state.nav = null; state.navAlts = null; hide($('navAlts')); clearDest(); keepAwake(false); hide(stepsEl); hide(drawer); state.via = null; state.navSearch = false; hide($('alertChip')); hide($('speedSign')); hide($('speedBox')); hide($('nextChip'));
+    stopSim(); state.focus = null; hide($('stepFocus')); state.nav = null; state.navAlts = null; hide($('navAlts')); clearDest(); keepAwake(false); hide(stepsEl); hide(drawer); state.via = null; state.navSearch = false; hide($('alertChip')); hide($('speedSign')); hide($('speedBox')); hide($('nextChip'));
     hide($('navBanner')); hide($('navBottom')); show($('searchBar'));
     document.body.classList.remove('navigating'); cam.rot = 0; camYFrac = 0.5; requestDraw();
   }
@@ -1769,7 +1774,7 @@
     stepsShownAt = Date.now();
     stepsEl.innerHTML = '';
     const head = document.createElement('div'); head.className = 'stepsHead';
-    head.textContent = 'הצעדים הבאים · לחיצה לסגירה'; stepsEl.appendChild(head);
+    head.textContent = 'הצעדים הבאים · לחיצה על פנייה מציגה אותה במפה'; stepsEl.appendChild(head);
     const list = r.maneuvers.filter((m) => m.dist > nav.along + 8);
     for (const m of list) {
       const row = document.createElement('div'); row.className = 'step';
@@ -1778,8 +1783,31 @@
       const tx = document.createElement('span'); tx.className = 'stepText'; tx.textContent = m.text;
       const ds = document.createElement('span'); ds.className = 'stepDist'; ds.textContent = fmtDist(m.dist - nav.along);
       row.append(ic, tx, ds); stepsEl.appendChild(row);
+      row.addEventListener('click', (e) => { e.stopPropagation(); hide(stepsEl); focusStep(list, list.indexOf(m)); });
     }
   }
+  // הצגת פנייה מהרשימה על המפה, עם מעבר לפנייה הקודמת/הבאה
+  function focusStep(list, k) {
+    const r = state.route, nav = state.nav; if (!r || !nav || !list[k]) return;
+    const m = list[k], p = pointAt(r, m.dist);
+    state.focus = { x: p.x, y: p.y, list, k };
+    state.follow = false;
+    cam.x = p.x; cam.y = p.y; cam.rot = (p.hd || 0) * Math.PI / 180; camYFrac = 0.5;
+    cam.scale = Math.max(cam.scale, 2.2);
+    $('focusIcon').innerHTML = iconSvg(m);
+    $('focusText').textContent = m.text;
+    $('focusDist').textContent = 'בעוד ' + fmtDist(Math.max(0, m.dist - nav.along));
+    $('focusPrev').disabled = k === 0; $('focusNext').disabled = k === list.length - 1;
+    show($('stepFocus')); requestDraw();
+  }
+  function endFocus() {
+    if (!state.focus) return;
+    state.focus = null; hide($('stepFocus'));
+    if (state.nav) { state.follow = true; followCam(); } requestDraw();
+  }
+  $('focusPrev').onclick = () => { const f = state.focus; if (f) focusStep(f.list, f.k - 1); };
+  $('focusNext').onclick = () => { const f = state.focus; if (f) focusStep(f.list, f.k + 1); };
+  $('focusBack').onclick = endFocus;
   function updateNav() {
     const r = state.route, nav = state.nav; if (!r || !nav) return;
     const next = r.maneuvers.find((m) => m.dist > nav.along + 8) || r.maneuvers[r.maneuvers.length - 1];
@@ -1888,6 +1916,7 @@
     cam.scale += (target - cam.scale) * 0.08;
   }
   $('centerBtn').onclick = () => {
+    if (state.focus) { endFocus(); return; }
     if (state.nav) { state.follow = true; followCam(); }
     else if (state.me) { cam.x = state.me.x; cam.y = state.me.y; cam.rot = 0; cam.scale = Math.max(cam.scale, 0.8); }
     else toast('אין עדיין מיקום');
