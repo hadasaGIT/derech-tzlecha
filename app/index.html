@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- כשרות ברמת הקוד: האפליקציה יכולה לקרוא רק את הקבצים שבתוכה, ולא שום כתובת ברשת -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; media-src 'self' data:; font-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; media-src 'self' data: blob:; font-src 'self'">
 <title>דרך צלחה – ניווט ללא אינטרנט</title>
 <meta name="claude:search" content="Hebrew offline car navigation app prototype, like Waze without internet. Search a street and house number or a place such as a synagogue, see the route on a map and follow turn-by-turn guidance with a simulated drive. Large right-to-left touch controls for a car screen, with day and night modes.">
 <link rel="stylesheet" href="style.css">
@@ -102,6 +102,7 @@
     <h2>הגדרות</h2>
     <label class="setting"><input type="checkbox" id="optVoice" checked> הנחיה קולית</label>
     <button id="testVoice" class="bigBtn" style="width:100%;margin:4px 0">בדיקת קול</button>
+    <button id="listenAll" class="bigBtn" style="width:100%;margin:4px 0">השמע את כל משפטי ההנחיה</button>
     <label class="setting"><input type="checkbox" id="optBrief"> הנחיה מקוצרת (משפט אחד לכל פנייה)</label>
     <label class="setting"><input type="checkbox" id="optNight"> מצב לילה</label>
     <h2>מסלול</h2>

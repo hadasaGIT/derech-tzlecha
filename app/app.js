@@ -825,8 +825,49 @@
       nativeHe = false;
     })();
   }
-  function speak(text) {
+  // ---------- קול מוקלט מראש (תיקיית voice/, קובץ לכל משפט) – עובד בלי אינטרנט ובלי מנוע דיבור ----------
+  let hasClips = false, clipAudio = null, clipQueue = [];
+  fetch('voice/37.mp3').then((r) => { hasClips = r.ok; }).catch(() => { hasClips = false; });
+  let holdUntil = 0; // משפט פתיחה לא נקטע: הנחיות שמגיעות מיד אחריו נכנסות לתור
+  function playClips(ids) {
+    if (Date.now() < holdUntil && clipAudio && !clipAudio.paused) { clipQueue.push(...ids); return; }
+    clipQueue = ids.slice();
+    if (!clipAudio) {
+      clipAudio = new Audio();
+      clipAudio.addEventListener('ended', nextClip);
+      clipAudio.addEventListener('error', nextClip);
+    }
+    clipAudio.pause(); nextClip();
+  }
+  function nextClip() {
+    const id = clipQueue.shift(); if (id == null) return;
+    clipAudio.src = 'voice/' + id + '.mp3';
+    const p = clipAudio.play(); if (p && p.catch) p.catch(() => beep());
+  }
+  const DIST_CLIPS = [[100, 1], [150, 2], [200, 3], [300, 4], [400, 5], [500, 6], [800, 7], [1000, 8], [1500, 9], [2000, 10]];
+  function distClip(m) {
+    let best = DIST_CLIPS[0]; for (const d of DIST_CLIPS) if (Math.abs(Math.log(d[0] / Math.max(30, m))) < Math.abs(Math.log(best[0] / Math.max(30, m)))) best = d;
+    return best[1];
+  }
+  function actionClip(m) {
+    if (!m) return null;
+    if (m.type === 'arrive') return 29;
+    if (m.type === 'roundabout') return 22 + Math.min(6, Math.max(1, m.exit || 1));
+    if (m.type === 'uturn') return 18;
+    if (/^צא ימינה/.test(m.text)) return 20;
+    if (/^צא שמאלה/.test(m.text)) return 21;
+    if (/^השתלב/.test(m.text)) return 22;
+    if (m.type === 'straight') return 19;
+    const sharp = m.angle != null && Math.abs(m.angle) > 120;
+    if (m.type === 'right') return sharp ? 16 : 12;
+    if (m.type === 'left') return sharp ? 17 : 13;
+    if (m.type === 'slight-right' || /^צא/.test(m.text)) return 14;
+    if (m.type === 'slight-left') return 15;
+    return null;
+  }
+  function speak(text, clips) {
     if (!opts.voice || muted) return;
+    if (hasClips && clips && clips.every((c) => c != null)) { playClips(clips); return; }
     if (nativeTTS && nativeHe !== false) {
       nativeTTS('speak', { text, lang: ttsLang, rate: 1.0, pitch: 1.0, volume: 1.0, queueStrategy: 0 }).catch(() => { nativeHe = false; beep(); voiceHelp(); });
       return;
@@ -837,9 +878,15 @@
     }
     try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'he-IL'; u.voice = heVoice; u.rate = 1; speechSynthesis.speak(u); } catch (e) { beep(); }
   }
+  $('listenAll').onclick = () => {
+    if (!hasClips) { toast('אין קובצי קול באפליקציה'); return; }
+    const all = Array.from({ length: 37 }, (_, i) => i + 1);
+    const was = muted; muted = false; const v = opts.voice; opts.voice = true; speak('', all); muted = was; opts.voice = v;
+    toast('משמיע את כל 37 המשפטים', 4000);
+  };
   $('testVoice').onclick = () => {
     warnedVoice = false; const was = muted; muted = false; const v = opts.voice; opts.voice = true;
-    speak('בדיקת קול. בעוד מאה מטר, פנה ימינה לרחוב רבי עקיבא');
+    speak('בדיקת קול. בעוד מאה מטר, פנה ימינה לרחוב רבי עקיבא', [37, 4, 12]);
     muted = was; opts.voice = v;
     if (nativeTTS && nativeHe === false) voiceHelp();
   };
@@ -1170,7 +1217,7 @@
     document.body.classList.remove('hasCard'); document.body.classList.add('navigating');
     if (opts.sim || !state.gpsOk) startSim();
     keepAwake(true);
-    updateNav(); speak(state.route.maneuvers[0] ? 'מתחילים. ' + state.route.maneuvers[0].text : 'מתחילים');
+    speak(state.route.maneuvers[0] ? 'מתחילים. ' + state.route.maneuvers[0].text : 'מתחילים', [33]); holdUntil = Date.now() + 1800; updateNav();
   }
   $('stopBtn').onclick = stopNav;
   function stopNav() {
@@ -1221,7 +1268,7 @@
     closeDrawer();
     const n = state.nav && state.nav.next; if (!n) return;
     const was = muted; muted = false;
-    speak(n.type === 'arrive' ? 'בעוד ' + sayDist(n.dist - state.nav.along) + ', היעד' : 'בעוד ' + sayDist(n.dist - state.nav.along) + ', ' + n.text);
+    speak(n.type === 'arrive' ? 'בעוד ' + sayDist(n.dist - state.nav.along) + ', היעד' : 'בעוד ' + sayDist(n.dist - state.nav.along) + ', ' + n.text, [distClip(n.dist - state.nav.along), actionClip(n)]);
     muted = was;
   };
   $('dOverview').onclick = () => {
@@ -1261,7 +1308,7 @@
     state.dest = { x: r.x, y: r.y, title: r.title, sub: r.sub || '' };
     state.route = route; Object.assign(state.nav, { along: 0, idx: 0, off: 0, spoken: new Set() });
     state.follow = true; if (state.sim) state.sim.s = 0;
-    updateNav(); speak((via ? 'עצירה בדרך: ' : 'מסלול חדש: ') + r.title + '. ' + (route.maneuvers[0] ? route.maneuvers[0].text : ''));
+    updateNav(); speak((via ? 'עצירה בדרך: ' : 'מסלול חדש: ') + r.title + '. ' + (route.maneuvers[0] ? route.maneuvers[0].text : ''), [33]);
     toast((via ? 'עצירה בדרך: ' : 'יעד חדש: ') + r.title + ' · ' + fmtTime(route.time));
   }
   // תחנות דלק לאורך המסלול שעוד לפנינו
@@ -1336,7 +1383,7 @@
     nav.rerouting = false;
     if (!r) { toast('לא נמצא מסלול חלופי'); return; }
     state.route = r; nav.along = 0; nav.idx = 0; nav.off = 0; nav.spoken = new Set();
-    toast('מחשב מסלול מחדש'); speak('מחשב מסלול מחדש');
+    toast('מחשב מסלול מחדש'); speak('מחשב מסלול מחדש', [32]);
     updateNav();
   }
   // סמל פנייה לפי הזווית האמיתית בצומת (ולא סמל קבוע לכל סוג)
@@ -1426,23 +1473,23 @@
         nav.spoken.add(key('a'));
         if (state.via) {
           const fin = state.via.final; state.via = null;
-          speak('הגעת לעצירה. כשתהיה מוכן, ממשיכים ל' + fin.title);
+          speak('הגעת לעצירה. כשתהיה מוכן, ממשיכים ל' + fin.title, [31]);
           toast('הגעת לעצירה · ממשיכים ל' + fin.title, 5000);
           setTimeout(() => { if (state.nav) navigateTo(fin, false); }, 5000);
-        } else { speak('הגעת ליעד'); toast('הגעת ליעד', 4000); setTimeout(() => { if (state.nav) stopNav(); }, 4000); }
+        } else { speak('הגעת ליעד', [30]); toast('הגעת ליעד', 4000); setTimeout(() => { if (state.nav) stopNav(); }, 4000); }
       }
-      else if (toM < far && toM > far * 0.6 && !nav.spoken.has(key('f'))) { nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', היעד יהיה לפניך'); }
+      else if (toM < far && toM > far * 0.6 && !nav.spoken.has(key('f'))) { nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', היעד יהיה לפניך', [distClip(toM), 29]); }
       return;
     }
     if (opts.brief) {
       // הנחיה מקוצרת: משפט אחד לכל פנייה, כמה שניות לפניה
       const at = Math.max(120, v * 8);
-      if (toM <= at && !nav.spoken.has(key('b'))) { nav.spoken.add(key('b')); speak(next.text); }
+      if (toM <= at && !nav.spoken.has(key('b'))) { nav.spoken.add(key('b')); speak(next.text, [actionClip(next)]); }
       return;
     }
-    if (toM <= Math.max(30, v * 3) && !nav.spoken.has(key('n'))) { nav.spoken.add(key('n')); nav.spoken.add(key('m')); nav.spoken.add(key('f')); speak('עכשיו, ' + next.text); }
-    else if (toM <= 160 && toM > 60 && !nav.spoken.has(key('m'))) { nav.spoken.add(key('m')); nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', ' + next.text); }
-    else if (toM <= far && toM > far * 0.6 && !nav.spoken.has(key('f'))) { nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', ' + next.text); }
+    if (toM <= Math.max(30, v * 3) && !nav.spoken.has(key('n'))) { nav.spoken.add(key('n')); nav.spoken.add(key('m')); nav.spoken.add(key('f')); speak('עכשיו, ' + next.text, [11, actionClip(next)]); }
+    else if (toM <= 160 && toM > 60 && !nav.spoken.has(key('m'))) { nav.spoken.add(key('m')); nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', ' + next.text, [distClip(toM), actionClip(next)]); }
+    else if (toM <= far && toM > far * 0.6 && !nav.spoken.has(key('f'))) { nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', ' + next.text, [distClip(toM), actionClip(next)]); }
   }
   // ---------- התראות בזמן נסיעה ומהירות מותרת ----------
   let lastSpeedBeep = 0;
@@ -1455,7 +1502,7 @@
       sign.querySelector('b').textContent = w.max; show(sign);
       const over = v != null && v > w.max + 5;
       sign.classList.toggle('over', over);
-      if (over && opts.alerts && Date.now() - lastSpeedBeep > 15000) { lastSpeedBeep = Date.now(); beep(); }
+      if (over && opts.alerts && Date.now() - lastSpeedBeep > 15000) { lastSpeedBeep = Date.now(); if (hasClips && opts.voice && !muted) speak('', [36]); else beep(); }
     } else hide(sign);
     $('curSpeed').textContent = v != null ? Math.round(v) : '';
     // התראה קרובה לאורך המסלול
@@ -1466,7 +1513,7 @@
     const toA = Math.max(0, a.dist - nav.along);
     chip.textContent = ALERT[a.type].name + ' · ' + fmtDist(toA); chip.dataset.t = a.type; show(chip);
     const key = 'al' + a.dist.toFixed(0);
-    if (ALERT[a.type].say && !(opts.brief && a.type !== 1) && !nav.spoken.has(key)) { nav.spoken.add(key); speak(`בעוד ${sayDist(toA)}, ${ALERT[a.type].name}`); }
+    if (ALERT[a.type].say && !(opts.brief && a.type !== 1) && !nav.spoken.has(key)) { nav.spoken.add(key); speak(`בעוד ${sayDist(toA)}, ${ALERT[a.type].name}`, [a.type === 1 ? 34 : 35]); }
   }
   function drawAlertsOnMap(vx0, vx1, vy0, vy1) {
     if (cam.scale < 0.4 || !KN_) return;
