@@ -465,7 +465,7 @@
         const ve = Math.min(g.end, pts.length - 1), pX = pointAt(r, cum[ve] + 25);
         const bex = bearing(pts[ve].x, pts[ve].y, pX.x, pX.y);
         const exitAngle = ((bex - bin) % 360 + 540) % 360 - 180;
-        out.push({ v, dist: s, type: 'roundabout', exit: exits, angle: exitAngle,
+        out.push({ v, dist: s, type: 'roundabout', exit: exits, angle: exitAngle, street: st,
           text: `בכיכר, צא ביציאה ${ORD[exits - 1] || exits}${st ? ' ' + toStreet(st) : ''}` });
         gi++; // היציאה מהכיכר כלולה בהנחיה
         continue;
@@ -482,7 +482,7 @@
       else if (isFast(outCls) && !isLink(outCls) && isLink(inCls)) { verb = 'השתלב'; type = 'straight'; }
       if (type === 'straight' && !nameStr) continue;
       if (type === 'straight' && verb === 'המשך ישר' && prevG.name === g.name) continue;
-      out.push({ v, dist: s, type, angle: delta, text: verb + (nameStr ? ' ' + toStreet(nameStr) : '') });
+      out.push({ v, dist: s, type, angle: delta, street: nameStr || '', text: verb + (nameStr ? ' ' + toStreet(nameStr) : '') });
     }
     out.push({ v: pts.length - 1, dist: r.length, type: 'arrive', text: 'הגעת ליעד' });
     return out;
@@ -980,8 +980,47 @@
   }
   function nextClip() {
     const id = clipQueue.shift(); if (id == null) return;
-    clipAudio.src = 'voice/' + id + '.mp3';
+    if (typeof id === 'string' && id.startsWith('s:')) { // שם רחוב בקול Noa, מתוך חבילה
+      noaStreetUrl(id.slice(2)).then((url) => {
+        if (!url) { nextClip(); return; }
+        clipAudio.src = url; const p = clipAudio.play(); if (p && p.catch) p.catch(() => nextClip());
+      });
+      return;
+    }
+    clipAudio.src = noa && noa.phrases.includes(id) ? 'voice/noa/p' + id + '.' + noa.ext : 'voice/' + id + '.mp3';
     const p = clipAudio.play(); if (p && p.catch) p.catch(() => beep());
+  }
+  // ---------- קול טבעי (Noa, CC BY 4.0): משפטים קבועים + שמות רחובות, מוכנים מראש ----------
+  // voice/noa/index.json: { ext, phrases: [מספרים], streets: { "שם": [חבילה, מיקום, אורך] } }
+  // כל חבילה (voice/noa/s/<n>.bin) מכילה כמה מאות שמות; נטענת רק כשצריך, ונשמרת בזיכרון
+  let noa = null; const noaBins = new Map();
+  fetch('voice/noa/index.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) { noa = j; hasClips = true; } }).catch(() => {});
+  function noaBin(b) {
+    if (!noaBins.has(b)) {
+      noaBins.set(b, fetch('voice/noa/s/' + b + '.bin').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+      if (noaBins.size > 8) noaBins.delete(noaBins.keys().next().value); // זיכרון מוגבל
+    }
+    return noaBins.get(b);
+  }
+  let lastStreetUrl = null;
+  async function noaStreetUrl(name) {
+    const e = noa && noa.streets[name]; if (!e) return null;
+    const ab = await noaBin(e[0]); if (!ab) return null;
+    if (lastStreetUrl) URL.revokeObjectURL(lastStreetUrl);
+    lastStreetUrl = URL.createObjectURL(new Blob([ab.slice(e[1], e[1] + e[2])], { type: noa.ext === 'ogg' ? 'audio/ogg' : 'audio/mpeg' }));
+    return lastStreetUrl;
+  }
+  // טעינה מוקדמת של החבילות של הרחובות במסלול, כדי שלא יהיה עיכוב בהנחיה
+  function prefetchStreetVoice(route) {
+    if (!noa || !route) return;
+    const bins = new Set();
+    for (const m of route.maneuvers) { const e = m.street && noa.streets[m.street]; if (e) bins.add(e[0]); }
+    for (const b of bins) noaBin(b);
+  }
+  // משפט הנחיה: פעולה + שם הרחוב (אם יש לו הקלטה)
+  function turnClips(m) {
+    const a = actionClip(m); if (a == null) return [null];
+    return noa && m.street && noa.streets[m.street] ? [a, 's:' + m.street] : [a];
   }
   const DIST_CLIPS = [[100, 1], [150, 2], [200, 3], [300, 4], [400, 5], [500, 6], [800, 7], [1000, 8], [1500, 9], [2000, 10]];
   function distClip(m) {
@@ -1848,6 +1887,7 @@
   $('focusBack').onclick = endFocus;
   function updateNav() {
     const r = state.route, nav = state.nav; if (!r || !nav) return;
+    if (nav.voiceFor !== r) { nav.voiceFor = r; prefetchStreetVoice(r); }
     const next = r.maneuvers.find((m) => m.dist > nav.along + 8) || r.maneuvers[r.maneuvers.length - 1];
     nav.next = next;
     // התראה לפני כניסה לאזור מסוכן
@@ -1907,12 +1947,12 @@
     if (opts.brief) {
       // הנחיה מקוצרת: משפט אחד לכל פנייה, כמה שניות לפניה
       const at = Math.max(120, v * 8);
-      if (toM <= at && !nav.spoken.has(key('b'))) { nav.spoken.add(key('b')); speak(next.text, [actionClip(next)]); }
+      if (toM <= at && !nav.spoken.has(key('b'))) { nav.spoken.add(key('b')); speak(next.text, turnClips(next)); }
       return;
     }
-    if (toM <= Math.max(30, v * 3) && !nav.spoken.has(key('n'))) { nav.spoken.add(key('n')); nav.spoken.add(key('m')); nav.spoken.add(key('f')); speak('עכשיו, ' + next.text, [11, actionClip(next)]); }
-    else if (toM <= 160 && toM > 60 && !nav.spoken.has(key('m'))) { nav.spoken.add(key('m')); nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', ' + next.text, [distClip(toM), actionClip(next)]); }
-    else if (toM <= far && toM > far * 0.6 && !nav.spoken.has(key('f'))) { nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', ' + next.text, [distClip(toM), actionClip(next)]); }
+    if (toM <= Math.max(30, v * 3) && !nav.spoken.has(key('n'))) { nav.spoken.add(key('n')); nav.spoken.add(key('m')); nav.spoken.add(key('f')); speak('עכשיו, ' + next.text, [11, ...turnClips(next)]); }
+    else if (toM <= 160 && toM > 60 && !nav.spoken.has(key('m'))) { nav.spoken.add(key('m')); nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', ' + next.text, [distClip(toM), ...turnClips(next)]); }
+    else if (toM <= far && toM > far * 0.6 && !nav.spoken.has(key('f'))) { nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', ' + next.text, [distClip(toM), ...turnClips(next)]); }
   }
   // ---------- התראות בזמן נסיעה ומהירות מותרת ----------
   let lastSpeedBeep = 0;

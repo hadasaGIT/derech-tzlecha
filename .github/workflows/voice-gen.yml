@@ -27,7 +27,7 @@ jobs:
       - name: הפקת קטעים
         run: python tools/voice/gen_noa.py models/noa.onnx models/noa.onnx.json models/renikud.onnx tools/voice/sample.json out
       - name: בדיקת הבנה (תמלול)
-        run: python tools/voice/asr_check.py out ivrit-ai/whisper-large-v3-turbo-ct2 || echo "ASR skipped"
+        run: timeout 900 python tools/voice/asr_check.py out ivrit-ai/whisper-large-v3-turbo-ct2 100 || echo "ASR skipped"
       - name: שמירת התוצאות בענף voice-out
         run: |
           cd out
