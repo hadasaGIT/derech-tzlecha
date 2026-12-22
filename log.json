@@ -1,0 +1,3210 @@
+[
+{
+"key": "p1",
+"text": "בעוד מאה מטר",
+"ipa": "beʔˈod mˈeʔa mˈeteʁ",
+"missing": "",
+"sec": 1.31,
+"synth": 0.147
+},
+{
+"key": "p2",
+"text": "בעוד מאה וחמישים מטר",
+"ipa": "beʔˈod mˈeʔa vaχamiʃˈim mˈeteʁ",
+"missing": "",
+"sec": 1.88,
+"synth": 0.093
+},
+{
+"key": "p3",
+"text": "בעוד מאתיים מטר",
+"ipa": "beʔˈod matˈajim mˈeteʁ",
+"missing": "",
+"sec": 1.38,
+"synth": 0.14
+},
+{
+"key": "p4",
+"text": "בעוד שלוש מאות מטר",
+"ipa": "beʔˈod ʃlˈoʃ meʔˈot mˈeteʁ",
+"missing": "",
+"sec": 1.72,
+"synth": 0.142
+},
+{
+"key": "p5",
+"text": "בעוד ארבע מאות מטר",
+"ipa": "beʔˈod ʔaʁbˈa meʔˈot mˈeteʁ",
+"missing": "",
+"sec": 1.71,
+"synth": 0.143
+},
+{
+"key": "p6",
+"text": "בעוד חמש מאות מטר",
+"ipa": "beʔˈod χamˈeʃ meʔˈot mˈeteʁ",
+"missing": "",
+"sec": 1.75,
+"synth": 0.139
+},
+{
+"key": "p7",
+"text": "בעוד שמונה מאות מטר",
+"ipa": "beʔˈod ʃmˈone meʔˈot mˈeteʁ",
+"missing": "",
+"sec": 1.74,
+"synth": 0.144
+},
+{
+"key": "p8",
+"text": "בעוד קילומטר",
+"ipa": "beʔˈod kilomˈeteʁ",
+"missing": "",
+"sec": 1.44,
+"synth": 0.119
+},
+{
+"key": "p9",
+"text": "בעוד קילומטר וחצי",
+"ipa": "beʔˈod kilomˈeteʁ vaχˈetsi",
+"missing": "",
+"sec": 1.87,
+"synth": 0.147
+},
+{
+"key": "p10",
+"text": "בעוד שני קילומטר",
+"ipa": "beʔˈod ʃnˈej kilomˈeteʁ",
+"missing": "",
+"sec": 1.63,
+"synth": 0.131
+},
+{
+"key": "p11",
+"text": "עכשיו",
+"ipa": "ʔaχʃˈav",
+"missing": "",
+"sec": 0.65,
+"synth": 0.091
+},
+{
+"key": "p12",
+"text": "פנה ימינה",
+"ipa": "pnˈe jamˈina",
+"missing": "",
+"sec": 0.95,
+"synth": 0.051
+},
+{
+"key": "p13",
+"text": "פנה שמאלה",
+"ipa": "pnˈe smˈola",
+"missing": "",
+"sec": 1.0,
+"synth": 0.052
+},
+{
+"key": "p14",
+"text": "פנה קלות ימינה",
+"ipa": "pnˈe kalˈot jamˈina",
+"missing": "",
+"sec": 1.36,
+"synth": 0.067
+},
+{
+"key": "p15",
+"text": "פנה קלות שמאלה",
+"ipa": "pnˈe kalˈot smˈola",
+"missing": "",
+"sec": 1.27,
+"synth": 0.064
+},
+{
+"key": "p16",
+"text": "פנה חדות ימינה",
+"ipa": "pnˈe χadˈot jamˈina",
+"missing": "",
+"sec": 1.21,
+"synth": 0.06
+},
+{
+"key": "p17",
+"text": "פנה חדות שמאלה",
+"ipa": "pnˈe χadˈot smˈola",
+"missing": "",
+"sec": 1.18,
+"synth": 0.06
+},
+{
+"key": "p18",
+"text": "בצע פניית פרסה",
+"ipa": "batsˈa pnijˈat paʁsˈa",
+"missing": "",
+"sec": 1.43,
+"synth": 0.071
+},
+{
+"key": "p19",
+"text": "המשך ישר",
+"ipa": "hamʃˈeχ jaʃˈaʁ",
+"missing": "",
+"sec": 1.2,
+"synth": 0.064
+},
+{
+"key": "p20",
+"text": "צא ימינה",
+"ipa": "tsˈe jamˈina",
+"missing": "",
+"sec": 0.8,
+"synth": 0.043
+},
+{
+"key": "p21",
+"text": "צא שמאלה",
+"ipa": "tsˈe smˈola",
+"missing": "",
+"sec": 0.82,
+"synth": 0.044
+},
+{
+"key": "p22",
+"text": "השתלב בכביש",
+"ipa": "hiʃtalˈev bakvˈiʃ",
+"missing": "",
+"sec": 1.37,
+"synth": 0.13
+},
+{
+"key": "p23",
+"text": "בכיכר, צא ביציאה הראשונה",
+"ipa": "bakikˈaʁ, tsˈe bajetsiʔˈa haʁiʃonˈa",
+"missing": "",
+"sec": 2.5,
+"synth": 0.163
+},
+{
+"key": "p24",
+"text": "בכיכר, צא ביציאה השנייה",
+"ipa": "bakikˈaʁ, tsˈe bajetsiʔˈa haʃnijˈa",
+"missing": "",
+"sec": 2.37,
+"synth": 0.16
+},
+{
+"key": "p25",
+"text": "בכיכר, צא ביציאה השלישית",
+"ipa": "bakikˈaʁ, tsˈe bajetsiʔˈa haʃliʃˈit",
+"missing": "",
+"sec": 2.72,
+"synth": 0.191
+},
+{
+"key": "p26",
+"text": "בכיכר, צא ביציאה הרביעית",
+"ipa": "bakikˈaʁ, tsˈe bajetsiʔˈa haʁeviʔˈit",
+"missing": "",
+"sec": 2.65,
+"synth": 0.181
+},
+{
+"key": "p27",
+"text": "בכיכר, צא ביציאה החמישית",
+"ipa": "bakikˈaʁ, tsˈe bajetsiʔˈa haχamiʃˈit",
+"missing": "",
+"sec": 2.6,
+"synth": 0.184
+},
+{
+"key": "p28",
+"text": "בכיכר, צא ביציאה השישית",
+"ipa": "bakikˈaʁ, tsˈe bajetsiʔˈa haʃiʃˈit",
+"missing": "",
+"sec": 2.65,
+"synth": 0.197
+},
+{
+"key": "p29",
+"text": "היעד יהיה לפניך",
+"ipa": "hajˈaʔad jihjˈe lefanˈeχa",
+"missing": "",
+"sec": 1.52,
+"synth": 0.14
+},
+{
+"key": "p30",
+"text": "הגעת ליעד",
+"ipa": "hiɡˈata lajˈaʔad",
+"missing": "",
+"sec": 1.18,
+"synth": 0.061
+},
+{
+"key": "p31",
+"text": "הגעת לעצירה, ממשיכים ליעד",
+"ipa": "hiɡˈata laʔatsiʁˈa, mamʃiχˈim lajˈaʔad",
+"missing": "",
+"sec": 2.53,
+"synth": 0.117
+},
+{
+"key": "p32",
+"text": "מחשב מסלול מחדש",
+"ipa": "maχʃˈev maslˈul meχadˈaʃ",
+"missing": "",
+"sec": 1.65,
+"synth": 0.142
+},
+{
+"key": "p33",
+"text": "מתחילים בנסיעה",
+"ipa": "matχilˈim binsiʔˈa",
+"missing": "",
+"sec": 1.35,
+"synth": 0.066
+},
+{
+"key": "p34",
+"text": "מצלמת מהירות לפניך",
+"ipa": "matslemˈat mehiʁˈut lefanˈeχa",
+"missing": "",
+"sec": 1.81,
+"synth": 0.089
+},
+{
+"key": "p35",
+"text": "מפגש מסילת רכבת לפניך",
+"ipa": "mifɡˈaʃ mesilˈat ʁakˈevet lefanˈeχa",
+"missing": "",
+"sec": 2.21,
+"synth": 0.167
+},
+{
+"key": "p36",
+"text": "שים לב, אתה חורג מהמהירות המותרת",
+"ipa": "ʃˈim lˈev, ʔatˈa χoʁˈeɡ mehamehiʁˈut hamutˈeʁet",
+"missing": "",
+"sec": 2.76,
+"synth": 0.128
+},
+{
+"key": "p37",
+"text": "בדיקת קול",
+"ipa": "bdikˈat kˈol",
+"missing": "",
+"sec": 1.06,
+"synth": 0.115
+},
+{
+"key": "s000",
+"text": "לרחוב ז'בוטינסקי",
+"ipa": "liʁχˈov ʒebotˈinski",
+"missing": "",
+"sec": 1.51,
+"synth": 0.136
+},
+{
+"key": "s001",
+"text": "לרחוב רבי עקיבא",
+"ipa": "liʁχˈov ʁˈabi ʔakˈiva",
+"missing": "",
+"sec": 1.53,
+"synth": 0.127
+},
+{
+"key": "s002",
+"text": "לרחוב חזון איש",
+"ipa": "liʁχˈov χazˈon ʔˈiʃ",
+"missing": "",
+"sec": 1.51,
+"synth": 0.137
+},
+{
+"key": "s003",
+"text": "לרחוב נורדאו",
+"ipa": "liʁχˈov noʁdˈaʔu",
+"missing": "",
+"sec": 1.23,
+"synth": 0.124
+},
+{
+"key": "s004",
+"text": "לרחוב הרב כהנמן",
+"ipa": "liʁχˈov haʁˈav kehˈenmen",
+"missing": "",
+"sec": 1.63,
+"synth": 0.14
+},
+{
+"key": "s005",
+"text": "לשדרות ירושלים",
+"ipa": "lisdeʁˈot jeʁuʃalˈajim",
+"missing": "",
+"sec": 1.58,
+"synth": 0.13
+},
+{
+"key": "s006",
+"text": "לדרך חברון",
+"ipa": "ledˈeʁeχ χevʁˈon",
+"missing": "",
+"sec": 1.28,
+"synth": 0.122
+},
+{
+"key": "s007",
+"text": "לכביש ארבע",
+"ipa": "likvˈiʃ ʔˈaʁba",
+"missing": "",
+"sec": 1.18,
+"synth": 0.11
+},
+{
+"key": "s008",
+"text": "לכביש ארבע מאות ארבעים ושלוש",
+"ipa": "likvˈiʃ ʔaʁbˈa meʔˈot ʔaʁbaʔˈim veʃalˈoʃ",
+"missing": "",
+"sec": 2.44,
+"synth": 0.186
+},
+{
+"key": "s009",
+"text": "לכביש שש",
+"ipa": "likvˈiʃ ʃˈeʃ",
+"missing": "",
+"sec": 0.92,
+"synth": 0.109
+},
+{
+"key": "s010",
+"text": "לכביש תשעים",
+"ipa": "likvˈiʃ tiʃʔˈim",
+"missing": "",
+"sec": 1.43,
+"synth": 0.134
+},
+{
+"key": "s011",
+"text": "לרחוב רשי",
+"ipa": "liʁχˈov ʁˈaʃi",
+"missing": "",
+"sec": 1.13,
+"synth": 0.122
+},
+{
+"key": "s012",
+"text": "לרחוב הרמבם",
+"ipa": "liʁχˈov haʁambˈam",
+"missing": "",
+"sec": 1.25,
+"synth": 0.127
+},
+{
+"key": "s013",
+"text": "לרחוב הארי",
+"ipa": "liʁχˈov haʔˈaʁi",
+"missing": "",
+"sec": 1.04,
+"synth": 0.137
+},
+{
+"key": "s014",
+"text": "לרחוב רבי עקיבא",
+"ipa": "liʁχˈov ʁˈabi ʔakˈiva",
+"missing": "",
+"sec": 1.67,
+"synth": 0.146
+},
+{
+"key": "s015",
+"text": "לרחוב דוקטור פלד",
+"ipa": "liʁχˈov dˈoktoʁ pˈeled",
+"missing": "",
+"sec": 1.56,
+"synth": 0.137
+},
+{
+"key": "s016",
+"text": "לשדרות בן גוריון",
+"ipa": "lisdeʁˈot bˈen ɡuʁjˈon",
+"missing": "",
+"sec": 1.6,
+"synth": 0.136
+},
+{
+"key": "s017",
+"text": "לדרך בגין",
+"ipa": "ledˈeʁeχ beɡˈin",
+"missing": "",
+"sec": 1.39,
+"synth": 0.119
+},
+{
+"key": "s018",
+"text": "לרחוב יהודה הלוי",
+"ipa": "liʁχˈov jehudˈa halˈevi",
+"missing": "",
+"sec": 1.46,
+"synth": 0.119
+},
+{
+"key": "s019",
+"text": "לרחוב אבן גבירול",
+"ipa": "liʁχˈov ʔˈeven ɡviʁˈul",
+"missing": "",
+"sec": 1.64,
+"synth": 0.13
+},
+{
+"key": "s020",
+"text": "לרחוב הגרא",
+"ipa": "liʁχˈov haɡaʁˈa",
+"missing": "",
+"sec": 1.08,
+"synth": 0.118
+},
+{
+"key": "s021",
+"text": "לרחוב ירמיהו",
+"ipa": "liʁχˈov jiʁmijˈahu",
+"missing": "",
+"sec": 1.43,
+"synth": 0.12
+},
+{
+"key": "s022",
+"text": "לרחוב השומר",
+"ipa": "liʁχˈov haʃomˈeʁ",
+"missing": "",
+"sec": 1.2,
+"synth": 0.127
+},
+{
+"key": "s023",
+"text": "לרחוב בר אילן",
+"ipa": "liʁχˈov bˈaʁ ʔˈilan",
+"missing": "",
+"sec": 1.45,
+"synth": 0.156
+},
+{
+"key": "s024",
+"text": "לרחוב צ'לנוב",
+"ipa": "liʁχˈov tʃalanˈov",
+"missing": "",
+"sec": 1.38,
+"synth": 0.132
+},
+{
+"key": "s025",
+"text": "לרחוב ג'ורג' וושינגטון",
+"ipa": "liʁχˈov dʒˈoʁdʒ wˈoʃinɡton",
+"missing": "",
+"sec": 1.94,
+"synth": 0.162
+},
+{
+"key": "s026",
+"text": "לרחוב המכבים",
+"ipa": "liʁχˈov hamakabˈim",
+"missing": "",
+"sec": 1.4,
+"synth": 0.135
+},
+{
+"key": "s027",
+"text": "לסמטת הארי",
+"ipa": "lesimtˈat haʔˈaʁi",
+"missing": "",
+"sec": 1.28,
+"synth": 0.134
+},
+{
+"key": "s028",
+"text": "למחלף גלילות",
+"ipa": "lemeχlˈaf ɡlilˈot",
+"missing": "",
+"sec": 1.37,
+"synth": 0.14
+},
+{
+"key": "s029",
+"text": "לכיכר המדינה",
+"ipa": "lekikˈaʁ hamedinˈa",
+"missing": "",
+"sec": 1.36,
+"synth": 0.129
+},
+{
+"key": "s030",
+"text": "לרחוב קרן היסוד",
+"ipa": "liʁχˈov kˈeʁen hajesˈod",
+"missing": "",
+"sec": 1.72,
+"synth": 0.15
+},
+{
+"key": "s031",
+"text": "לרחוב שמואל הנביא",
+"ipa": "liʁχˈov ʃmuʔˈel hanavˈi",
+"missing": "",
+"sec": 1.51,
+"synth": 0.121
+},
+{
+"key": "s032",
+"text": "לרחוב חיים עוזר",
+"ipa": "liʁχˈov χajˈim ʔozˈeʁ",
+"missing": "",
+"sec": 1.49,
+"synth": 0.134
+},
+{
+"key": "s033",
+"text": "לרחוב ביאליק",
+"ipa": "liʁχˈov bjˈalik",
+"missing": "",
+"sec": 1.28,
+"synth": 0.126
+},
+{
+"key": "s034",
+"text": "לרחוב מלכי ישראל",
+"ipa": "liʁχˈov malχˈej jisʁaʔˈel",
+"missing": "",
+"sec": 1.72,
+"synth": 0.139
+},
+{
+"key": "s035",
+"text": "לרחוב שפת אמת",
+"ipa": "liʁχˈov sfˈat ʔemˈet",
+"missing": "",
+"sec": 1.39,
+"synth": 0.13
+},
+{
+"key": "s036",
+"text": "לרחוב הרב שך",
+"ipa": "liʁχˈov haʁˈav ʃˈaχ",
+"missing": "",
+"sec": 1.23,
+"synth": 0.119
+},
+{
+"key": "s037",
+"text": "לרחוב אהרונסון",
+"ipa": "liʁχˈov ʔhaʁonsˈon",
+"missing": "",
+"sec": 1.34,
+"synth": 0.119
+},
+{
+"key": "s038",
+"text": "לרחוב יפו",
+"ipa": "liʁχˈov jˈafo",
+"missing": "",
+"sec": 1.09,
+"synth": 0.112
+},
+{
+"key": "s039",
+"text": "לרחוב עזרא",
+"ipa": "liʁχˈov ʔˈezʁa",
+"missing": "",
+"sec": 1.03,
+"synth": 0.12
+},
+{
+"key": "s040",
+"text": "לרחוב פרופסור שור",
+"ipa": "liʁχˈov pʁofˈesoʁ ʃˈoʁ",
+"missing": "",
+"sec": 1.6,
+"synth": 0.138
+},
+{
+"key": "s041",
+"text": "לרחוב עשרים ושש בנובמבר",
+"ipa": "liʁχˈov ʔesʁˈim veʃˈeʃ benovˈembeʁ",
+"missing": "",
+"sec": 2.65,
+"synth": 0.185
+},
+{
+"key": "s042",
+"text": "לרחוב הרצל",
+"ipa": "liʁχˈov hˈeʁtsel",
+"missing": "",
+"sec": 1.27,
+"synth": 0.127
+},
+{
+"key": "s043",
+"text": "לרחוב אלוף שדה",
+"ipa": "liʁχˈov ʔalˈuf sdˈe",
+"missing": "",
+"sec": 1.36,
+"synth": 0.14
+},
+{
+"key": "s044",
+"text": "לרחוב הנביאים",
+"ipa": "liʁχˈov haneviʔˈim",
+"missing": "",
+"sec": 1.42,
+"synth": 0.152
+},
+{
+"key": "s045",
+"text": "לרחוב מעבר הליבנית",
+"ipa": "liʁχˈov maʔavˈaʁ halibˈanit",
+"missing": "",
+"sec": 1.78,
+"synth": 0.154
+},
+{
+"key": "s046",
+"text": "לסמטת המרגנית",
+"ipa": "lesimtˈat hamaʁɡenˈit",
+"missing": "",
+"sec": 1.5,
+"synth": 0.142
+},
+{
+"key": "s047",
+"text": "לרחוב חכליל",
+"ipa": "liʁχˈov χaχlˈil",
+"missing": "",
+"sec": 1.16,
+"synth": 0.112
+},
+{
+"key": "s048",
+"text": "לרחוב הקונגרס",
+"ipa": "liʁχˈov hakonɡʁˈes",
+"missing": "",
+"sec": 1.37,
+"synth": 0.13
+},
+{
+"key": "s049",
+"text": "לרחוב חמש א",
+"ipa": "liʁχˈov χamˈeʃ ʔˈa",
+"missing": "",
+"sec": 1.34,
+"synth": 0.127
+},
+{
+"key": "s050",
+"text": "לרחוב נס ציונה",
+"ipa": "liʁχˈov nˈes tsijˈona",
+"missing": "",
+"sec": 1.54,
+"synth": 0.126
+},
+{
+"key": "s051",
+"text": "לרחוב טיילת פארק רבין",
+"ipa": "liʁχˈov tajˈelet pˈaʁk ʁˈabin",
+"missing": "",
+"sec": 2.09,
+"synth": 0.167
+},
+{
+"key": "s052",
+"text": "לכביש תשעים ואחת",
+"ipa": "likvˈiʃ tiʃʔˈim veʔaχˈat",
+"missing": "",
+"sec": 1.72,
+"synth": 0.162
+},
+{
+"key": "s053",
+"text": "לרחוב י",
+"ipa": "liʁχˈov jˈ",
+"missing": "",
+"sec": 0.86,
+"synth": 0.113
+},
+{
+"key": "s054",
+"text": "לכיכר המשמר האזרחי",
+"ipa": "lekikˈaʁ hamiʃmˈaʁ haʔezʁaχˈi",
+"missing": "",
+"sec": 1.82,
+"synth": 0.148
+},
+{
+"key": "s055",
+"text": "לרחוב החורש",
+"ipa": "liʁχˈov haχˈoʁeʃ",
+"missing": "",
+"sec": 1.23,
+"synth": 0.125
+},
+{
+"key": "s056",
+"text": "לרחוב ים סוף",
+"ipa": "liʁχˈov jˈam sˈof",
+"missing": "",
+"sec": 1.32,
+"synth": 0.139
+},
+{
+"key": "s057",
+"text": "לרחוב אבן אל היית'ם",
+"ipa": "liʁχˈov ʔˈeven ʔˈel hajitam",
+"missing": "",
+"sec": 1.58,
+"synth": 0.134
+},
+{
+"key": "s058",
+"text": "לכיכר מה קשור",
+"ipa": "lekikˈaʁ mˈa kaʃˈuʁ",
+"missing": "",
+"sec": 1.46,
+"synth": 0.12
+},
+{
+"key": "s059",
+"text": "לרחוב שביל קליפות התפוזים",
+"ipa": "liʁχˈov ʃvˈil klipˈot hatapuzˈim",
+"missing": "",
+"sec": 1.97,
+"synth": 0.156
+},
+{
+"key": "s060",
+"text": "לרחוב המסילות",
+"ipa": "liʁχˈov hamesilˈot",
+"missing": "",
+"sec": 1.42,
+"synth": 0.133
+},
+{
+"key": "s061",
+"text": "לרחוב לויד ג'ורג'",
+"ipa": "liʁχˈov lˈojd dʒˈoʁdʒ",
+"missing": "",
+"sec": 1.54,
+"synth": 0.146
+},
+{
+"key": "s062",
+"text": "לרחוב שלוש ז",
+"ipa": "liʁχˈov ʃalˈoʃ zˈ",
+"missing": "",
+"sec": 1.42,
+"synth": 0.12
+},
+{
+"key": "s063",
+"text": "לרחוב נחל לבן",
+"ipa": "liʁχˈov nˈaχal lavˈan",
+"missing": "",
+"sec": 1.36,
+"synth": 0.127
+},
+{
+"key": "s064",
+"text": "לרחוב בן סרוק",
+"ipa": "liʁχˈov bˈen saʁˈuk",
+"missing": "",
+"sec": 1.4,
+"synth": 0.137
+},
+{
+"key": "s065",
+"text": "לרחוב עבאסאן אל כבירה",
+"ipa": "liʁχˈov ʔabasˈan ʔˈel kabiʁˈa",
+"missing": "",
+"sec": 2.17,
+"synth": 0.169
+},
+{
+"key": "s066",
+"text": "לרחוב שביל הרימון",
+"ipa": "liʁχˈov ʃvˈil haʁimˈon",
+"missing": "",
+"sec": 1.58,
+"synth": 0.137
+},
+{
+"key": "s067",
+"text": "לרחוב מיכה",
+"ipa": "liʁχˈov mˈiχa",
+"missing": "",
+"sec": 1.13,
+"synth": 0.111
+},
+{
+"key": "s068",
+"text": "לרחוב החסידות",
+"ipa": "liʁχˈov haχasidˈut",
+"missing": "",
+"sec": 1.44,
+"synth": 0.135
+},
+{
+"key": "s069",
+"text": "לרחוב אריקה",
+"ipa": "liʁχˈov ʔaʁikˈa",
+"missing": "",
+"sec": 1.16,
+"synth": 0.119
+},
+{
+"key": "s070",
+"text": "לרחוב הרב משקובסקי",
+"ipa": "liʁχˈov haʁˈav miʃkovskˈi",
+"missing": "",
+"sec": 1.97,
+"synth": 0.159
+},
+{
+"key": "s071",
+"text": "לרחוב אוסקר גרוזנברג",
+"ipa": "liʁχˈov ʔˈoskeʁ ɡʁˈozenbeʁɡ",
+"missing": "",
+"sec": 1.86,
+"synth": 0.16
+},
+{
+"key": "s072",
+"text": "לרחוב טבנקין, יצחק",
+"ipa": "liʁχˈov tabenkˈin, jitsχˈak",
+"missing": "",
+"sec": 2.15,
+"synth": 0.164
+},
+{
+"key": "s073",
+"text": "לרחוב נת' אליעזר",
+"ipa": "liʁχˈov nˈat ʔeljˈezeʁ",
+"missing": "",
+"sec": 1.5,
+"synth": 0.139
+},
+{
+"key": "s074",
+"text": "לרחוב יער בן שמן",
+"ipa": "liʁχˈov jˈaʔaʁ bˈen ʃˈemen",
+"missing": "",
+"sec": 1.9,
+"synth": 0.148
+},
+{
+"key": "s075",
+"text": "לרחוב דניאל",
+"ipa": "liʁχˈov daniʔˈel",
+"missing": "",
+"sec": 1.23,
+"synth": 0.121
+},
+{
+"key": "s076",
+"text": "לרחוב ארבע ב",
+"ipa": "liʁχˈov ʔˈaʁba bˈ",
+"missing": "",
+"sec": 1.42,
+"synth": 0.147
+},
+{
+"key": "s077",
+"text": "לרחוב ליבריה",
+"ipa": "liʁχˈov libˈeʁja",
+"missing": "",
+"sec": 1.2,
+"synth": 0.123
+},
+{
+"key": "s078",
+"text": "לרחוב פנחס בלקני",
+"ipa": "liʁχˈov pinχˈas balkˈani",
+"missing": "",
+"sec": 1.67,
+"synth": 0.129
+},
+{
+"key": "s079",
+"text": "לרחוב ישעיה",
+"ipa": "liʁχˈov jeʃʔjˈa",
+"missing": "",
+"sec": 1.2,
+"synth": 0.15
+},
+{
+"key": "s080",
+"text": "לרחוב נתיב הפורצים",
+"ipa": "liʁχˈov netˈiv hapoʁtsˈim",
+"missing": "",
+"sec": 1.64,
+"synth": 0.14
+},
+{
+"key": "s081",
+"text": "לרחוב ההר הירוק",
+"ipa": "liʁχˈov hahˈaʁ hajaʁˈok",
+"missing": "",
+"sec": 1.53,
+"synth": 0.127
+},
+{
+"key": "s082",
+"text": "לרחוב הרב סיבהי",
+"ipa": "liʁχˈov haʁˈav sˈibhi",
+"missing": "",
+"sec": 1.44,
+"synth": 0.138
+},
+{
+"key": "s083",
+"text": "לרחוב קהילת ונציה",
+"ipa": "liʁχˈov kehilˈat venˈetsja",
+"missing": "",
+"sec": 1.71,
+"synth": 0.138
+},
+{
+"key": "s084",
+"text": "לרחוב תירצה",
+"ipa": "liʁχˈov teʁatsˈe",
+"missing": "",
+"sec": 1.3,
+"synth": 0.126
+},
+{
+"key": "s085",
+"text": "לרחוב בר יוחאי",
+"ipa": "liʁχˈov bˈaʁ joχˈaj",
+"missing": "",
+"sec": 1.45,
+"synth": 0.133
+},
+{
+"key": "s086",
+"text": "לרחוב הרב לוי יצחק",
+"ipa": "liʁχˈov haʁˈav lˈevi jitsχˈak",
+"missing": "",
+"sec": 1.89,
+"synth": 0.151
+},
+{
+"key": "s087",
+"text": "לרחוב הרב חיים חורי",
+"ipa": "liʁχˈov haʁˈav χajˈim χoʁˈej",
+"missing": "",
+"sec": 1.71,
+"synth": 0.136
+},
+{
+"key": "s088",
+"text": "לרחוב הרב עובדיה בידאני",
+"ipa": "liʁχˈov haʁˈav ʔovˈadja bejadˈani",
+"missing": "",
+"sec": 2.05,
+"synth": 0.155
+},
+{
+"key": "s089",
+"text": "לרחוב עשר א",
+"ipa": "liʁχˈov ʔˈesaʁ ʔˈa",
+"missing": "",
+"sec": 1.28,
+"synth": 0.127
+},
+{
+"key": "s090",
+"text": "לכיכר שחף",
+"ipa": "lekikˈaʁ ʃˈaχaf",
+"missing": "",
+"sec": 1.39,
+"synth": 0.158
+},
+{
+"key": "s091",
+"text": "לרחוב נחלת יצחק",
+"ipa": "liʁχˈov naχalˈat jitsχˈak",
+"missing": "",
+"sec": 1.72,
+"synth": 0.151
+},
+{
+"key": "s092",
+"text": "לרחוב החבלצת",
+"ipa": "liʁχˈov haχavlˈatsat",
+"missing": "",
+"sec": 1.51,
+"synth": 0.146
+},
+{
+"key": "s093",
+"text": "לכיכר משה אורבך",
+"ipa": "lekikˈaʁ moʃˈe ʔˈuʁbaχ",
+"missing": "",
+"sec": 1.79,
+"synth": 0.159
+},
+{
+"key": "s094",
+"text": "לכיכר נתן גולדבלום",
+"ipa": "lekikˈaʁ natˈan ɡoldeblˈum",
+"missing": "",
+"sec": 1.83,
+"synth": 0.147
+},
+{
+"key": "s095",
+"text": "לרחוב גוגן",
+"ipa": "liʁχˈov ɡuɡˈan",
+"missing": "",
+"sec": 1.18,
+"synth": 0.13
+},
+{
+"key": "s096",
+"text": "לרחוב זאב וינהויז",
+"ipa": "liʁχˈov zeʔˈev vinhjˈz",
+"missing": "",
+"sec": 1.67,
+"synth": 0.146
+},
+{
+"key": "s097",
+"text": "לרחוב בריסל",
+"ipa": "liʁχˈov bʁisˈel",
+"missing": "",
+"sec": 1.25,
+"synth": 0.126
+},
+{
+"key": "s098",
+"text": "לרחוב קרו היסוד",
+"ipa": "liʁχˈov kaʁˈu hajesˈod",
+"missing": "",
+"sec": 1.66,
+"synth": 0.143
+},
+{
+"key": "s099",
+"text": "לשדרות שיקגו",
+"ipa": "lisdeʁˈot ʃikˈeɡo",
+"missing": "",
+"sec": 1.31,
+"synth": 0.127
+},
+{
+"key": "s100",
+"text": "לרחוב נח קפלינסקי",
+"ipa": "liʁχˈov nˈaχ kaplˈinski",
+"missing": "",
+"sec": 1.63,
+"synth": 0.148
+},
+{
+"key": "s101",
+"text": "לרחוב אברהם דוד ליכטמן",
+"ipa": "liʁχˈov ʔavʁahˈam davˈid lˈiχteman",
+"missing": "",
+"sec": 2.18,
+"synth": 0.163
+},
+{
+"key": "s102",
+"text": "לרחוב גרוסמן חייקה",
+"ipa": "liʁχˈov ɡʁˈosman χˈajka",
+"missing": "",
+"sec": 1.67,
+"synth": 0.151
+},
+{
+"key": "s103",
+"text": "לרחוב סלבדור",
+"ipa": "liʁχˈov salbdˈoʁ",
+"missing": "",
+"sec": 1.23,
+"synth": 0.136
+},
+{
+"key": "s104",
+"text": "לרחוב הרב סילבר",
+"ipa": "liʁχˈov haʁˈav sˈilbeʁ",
+"missing": "",
+"sec": 1.64,
+"synth": 0.144
+},
+{
+"key": "s105",
+"text": "לרחוב עצפור",
+"ipa": "liʁχˈov ʔatspˈoʁ",
+"missing": "",
+"sec": 1.16,
+"synth": 0.125
+},
+{
+"key": "s106",
+"text": "לרחוב אודם",
+"ipa": "liʁχˈov ʔodˈem",
+"missing": "",
+"sec": 1.09,
+"synth": 0.118
+},
+{
+"key": "s107",
+"text": "לשדרות הצבי",
+"ipa": "lisdeʁˈot hatsvˈi",
+"missing": "",
+"sec": 1.1,
+"synth": 0.137
+},
+{
+"key": "s108",
+"text": "לרחוב עשרים ו",
+"ipa": "liʁχˈov ʔesʁˈim vˈ",
+"missing": "",
+"sec": 1.32,
+"synth": 0.136
+},
+{
+"key": "s109",
+"text": "לרחוב שלום שמן",
+"ipa": "liʁχˈov ʃalˈom ʃˈamen",
+"missing": "",
+"sec": 1.49,
+"synth": 0.141
+},
+{
+"key": "s110",
+"text": "לרחוב הסולל",
+"ipa": "liʁχˈov hasolˈel",
+"missing": "",
+"sec": 1.21,
+"synth": 0.123
+},
+{
+"key": "s111",
+"text": "לרחוב מבוא הוורד",
+"ipa": "liʁχˈov mavˈo havˈaʁed",
+"missing": "",
+"sec": 1.5,
+"synth": 0.172
+},
+{
+"key": "s112",
+"text": "לכביש ארבעת אלפים מאתיים ארבעים ושלוש",
+"ipa": "likvˈiʃ ʔaʁbaʔˈat ʔalafˈim matˈajim ʔaʁbaʔˈim veʃalˈoʃ",
+"missing": "",
+"sec": 3.16,
+"synth": 0.216
+},
+{
+"key": "s113",
+"text": "לרחוב מאה ושתיים א",
+"ipa": "liʁχˈov mˈeʔa veʃtˈajim ʔˈa",
+"missing": "",
+"sec": 1.78,
+"synth": 0.138
+},
+{
+"key": "s114",
+"text": "לרחוב נחל ערער",
+"ipa": "liʁχˈov nˈaχal ʔaʁʔˈaʁ",
+"missing": "",
+"sec": 1.49,
+"synth": 0.144
+},
+{
+"key": "s115",
+"text": "לרחוב השומרון",
+"ipa": "liʁχˈov haʃomʁˈon",
+"missing": "",
+"sec": 1.32,
+"synth": 0.127
+},
+{
+"key": "s116",
+"text": "לרחוב יונה הנביא",
+"ipa": "liʁχˈov jˈona hanavˈi",
+"missing": "",
+"sec": 1.59,
+"synth": 0.132
+},
+{
+"key": "s117",
+"text": "לרחוב יתרון",
+"ipa": "liʁχˈov jitʁˈon",
+"missing": "",
+"sec": 1.22,
+"synth": 0.118
+},
+{
+"key": "s118",
+"text": "לרחוב המפרץ",
+"ipa": "liʁχˈov hamifʁˈats",
+"missing": "",
+"sec": 1.35,
+"synth": 0.125
+},
+{
+"key": "s119",
+"text": "לסמטת השוק",
+"ipa": "lesimtˈat haʃˈuk",
+"missing": "",
+"sec": 1.29,
+"synth": 0.133
+},
+{
+"key": "s120",
+"text": "לרחוב השופט נופך",
+"ipa": "liʁχˈov haʃofˈet nofˈeχ",
+"missing": "",
+"sec": 1.64,
+"synth": 0.138
+},
+{
+"key": "s121",
+"text": "לרחוב האחים בז'רנו",
+"ipa": "liʁχˈov haʔaχˈim beʒʁˈenu",
+"missing": "",
+"sec": 1.56,
+"synth": 0.141
+},
+{
+"key": "s122",
+"text": "לשדרות חן",
+"ipa": "lisdeʁˈot χˈen",
+"missing": "",
+"sec": 1.21,
+"synth": 0.125
+},
+{
+"key": "s123",
+"text": "לרחוב קליי",
+"ipa": "liʁχˈov klˈej",
+"missing": "",
+"sec": 1.08,
+"synth": 0.114
+},
+{
+"key": "s124",
+"text": "לרחוב ישעיהו ליבוביץ",
+"ipa": "liʁχˈov jeʃʔjˈahu lebˈovitʃ",
+"missing": "",
+"sec": 1.96,
+"synth": 0.167
+},
+{
+"key": "s125",
+"text": "לרחוב מקבת",
+"ipa": "liʁχˈov makevˈet",
+"missing": "",
+"sec": 1.35,
+"synth": 0.131
+},
+{
+"key": "s126",
+"text": "לסמטת היקינטון",
+"ipa": "lesimtˈat hikintˈon",
+"missing": "",
+"sec": 1.39,
+"synth": 0.135
+},
+{
+"key": "s127",
+"text": "לרחוב אליעזר שטיינמן",
+"ipa": "liʁχˈov ʔeljˈezeʁ ʃtˈajnman",
+"missing": "",
+"sec": 1.8,
+"synth": 0.134
+},
+{
+"key": "s128",
+"text": "לרחוב הרב שבח אברהם",
+"ipa": "liʁχˈov haʁˈav ʃˈevaχ ʔavʁahˈam",
+"missing": "",
+"sec": 1.94,
+"synth": 0.154
+},
+{
+"key": "s129",
+"text": "לרחוב משעול האכדים",
+"ipa": "liʁχˈov miʃʔˈol haʔakadˈim",
+"missing": "",
+"sec": 1.72,
+"synth": 0.157
+},
+{
+"key": "s130",
+"text": "לדרך נוף התבור",
+"ipa": "ledˈeʁeχ nˈof hatabˈuʁ",
+"missing": "",
+"sec": 1.5,
+"synth": 0.132
+},
+{
+"key": "s131",
+"text": "לכיכר השופטים",
+"ipa": "lekikˈaʁ haʃoftˈim",
+"missing": "",
+"sec": 1.52,
+"synth": 0.164
+},
+{
+"key": "s132",
+"text": "לרחוב האנרגיה",
+"ipa": "liʁχˈov haʔenˈeʁɡija",
+"missing": "",
+"sec": 1.35,
+"synth": 0.137
+},
+{
+"key": "s133",
+"text": "לרחוב בית אל",
+"ipa": "liʁχˈov bˈet ʔˈel",
+"missing": "",
+"sec": 1.17,
+"synth": 0.126
+},
+{
+"key": "s134",
+"text": "לרחוב גובה",
+"ipa": "liʁχˈov ɡˈova",
+"missing": "",
+"sec": 1.17,
+"synth": 0.12
+},
+{
+"key": "s135",
+"text": "לרחוב נחשוני יהודה",
+"ipa": "liʁχˈov naχʃonˈej jehudˈa",
+"missing": "",
+"sec": 1.61,
+"synth": 0.132
+},
+{
+"key": "s136",
+"text": "לרחוב דוד שאלתיאל",
+"ipa": "liʁχˈov davˈid ʃeʔeltiʔˈel",
+"missing": "",
+"sec": 1.95,
+"synth": 0.154
+},
+{
+"key": "s137",
+"text": "לכיכר נחל אורן",
+"ipa": "lekikˈaʁ nˈaχal ʔˈoʁen",
+"missing": "",
+"sec": 1.59,
+"synth": 0.125
+},
+{
+"key": "s138",
+"text": "לרחוב בנטוב מרדכי",
+"ipa": "liʁχˈov benetˈov meʁdeχˈaj",
+"missing": "",
+"sec": 1.89,
+"synth": 0.15
+},
+{
+"key": "s139",
+"text": "לרחוב בן ציון גליס",
+"ipa": "liʁχˈov bˈen tsijˈon ɡalˈis",
+"missing": "",
+"sec": 1.94,
+"synth": 0.154
+},
+{
+"key": "s140",
+"text": "לרחוב בלטימור",
+"ipa": "liʁχˈov beltimˈuʁ",
+"missing": "",
+"sec": 1.35,
+"synth": 0.126
+},
+{
+"key": "s141",
+"text": "לרחוב הרב לוי",
+"ipa": "liʁχˈov haʁˈav lˈevi",
+"missing": "",
+"sec": 1.38,
+"synth": 0.134
+},
+{
+"key": "s142",
+"text": "לרחוב תדהר",
+"ipa": "liʁχˈov tidhˈaʁ",
+"missing": "",
+"sec": 1.24,
+"synth": 0.134
+},
+{
+"key": "s143",
+"text": "לרחוב פטריה",
+"ipa": "liʁχˈov patʁijˈa",
+"missing": "",
+"sec": 1.22,
+"synth": 0.132
+},
+{
+"key": "s144",
+"text": "לרחוב נחל גורפן",
+"ipa": "liʁχˈov nˈaχal ɡoʁpˈan",
+"missing": "",
+"sec": 1.56,
+"synth": 0.153
+},
+{
+"key": "s145",
+"text": "לרחוב מעלה העצמאות",
+"ipa": "liʁχˈov maʔalˈa haʔatsmaʔˈut",
+"missing": "",
+"sec": 1.87,
+"synth": 0.157
+},
+{
+"key": "s146",
+"text": "לרחוב הרבי מקוטוב",
+"ipa": "liʁχˈov haʁˈabi mikotˈov",
+"missing": "",
+"sec": 1.87,
+"synth": 0.14
+},
+{
+"key": "s147",
+"text": "לרחוב הרפואה",
+"ipa": "liʁχˈov haʁefuʔˈa",
+"missing": "",
+"sec": 1.23,
+"synth": 0.123
+},
+{
+"key": "s148",
+"text": "לרחוב רחבת הרימונים",
+"ipa": "liʁχˈov ʁaχavˈat haʁimonˈim",
+"missing": "",
+"sec": 1.79,
+"synth": 0.137
+},
+{
+"key": "s149",
+"text": "לרחוב עירית גדולה",
+"ipa": "liʁχˈov ʔiʁˈit ɡdolˈa",
+"missing": "",
+"sec": 1.63,
+"synth": 0.133
+},
+{
+"key": "s150",
+"text": "לרחוב המעיינות",
+"ipa": "liʁχˈov hamaʔajanˈot",
+"missing": "",
+"sec": 1.39,
+"synth": 0.119
+},
+{
+"key": "s151",
+"text": "לרחוב חמש עשרה ב",
+"ipa": "liʁχˈov χamˈeʃ ʔesʁˈe bˈ",
+"missing": "",
+"sec": 1.54,
+"synth": 0.13
+},
+{
+"key": "s152",
+"text": "לרחוב אל וורוד",
+"ipa": "liʁχˈov ʔˈel vaʁˈod",
+"missing": "",
+"sec": 1.59,
+"synth": 0.124
+},
+{
+"key": "s153",
+"text": "לרחוב אפרת",
+"ipa": "liʁχˈov ʔefʁˈat",
+"missing": "",
+"sec": 1.21,
+"synth": 0.12
+},
+{
+"key": "s154",
+"text": "לכיכר מוחי בוקרה",
+"ipa": "lekikˈaʁ moχˈi bukʁˈa",
+"missing": "",
+"sec": 1.52,
+"synth": 0.14
+},
+{
+"key": "s155",
+"text": "לרחוב עשר ד",
+"ipa": "liʁχˈov ʔˈesaʁ dˈ",
+"missing": "",
+"sec": 1.27,
+"synth": 0.116
+},
+{
+"key": "s156",
+"text": "לרחוב אל אמל",
+"ipa": "liʁχˈov ʔˈel ʔamˈal",
+"missing": "",
+"sec": 1.34,
+"synth": 0.133
+},
+{
+"key": "s157",
+"text": "לרחוב י באייר",
+"ipa": "liʁχˈov jˈi beʔajˈeʁ",
+"missing": "",
+"sec": 1.36,
+"synth": 0.148
+},
+{
+"key": "s158",
+"text": "לרחוב אריה אליאס",
+"ipa": "liʁχˈov ʔaʁjˈe ʔeljˈas",
+"missing": "",
+"sec": 1.61,
+"synth": 0.137
+},
+{
+"key": "s159",
+"text": "לרחוב אלי תבין",
+"ipa": "liʁχˈov ʔelˈi tavˈin",
+"missing": "",
+"sec": 1.28,
+"synth": 0.124
+},
+{
+"key": "s160",
+"text": "לרחוב אגרא",
+"ipa": "liʁχˈov ʔaɡʁˈa",
+"missing": "",
+"sec": 1.02,
+"synth": 0.122
+},
+{
+"key": "s161",
+"text": "לסמטת סביון",
+"ipa": "lesimtˈat savjˈon",
+"missing": "",
+"sec": 1.42,
+"synth": 0.132
+},
+{
+"key": "s162",
+"text": "לרחוב ענטרה בן שדאד",
+"ipa": "liʁχˈov ʔˈantʁa bˈen ʃedˈad",
+"missing": "",
+"sec": 1.68,
+"synth": 0.155
+},
+{
+"key": "s163",
+"text": "לדרך ישי",
+"ipa": "ledˈeʁeχ jiʃˈaj",
+"missing": "",
+"sec": 1.24,
+"synth": 0.192
+},
+{
+"key": "s164",
+"text": "לרחוב מרסיי",
+"ipa": "liʁχˈov maʁsˈj",
+"missing": "",
+"sec": 1.13,
+"synth": 0.209
+},
+{
+"key": "s165",
+"text": "לרחוב סז",
+"ipa": "liʁχˈov sˈaz",
+"missing": "",
+"sec": 1.03,
+"synth": 0.18
+},
+{
+"key": "s166",
+"text": "לרחוב אהרון צייטלין",
+"ipa": "liʁχˈov ʔhaʁˈon tsejtalˈin",
+"missing": "",
+"sec": 1.72,
+"synth": 0.24
+},
+{
+"key": "s167",
+"text": "לרחוב נחמיה",
+"ipa": "liʁχˈov neχˈemja",
+"missing": "",
+"sec": 1.36,
+"synth": 0.184
+},
+{
+"key": "s168",
+"text": "לרחוב משעול שנונית",
+"ipa": "liʁχˈov miʃʔˈol ʃnonˈit",
+"missing": "",
+"sec": 1.8,
+"synth": 0.259
+},
+{
+"key": "s169",
+"text": "לרחוב שיש",
+"ipa": "liʁχˈov ʃejˈeʃ",
+"missing": "",
+"sec": 1.08,
+"synth": 0.216
+},
+{
+"key": "s170",
+"text": "לרחוב ג'ורג' דה הבשי",
+"ipa": "liʁχˈov dʒˈoʁdʒ dˈe habaʃˈi",
+"missing": "",
+"sec": 1.89,
+"synth": 0.141
+},
+{
+"key": "s171",
+"text": "לרחוב רחבת ניצנה",
+"ipa": "liʁχˈov ʁaχavˈat nitsanˈa",
+"missing": "",
+"sec": 1.63,
+"synth": 0.142
+},
+{
+"key": "s172",
+"text": "לרחוב בויאן",
+"ipa": "liʁχˈov bojˈan",
+"missing": "",
+"sec": 1.09,
+"synth": 0.114
+},
+{
+"key": "s173",
+"text": "לרחוב יצחק שריון",
+"ipa": "liʁχˈov jitsχˈak ʃiʁjˈon",
+"missing": "",
+"sec": 1.51,
+"synth": 0.137
+},
+{
+"key": "s174",
+"text": "לכיכר מנחם גולן",
+"ipa": "lekikˈaʁ menˈaχem ɡolˈan",
+"missing": "",
+"sec": 1.81,
+"synth": 0.147
+},
+{
+"key": "s175",
+"text": "לרחוב קימל הרב חיים",
+"ipa": "liʁχˈov kˈimel haʁˈav χˈajim",
+"missing": "",
+"sec": 1.86,
+"synth": 0.142
+},
+{
+"key": "s176",
+"text": "לרחוב הר ורדה",
+"ipa": "liʁχˈov hˈaʁ vˈaʁda",
+"missing": "",
+"sec": 1.5,
+"synth": 0.131
+},
+{
+"key": "s177",
+"text": "לרחוב נחל טף",
+"ipa": "liʁχˈov nˈaχal tˈaf",
+"missing": "",
+"sec": 1.42,
+"synth": 0.131
+},
+{
+"key": "s178",
+"text": "לרחוב אל עבאס",
+"ipa": "liʁχˈov ʔˈel ʔabˈas",
+"missing": "",
+"sec": 1.51,
+"synth": 0.127
+},
+{
+"key": "s179",
+"text": "לרחוב דבלין אלפרד",
+"ipa": "liʁχˈov dˈeblin ʔelfˈaʁad",
+"missing": "",
+"sec": 1.78,
+"synth": 0.161
+},
+{
+"key": "s180",
+"text": "לרחוב חבקוק הנביא",
+"ipa": "liʁχˈov χavkˈuk hanavˈi",
+"missing": "",
+"sec": 1.46,
+"synth": 0.122
+},
+{
+"key": "s181",
+"text": "לדרך השקד",
+"ipa": "ledˈeʁeχ haʃakˈed",
+"missing": "",
+"sec": 1.38,
+"synth": 0.12
+},
+{
+"key": "s182",
+"text": "לכביש שלושת אלפים שבע מאות ושלוש",
+"ipa": "likvˈiʃ ʃlˈoʃet ʔalafˈim ʃvˈa meʔˈot veʃalˈoʃ",
+"missing": "",
+"sec": 2.83,
+"synth": 0.197
+},
+{
+"key": "s183",
+"text": "לרחוב שביל העוגן",
+"ipa": "liʁχˈov ʃvˈil haʔˈoɡen",
+"missing": "",
+"sec": 1.49,
+"synth": 0.135
+},
+{
+"key": "s184",
+"text": "לרחוב נחל הפירים",
+"ipa": "liʁχˈov nˈaχal hapiʁˈim",
+"missing": "",
+"sec": 1.66,
+"synth": 0.133
+},
+{
+"key": "s185",
+"text": "לרחוב גשר השרון",
+"ipa": "liʁχˈov ɡˈeʃeʁ haʃaʁˈon",
+"missing": "",
+"sec": 1.73,
+"synth": 0.143
+},
+{
+"key": "s186",
+"text": "לרחוב שלום סיון",
+"ipa": "liʁχˈov ʃalˈom sijˈon",
+"missing": "",
+"sec": 1.53,
+"synth": 0.128
+},
+{
+"key": "s187",
+"text": "לרחוב אשבורן",
+"ipa": "liʁχˈov ʔaʃboʁˈan",
+"missing": "",
+"sec": 1.31,
+"synth": 0.122
+},
+{
+"key": "s188",
+"text": "לרחוב מחמוד דרוויש",
+"ipa": "liʁχˈov maχmˈud daʁvˈiʃ",
+"missing": "",
+"sec": 1.63,
+"synth": 0.149
+},
+{
+"key": "s189",
+"text": "לרחוב מעלה דדו",
+"ipa": "liʁχˈov maʔalˈe dˈado",
+"missing": "",
+"sec": 1.36,
+"synth": 0.14
+},
+{
+"key": "s190",
+"text": "לרחוב יאיר כץ",
+"ipa": "liʁχˈov jaʔˈiʁ kˈats",
+"missing": "",
+"sec": 1.39,
+"synth": 0.139
+},
+{
+"key": "s191",
+"text": "לרחוב מעלה הורדים",
+"ipa": "liʁχˈov maʔalˈe hoʁadˈim",
+"missing": "",
+"sec": 1.93,
+"synth": 0.151
+},
+{
+"key": "s192",
+"text": "לרחוב בארט",
+"ipa": "liʁχˈov beʔˈaʁet",
+"missing": "",
+"sec": 1.37,
+"synth": 0.118
+},
+{
+"key": "s193",
+"text": "לרחוב עסיס",
+"ipa": "liʁχˈov ʔasˈis",
+"missing": "",
+"sec": 0.99,
+"synth": 0.121
+},
+{
+"key": "s194",
+"text": "לרחוב האגודה",
+"ipa": "liʁχˈov haʔaɡudˈa",
+"missing": "",
+"sec": 1.17,
+"synth": 0.117
+},
+{
+"key": "s195",
+"text": "לכביש חמש מאות שמונים ואחת",
+"ipa": "likvˈiʃ χamˈeʃ meʔˈot ʃmonˈim veʔaχˈat",
+"missing": "",
+"sec": 2.44,
+"synth": 0.17
+},
+{
+"key": "s196",
+"text": "לרחוב אלחכמה",
+"ipa": "liʁχˈov ʔelχakamˈa",
+"missing": "",
+"sec": 1.31,
+"synth": 0.121
+},
+{
+"key": "s197",
+"text": "לרחוב טהון",
+"ipa": "liʁχˈov tahˈon",
+"missing": "",
+"sec": 1.07,
+"synth": 0.13
+},
+{
+"key": "s198",
+"text": "לרחוב מיכאל אבי יונה",
+"ipa": "liʁχˈov miχaʔˈel ʔˈavi jˈona",
+"missing": "",
+"sec": 2.07,
+"synth": 0.167
+},
+{
+"key": "s199",
+"text": "לרחוב ביאנקיני",
+"ipa": "liʁχˈov bˈankini",
+"missing": "",
+"sec": 1.27,
+"synth": 0.125
+},
+{
+"key": "s200",
+"text": "לרחוב דוד בר רב האי",
+"ipa": "liʁχˈov davˈid bˈaʁ ʁˈav haʔˈi",
+"missing": "",
+"sec": 2.02,
+"synth": 0.146
+},
+{
+"key": "s201",
+"text": "לרחוב ארבעים ושש ב",
+"ipa": "liʁχˈov ʔaʁbaʔˈim veʃˈeʃ bˈ",
+"missing": "",
+"sec": 1.82,
+"synth": 0.143
+},
+{
+"key": "s202",
+"text": "לרחוב נחל ליטני",
+"ipa": "liʁχˈov nˈaχal litˈani",
+"missing": "",
+"sec": 1.44,
+"synth": 0.117
+},
+{
+"key": "s203",
+"text": "לרחוב ברכת הבנים",
+"ipa": "liʁχˈov biʁkˈat habanˈim",
+"missing": "",
+"sec": 1.59,
+"synth": 0.141
+},
+{
+"key": "s204",
+"text": "לרחוב מרדכי וחווה פרימן",
+"ipa": "liʁχˈov maʁdeχˈaj veχovˈa fʁimˈan",
+"missing": "",
+"sec": 2.47,
+"synth": 0.166
+},
+{
+"key": "s205",
+"text": "לרחוב המתמיד",
+"ipa": "liʁχˈov hamatmˈid",
+"missing": "",
+"sec": 1.18,
+"synth": 0.122
+},
+{
+"key": "s206",
+"text": "לרחוב גייסות השריון",
+"ipa": "liʁχˈov ɡajasˈot haʃiʁjˈon",
+"missing": "",
+"sec": 1.71,
+"synth": 0.138
+},
+{
+"key": "s207",
+"text": "לרחוב צבי מסליאנסקי",
+"ipa": "liʁχˈov tsvˈi misljˈanski",
+"missing": "",
+"sec": 1.89,
+"synth": 0.138
+},
+{
+"key": "s208",
+"text": "לרחוב משה אבן עזרא",
+"ipa": "liʁχˈov moʃˈe ʔˈeven ʔˈezʁa",
+"missing": "",
+"sec": 1.96,
+"synth": 0.15
+},
+{
+"key": "s209",
+"text": "לרחוב וילהלם פילדרמן",
+"ipa": "liʁχˈov veilhˈalem fˈildeʁman",
+"missing": "",
+"sec": 1.8,
+"synth": 0.147
+},
+{
+"key": "s210",
+"text": "לדרך אלון",
+"ipa": "ledˈeʁeχ ʔalˈon",
+"missing": "",
+"sec": 1.14,
+"synth": 0.122
+},
+{
+"key": "s211",
+"text": "לרחוב מעלות שמחה",
+"ipa": "liʁχˈov maʔalˈot simχˈa",
+"missing": "",
+"sec": 1.47,
+"synth": 0.133
+},
+{
+"key": "s212",
+"text": "לרחוב פלס",
+"ipa": "liʁχˈov pˈlas",
+"missing": "",
+"sec": 1.17,
+"synth": 0.13
+},
+{
+"key": "s213",
+"text": "לכביש תשעת אלפים שבע מאות תשעים ותשע",
+"ipa": "likvˈiʃ tiʃʔˈat ʔalafˈim ʃvˈa meʔˈot tiʃʔˈim vetˈeʃa",
+"missing": "",
+"sec": 3.12,
+"synth": 0.212
+},
+{
+"key": "s214",
+"text": "לשדרות גלוסקין",
+"ipa": "lisdeʁˈot ɡloskˈin",
+"missing": "",
+"sec": 1.54,
+"synth": 0.136
+},
+{
+"key": "s215",
+"text": "לרחוב חמישים ושתיים א",
+"ipa": "liʁχˈov χamiʃˈim veʃtˈajim ʔˈa",
+"missing": "",
+"sec": 1.89,
+"synth": 0.148
+},
+{
+"key": "s216",
+"text": "לרחוב הפועל תל אביב",
+"ipa": "liʁχˈov hapoʔˈel tˈel ʔavˈiv",
+"missing": "",
+"sec": 1.74,
+"synth": 0.142
+},
+{
+"key": "s217",
+"text": "לרחוב אל כרם",
+"ipa": "liʁχˈov ʔˈel kˈeʁem",
+"missing": "",
+"sec": 1.3,
+"synth": 0.133
+},
+{
+"key": "s218",
+"text": "לרחוב אגדת ים",
+"ipa": "liʁχˈov ʔaɡdˈat jˈam",
+"missing": "",
+"sec": 1.38,
+"synth": 0.141
+},
+{
+"key": "s219",
+"text": "לדרך כרמית",
+"ipa": "ledˈeʁeχ kaʁmˈit",
+"missing": "",
+"sec": 1.38,
+"synth": 0.145
+},
+{
+"key": "s220",
+"text": "לרחוב חוף הכרמל",
+"ipa": "liʁχˈov χˈof hakaʁmˈel",
+"missing": "",
+"sec": 1.68,
+"synth": 0.145
+},
+{
+"key": "s221",
+"text": "לרחוב זאב וידר",
+"ipa": "liʁχˈov zeʔˈev vˈideʁ",
+"missing": "",
+"sec": 1.44,
+"synth": 0.137
+},
+{
+"key": "s222",
+"text": "לדרך החלוצים",
+"ipa": "ledˈeʁeχ haχalutsˈim",
+"missing": "",
+"sec": 1.43,
+"synth": 0.142
+},
+{
+"key": "s223",
+"text": "לכביש תשע מאות שבעים ושבע",
+"ipa": "likvˈiʃ tʃˈa meʔˈot ʃivʔˈim veʃˈeva",
+"missing": "",
+"sec": 2.33,
+"synth": 0.17
+},
+{
+"key": "s224",
+"text": "לרחוב דומנור",
+"ipa": "liʁχˈov domnˈoʁ",
+"missing": "",
+"sec": 1.04,
+"synth": 0.105
+},
+{
+"key": "s225",
+"text": "לרחוב תמרי",
+"ipa": "liʁχˈov tamˈʁi",
+"missing": "",
+"sec": 1.11,
+"synth": 0.121
+},
+{
+"key": "s226",
+"text": "לרחוב בית קברות ישן קרית אתא",
+"ipa": "liʁχˈov bˈet kvaʁˈot jaʃˈan keʁˈit ʔˈata",
+"missing": "",
+"sec": 2.33,
+"synth": 0.173
+},
+{
+"key": "s227",
+"text": "לרחוב ארבעים ושמונה ד",
+"ipa": "liʁχˈov ʔaʁbaʔˈim veʃmonˈe dˈ",
+"missing": "",
+"sec": 1.94,
+"synth": 0.157
+},
+{
+"key": "s228",
+"text": "לרחוב נגבה",
+"ipa": "liʁχˈov nˈeɡba",
+"missing": "",
+"sec": 1.14,
+"synth": 0.109
+},
+{
+"key": "s229",
+"text": "לרחוב נחל גלים",
+"ipa": "liʁχˈov nˈaχal ɡalˈim",
+"missing": "",
+"sec": 1.42,
+"synth": 0.139
+},
+{
+"key": "s230",
+"text": "לרחוב שלושים וארבע ד",
+"ipa": "liʁχˈov ʃloʃˈim veʔˈaʁba dˈ",
+"missing": "",
+"sec": 2.08,
+"synth": 0.156
+},
+{
+"key": "s231",
+"text": "לרחוב הרב יוסף חיים שרים",
+"ipa": "liʁχˈov haʁˈav josˈef χˈajim saʁˈim",
+"missing": "",
+"sec": 2.25,
+"synth": 0.158
+},
+{
+"key": "s232",
+"text": "לרחוב פטרסון",
+"ipa": "liʁχˈov patʁsˈon",
+"missing": "",
+"sec": 1.36,
+"synth": 0.118
+},
+{
+"key": "s233",
+"text": "לרחוב עשר א, עשר",
+"ipa": "liʁχˈov ʔesˈaʁ ˈa, ʔˈasaʁ",
+"missing": "",
+"sec": 2.03,
+"synth": 0.156
+},
+{
+"key": "s234",
+"text": "לרחוב המרי",
+"ipa": "liʁχˈov hamˈeʁi",
+"missing": "",
+"sec": 0.99,
+"synth": 0.109
+},
+{
+"key": "s235",
+"text": "לרחוב עץ חיים",
+"ipa": "liʁχˈov ʔˈets χajˈim",
+"missing": "",
+"sec": 1.28,
+"synth": 0.112
+},
+{
+"key": "s236",
+"text": "לרחוב כוכבי יצחק",
+"ipa": "liʁχˈov koχavˈej jitsχˈak",
+"missing": "",
+"sec": 1.75,
+"synth": 0.15
+},
+{
+"key": "s237",
+"text": "לכביש שלושת אלפים חמש מאות עשרים וחמש",
+"ipa": "likvˈiʃ ʃlˈoʃet ʔalafˈim χamˈeʃ meʔˈot ʔesʁˈim veχamˈeʃ",
+"missing": "",
+"sec": 3.2,
+"synth": 0.206
+},
+{
+"key": "s238",
+"text": "לרחוב שלמון",
+"ipa": "liʁχˈov ʃalmˈon",
+"missing": "",
+"sec": 1.13,
+"synth": 0.108
+},
+{
+"key": "s239",
+"text": "לרחוב שישים ואחת א",
+"ipa": "liʁχˈov ʃiʃˈim veʔaχˈat ʔˈa",
+"missing": "",
+"sec": 1.73,
+"synth": 0.15
+},
+{
+"key": "s240",
+"text": "לרחוב דוד ברוך",
+"ipa": "liʁχˈov davˈid baʁˈuχ",
+"missing": "",
+"sec": 1.54,
+"synth": 0.134
+},
+{
+"key": "s241",
+"text": "לרחוב נהרונית",
+"ipa": "liʁχˈov nahaʁonˈit",
+"missing": "",
+"sec": 1.34,
+"synth": 0.123
+},
+{
+"key": "s242",
+"text": "לרחוב השביט",
+"ipa": "liʁχˈov haʃvˈit",
+"missing": "",
+"sec": 1.28,
+"synth": 0.124
+},
+{
+"key": "s243",
+"text": "לרחוב קדושי קהילת מזריץ",
+"ipa": "liʁχˈov kdoʃˈej kehilˈat mazʁˈits",
+"missing": "",
+"sec": 2.18,
+"synth": 0.173
+},
+{
+"key": "s244",
+"text": "לרחוב חמישים ותשע ב",
+"ipa": "liʁχˈov χamiʃˈim vetiʃˈa bˈ",
+"missing": "",
+"sec": 1.94,
+"synth": 0.159
+},
+{
+"key": "s245",
+"text": "לרחוב עשרים ושש , עשרים ושש א",
+"ipa": "liʁχˈov ʔesʁˈim veʃˈeʃ , ʔesʁˈim veʃˈeʃ ˈa",
+"missing": "",
+"sec": 3.2,
+"synth": 0.197
+},
+{
+"key": "s246",
+"text": "לרחוב פרסיץ שושנה",
+"ipa": "liʁχˈov paʁsˈits ʃoʃanˈa",
+"missing": "",
+"sec": 1.78,
+"synth": 0.141
+},
+{
+"key": "s247",
+"text": "לרחוב נחמיה עמינח",
+"ipa": "liʁχˈov neχˈemja ʔaminˈaχ",
+"missing": "",
+"sec": 1.61,
+"synth": 0.147
+},
+{
+"key": "s248",
+"text": "לדרך החרוב",
+"ipa": "ledˈeʁeχ haχaʁˈuv",
+"missing": "",
+"sec": 1.42,
+"synth": 0.146
+},
+{
+"key": "s249",
+"text": "לרחוב אביגדור עשת",
+"ipa": "liʁχˈov ʔavˈiɡdoʁ ʔasˈat",
+"missing": "",
+"sec": 1.65,
+"synth": 0.143
+},
+{
+"key": "s250",
+"text": "לרחוב נחל מחמל",
+"ipa": "liʁχˈov nˈaχal meχamˈel",
+"missing": "",
+"sec": 1.46,
+"synth": 0.142
+},
+{
+"key": "s251",
+"text": "לכיכר אלוף דני מט",
+"ipa": "lekikˈaʁ ʔalˈuf dˈani mˈat",
+"missing": "",
+"sec": 1.73,
+"synth": 0.151
+},
+{
+"key": "s252",
+"text": "לרחוב גייגר",
+"ipa": "liʁχˈov ɡˈajɡeʁ",
+"missing": "",
+"sec": 1.13,
+"synth": 0.127
+},
+{
+"key": "s253",
+"text": "לרחוב אורי צבי",
+"ipa": "liʁχˈov ʔuʁˈi tsvˈi",
+"missing": "",
+"sec": 1.51,
+"synth": 0.146
+},
+{
+"key": "s254",
+"text": "לרחוב חמישים וחמש ד",
+"ipa": "liʁχˈov χamiʃˈim veχamˈeʃ dˈ",
+"missing": "",
+"sec": 2.22,
+"synth": 0.161
+},
+{
+"key": "s255",
+"text": "לרחוב ארם משה",
+"ipa": "liʁχˈov ʔˈaʁem moʃˈe",
+"missing": "",
+"sec": 1.32,
+"synth": 0.128
+},
+{
+"key": "s256",
+"text": "לרחוב המר זבולון",
+"ipa": "liʁχˈov hamˈaʁ zvulˈun",
+"missing": "",
+"sec": 1.5,
+"synth": 0.137
+},
+{
+"key": "s257",
+"text": "לכיכר נתנזון",
+"ipa": "lekikˈaʁ nitnazˈon",
+"missing": "",
+"sec": 1.43,
+"synth": 0.134
+},
+{
+"key": "s258",
+"text": "לרחוב אלחדיף",
+"ipa": "liʁχˈov ʔelχadˈif",
+"missing": "",
+"sec": 1.28,
+"synth": 0.119
+},
+{
+"key": "s259",
+"text": "לרחוב אחסאן עבד אל קדוס",
+"ipa": "liʁχˈov ʔaχsˈan ʔˈavad ʔˈel kˈadus",
+"missing": "",
+"sec": 2.62,
+"synth": 0.179
+},
+{
+"key": "s260",
+"text": "לרחוב אגם כנרת",
+"ipa": "liʁχˈov ʔaɡˈam kinˈeʁet",
+"missing": "",
+"sec": 1.65,
+"synth": 0.152
+},
+{
+"key": "s261",
+"text": "לרחוב הראם",
+"ipa": "liʁχˈov heʁˈem",
+"missing": "",
+"sec": 1.15,
+"synth": 0.132
+},
+{
+"key": "s262",
+"text": "לרחוב משעול הפיקוס",
+"ipa": "liʁχˈov miʃʔˈol hafˈikus",
+"missing": "",
+"sec": 1.79,
+"synth": 0.157
+},
+{
+"key": "s263",
+"text": "לרחוב הרב כהן שלמה",
+"ipa": "liʁχˈov haʁˈav kohˈen ʃlomˈo",
+"missing": "",
+"sec": 1.83,
+"synth": 0.164
+},
+{
+"key": "s264",
+"text": "לרחוב ימין אבות",
+"ipa": "liʁχˈov jemˈin ʔavˈot",
+"missing": "",
+"sec": 1.53,
+"synth": 0.141
+},
+{
+"key": "s265",
+"text": "לכיכר היא",
+"ipa": "lekikˈaʁ hˈi",
+"missing": "",
+"sec": 1.11,
+"synth": 0.121
+},
+{
+"key": "s266",
+"text": "לרחוב גשמי ברכה",
+"ipa": "liʁχˈov ɡiʃmˈej bʁaχˈa",
+"missing": "",
+"sec": 1.56,
+"synth": 0.139
+},
+{
+"key": "s267",
+"text": "לרחוב י.ל. גורדון",
+"ipa": "liʁχˈov jˈi.l. ɡoʁdˈon",
+"missing": "",
+"sec": 1.68,
+"synth": 0.126
+},
+{
+"key": "s268",
+"text": "לרחוב אביחייל",
+"ipa": "liʁχˈov ʔaveχajˈel",
+"missing": "",
+"sec": 1.5,
+"synth": 0.127
+},
+{
+"key": "s269",
+"text": "לדרך החיים",
+"ipa": "ledˈeʁeχ haχajˈim",
+"missing": "",
+"sec": 1.09,
+"synth": 0.121
+},
+{
+"key": "s270",
+"text": "לרחוב גולדמן",
+"ipa": "liʁχˈov ɡˈoldman",
+"missing": "",
+"sec": 1.27,
+"synth": 0.136
+},
+{
+"key": "s271",
+"text": "לרחוב הרב יום אברג'ל",
+"ipa": "liʁχˈov haʁˈav jˈom ʔavʁdʒl",
+"missing": "",
+"sec": 1.89,
+"synth": 0.171
+},
+{
+"key": "s272",
+"text": "לרחוב זינגר",
+"ipa": "liʁχˈov zˈinɡeʁ",
+"missing": "",
+"sec": 1.2,
+"synth": 0.127
+},
+{
+"key": "s273",
+"text": "לרחוב אריות הגולן",
+"ipa": "liʁχˈov ʔaʁijˈot haɡolˈan",
+"missing": "",
+"sec": 1.49,
+"synth": 0.141
+},
+{
+"key": "s274",
+"text": "לרחוב שרונה",
+"ipa": "liʁχˈov ʃaʁonˈa",
+"missing": "",
+"sec": 1.17,
+"synth": 0.119
+},
+{
+"key": "s275",
+"text": "לסמטת המנגו",
+"ipa": "lesimtˈat hamˈenɡo",
+"missing": "",
+"sec": 1.57,
+"synth": 0.14
+},
+{
+"key": "s276",
+"text": "לרחוב דור דור ודורשיו",
+"ipa": "liʁχˈov dˈoʁ dˈoʁ vedoʁʃˈav",
+"missing": "",
+"sec": 1.99,
+"synth": 0.14
+},
+{
+"key": "s277",
+"text": "לדרך האחדות",
+"ipa": "ledˈeʁeχ haʔaχdˈut",
+"missing": "",
+"sec": 1.39,
+"synth": 0.124
+},
+{
+"key": "s278",
+"text": "לרחוב כרם א סאחב",
+"ipa": "liʁχˈov kˈeʁem ʔˈa sˈaχav",
+"missing": "",
+"sec": 1.72,
+"synth": 0.156
+},
+{
+"key": "s279",
+"text": "לרחוב הרב וסרמן",
+"ipa": "liʁχˈov haʁˈav vˈaseʁman",
+"missing": "",
+"sec": 1.57,
+"synth": 0.148
+},
+{
+"key": "s280",
+"text": "לרחוב ראובן רובין",
+"ipa": "liʁχˈov ʁeʔuvˈen ʁubˈin",
+"missing": "",
+"sec": 1.6,
+"synth": 0.155
+},
+{
+"key": "s281",
+"text": "לשדרות ענבה",
+"ipa": "lisdeʁˈot ʔanvˈa",
+"missing": "",
+"sec": 1.2,
+"synth": 0.13
+},
+{
+"key": "s282",
+"text": "לרחוב נתיב הכרמל",
+"ipa": "liʁχˈov netˈiv hakaʁmˈel",
+"missing": "",
+"sec": 1.67,
+"synth": 0.145
+},
+{
+"key": "s283",
+"text": "לרחוב שאול בר הרב",
+"ipa": "liʁχˈov ʃaʔˈul bˈaʁ haʁˈav",
+"missing": "",
+"sec": 1.61,
+"synth": 0.143
+},
+{
+"key": "s284",
+"text": "לרחוב בן ציון",
+"ipa": "liʁχˈov bˈen tsijˈon",
+"missing": "",
+"sec": 1.49,
+"synth": 0.13
+},
+{
+"key": "s285",
+"text": "לכיכר הכבאי",
+"ipa": "lekikˈaʁ hakabˈaj",
+"missing": "",
+"sec": 1.32,
+"synth": 0.134
+},
+{
+"key": "s286",
+"text": "לרחוב בר שאול הרב",
+"ipa": "liʁχˈov bˈaʁ ʃaʔˈul haʁˈav",
+"missing": "",
+"sec": 1.63,
+"synth": 0.153
+},
+{
+"key": "s287",
+"text": "לרחוב צלע צפון",
+"ipa": "liʁχˈov tsˈela tsafˈon",
+"missing": "",
+"sec": 1.61,
+"synth": 0.143
+},
+{
+"key": "s288",
+"text": "לרחוב חבצלת הנגב",
+"ipa": "liʁχˈov χavtsalˈat hanˈeɡev",
+"missing": "",
+"sec": 1.85,
+"synth": 0.159
+},
+{
+"key": "s289",
+"text": "לסמטת תל אביב",
+"ipa": "lesimtˈat tˈel ʔavˈiv",
+"missing": "",
+"sec": 1.42,
+"synth": 0.138
+},
+{
+"key": "s290",
+"text": "לרחוב אלוף הרב גורן",
+"ipa": "liʁχˈov ʔalˈuf haʁˈav ɡˈoʁen",
+"missing": "",
+"sec": 1.86,
+"synth": 0.149
+},
+{
+"key": "s291",
+"text": "לרחוב המרגלית",
+"ipa": "liʁχˈov hamaʁɡalˈit",
+"missing": "",
+"sec": 1.34,
+"synth": 0.133
+},
+{
+"key": "s292",
+"text": "לכיכר שושנה",
+"ipa": "lekikˈaʁ ʃoʃanˈa",
+"missing": "",
+"sec": 1.31,
+"synth": 0.125
+},
+{
+"key": "s293",
+"text": "לרחוב הרודיון",
+"ipa": "liʁχˈov haʁodjˈon",
+"missing": "",
+"sec": 1.37,
+"synth": 0.125
+},
+{
+"key": "s294",
+"text": "לרחוב אל בוטמה",
+"ipa": "liʁχˈov ʔˈal butmˈa",
+"missing": "",
+"sec": 1.16,
+"synth": 0.128
+},
+{
+"key": "s295",
+"text": "לרחוב טיראן",
+"ipa": "liʁχˈov tiʁˈan",
+"missing": "",
+"sec": 1.22,
+"synth": 0.125
+},
+{
+"key": "s296",
+"text": "לרחוב החרות",
+"ipa": "liʁχˈov haχaʁˈut",
+"missing": "",
+"sec": 1.16,
+"synth": 0.11
+},
+{
+"key": "s297",
+"text": "לרחוב גשר עכברה",
+"ipa": "liʁχˈov ɡˈeʃeʁ ʔaχbaʁˈa",
+"missing": "",
+"sec": 1.49,
+"synth": 0.136
+},
+{
+"key": "s298",
+"text": "לרחוב מעלה הגבעה",
+"ipa": "liʁχˈov maʔalˈe haɡivʔˈa",
+"missing": "",
+"sec": 1.57,
+"synth": 0.128
+},
+{
+"key": "s299",
+"text": "לרחוב שביל הנחלים",
+"ipa": "liʁχˈov ʃvˈil haneχalˈim",
+"missing": "",
+"sec": 1.53,
+"synth": 0.128
+},
+{
+"key": "s300",
+"text": "לרחוב הרב יחזקאל סרנא",
+"ipa": "liʁχˈov haʁˈav jeχezkˈel saʁnˈa",
+"missing": "",
+"sec": 2.01,
+"synth": 0.159
+},
+{
+"key": "s301",
+"text": "לרחוב יהודה אליצור",
+"ipa": "liʁχˈov jehudˈa ʔelitsˈuʁ",
+"missing": "",
+"sec": 1.7,
+"synth": 0.146
+},
+{
+"key": "s302",
+"text": "לרחוב זאב וניה הדרי",
+"ipa": "liʁχˈov zeʔˈev venjˈa hadaʁˈi",
+"missing": "",
+"sec": 1.95,
+"synth": 0.156
+},
+{
+"key": "s303",
+"text": "לרחוב פרופסור אברהם הרשקו שמונה",
+"ipa": "liʁχˈov pʁofˈesoʁ ʔavʁahˈam heʁʃkˈu ʃmonˈa",
+"missing": "",
+"sec": 3.01,
+"synth": 0.203
+},
+{
+"key": "c000",
+"text": "אילת",
+"ipa": "ʔejelˈat",
+"missing": "",
+"sec": 0.74,
+"synth": 0.101
+},
+{
+"key": "c001",
+"text": "ירושלים",
+"ipa": "jeʁuʃalˈajim",
+"missing": "",
+"sec": 1.04,
+"synth": 0.104
+},
+{
+"key": "c002",
+"text": "תל אביב יפו",
+"ipa": "tˈel ʔavˈiv jˈafo",
+"missing": "",
+"sec": 1.3,
+"synth": 0.121
+},
+{
+"key": "c003",
+"text": "סכנין",
+"ipa": "saknˈin",
+"missing": "",
+"sec": 0.78,
+"synth": 0.105
+},
+{
+"key": "c004",
+"text": "חברון",
+"ipa": "χevʁˈon",
+"missing": "",
+"sec": 0.84,
+"synth": 0.081
+},
+{
+"key": "c005",
+"text": "יטא",
+"ipa": "jˈata",
+"missing": "",
+"sec": 0.64,
+"synth": 0.101
+},
+{
+"key": "c006",
+"text": "עזה",
+"ipa": "ʔˈaza",
+"missing": "",
+"sec": 0.62,
+"synth": 0.068
+},
+{
+"key": "c007",
+"text": "קוניטרה",
+"ipa": "konˈitʁa",
+"missing": "",
+"sec": 0.78,
+"synth": 0.103
+},
+{
+"key": "c008",
+"text": "באר שבע",
+"ipa": "beʔˈeʁ ʃˈeva",
+"missing": "",
+"sec": 1.0,
+"synth": 0.12
+},
+{
+"key": "c009",
+"text": "חיפה",
+"ipa": "χejfˈa",
+"missing": "",
+"sec": 0.73,
+"synth": 0.095
+},
+{
+"key": "c010",
+"text": "טולכרם",
+"ipa": "tolkˈaʁem",
+"missing": "",
+"sec": 0.93,
+"synth": 0.096
+},
+{
+"key": "c011",
+"text": "פקיעין הישנה מערת רשבי",
+"ipa": "pkiʔˈin hajeʃanˈa meʔaʁˈat ʁˈaʃbi",
+"missing": "",
+"sec": 2.08,
+"synth": 0.166
+},
+{
+"key": "c012",
+"text": "קיסריה",
+"ipa": "kesˈaʁja",
+"missing": "",
+"sec": 0.82,
+"synth": 0.081
+},
+{
+"key": "c013",
+"text": "נהריה",
+"ipa": "nahaʁijˈa",
+"missing": "",
+"sec": 0.88,
+"synth": 0.111
+},
+{
+"key": "c014",
+"text": "אשדוד",
+"ipa": "ʔaʃdˈod",
+"missing": "",
+"sec": 0.75,
+"synth": 0.11
+},
+{
+"key": "c015",
+"text": "חולון",
+"ipa": "χolˈon",
+"missing": "",
+"sec": 0.73,
+"synth": 0.082
+},
+{
+"key": "c016",
+"text": "אור יהודה",
+"ipa": "ʔˈoʁ jehudˈa",
+"missing": "",
+"sec": 0.96,
+"synth": 0.116
+},
+{
+"key": "c017",
+"text": "ראשון לציון",
+"ipa": "ʁiʃˈon letsijˈon",
+"missing": "",
+"sec": 1.23,
+"synth": 0.129
+},
+{
+"key": "c018",
+"text": "נס ציונה",
+"ipa": "nˈes tsijˈona",
+"missing": "",
+"sec": 1.18,
+"synth": 0.12
+},
+{
+"key": "c019",
+"text": "נוף הגליל",
+"ipa": "nˈof haɡalˈil",
+"missing": "",
+"sec": 0.98,
+"synth": 0.126
+},
+{
+"key": "c020",
+"text": "באר יעקב",
+"ipa": "beʔˈeʁ jaʔakˈov",
+"missing": "",
+"sec": 1.11,
+"synth": 0.119
+},
+{
+"key": "c021",
+"text": "אבן יהודה",
+"ipa": "ʔˈeven jehudˈa",
+"missing": "",
+"sec": 1.03,
+"synth": 0.128
+},
+{
+"key": "c022",
+"text": "ראש העין",
+"ipa": "ʁˈoʃ haʔˈajin",
+"missing": "",
+"sec": 0.95,
+"synth": 0.099
+},
+{
+"key": "c023",
+"text": "טייבה",
+"ipa": "tˈajbe",
+"missing": "",
+"sec": 0.59,
+"synth": 0.099
+},
+{
+"key": "c024",
+"text": "עתלית",
+"ipa": "ʔatlˈit",
+"missing": "",
+"sec": 0.77,
+"synth": 0.096
+},
+{
+"key": "c025",
+"text": "אור עקיבא",
+"ipa": "ʔˈoʁ ʔakˈiva",
+"missing": "",
+"sec": 0.89,
+"synth": 0.129
+},
+{
+"key": "c026",
+"text": "ביתוניא",
+"ipa": "betunjˈa",
+"missing": "",
+"sec": 0.79,
+"synth": 0.103
+},
+{
+"key": "c027",
+"text": "רמאללה",
+"ipa": "ʁamalalˈa",
+"missing": "",
+"sec": 0.87,
+"synth": 0.111
+},
+{
+"key": "c028",
+"text": "גבעת זאב",
+"ipa": "ɡivʔˈat zeʔˈev",
+"missing": "",
+"sec": 1.08,
+"synth": 0.128
+},
+{
+"key": "c029",
+"text": "מודיעין מכבים רעות",
+"ipa": "modiʔˈin makabˈim ʁaʔˈot",
+"missing": "",
+"sec": 1.8,
+"synth": 0.152
+},
+{
+"key": "c030",
+"text": "הוד השרון",
+"ipa": "hˈod haʃaʁˈon",
+"missing": "",
+"sec": 1.1,
+"synth": 0.132
+},
+{
+"key": "c031",
+"text": "שפרעם",
+"ipa": "ʃfaʁʔˈam",
+"missing": "",
+"sec": 0.82,
+"synth": 0.115
+},
+{
+"key": "c032",
+"text": "קרית אתא",
+"ipa": "kaʁˈit ʔˈata",
+"missing": "",
+"sec": 1.06,
+"synth": 0.126
+},
+{
+"key": "c033",
+"text": "סלפית",
+"ipa": "sˈalfit",
+"missing": "",
+"sec": 0.78,
+"synth": 0.077
+},
+{
+"key": "c034",
+"text": "מזכרת בתיה",
+"ipa": "mizkˈeʁet bˈatja",
+"missing": "",
+"sec": 1.15,
+"synth": 0.108
+},
+{
+"key": "c035",
+"text": "פרדס חנה כרכור",
+"ipa": "paʁdˈes χˈana kaʁkˈuʁ",
+"missing": "",
+"sec": 1.51,
+"synth": 0.14
+},
+{
+"key": "c036",
+"text": "דימונה",
+"ipa": "dimˈona",
+"missing": "",
+"sec": 0.74,
+"synth": 0.109
+},
+{
+"key": "c037",
+"text": "קרית מלאכי",
+"ipa": "kʁˈit malaχˈi",
+"missing": "",
+"sec": 1.06,
+"synth": 0.117
+},
+{
+"key": "c038",
+"text": "קריית גת",
+"ipa": "keʁjˈat ɡˈat",
+"missing": "",
+"sec": 1.08,
+"synth": 0.101
+},
+{
+"key": "c039",
+"text": "נשר",
+"ipa": "nˈeʃeʁ",
+"missing": "",
+"sec": 0.65,
+"synth": 0.086
+},
+{
+"key": "c040",
+"text": "ערד",
+"ipa": "ʔaʁˈad",
+"missing": "",
+"sec": 0.63,
+"synth": 0.071
+},
+{
+"key": "c041",
+"text": "ראש פינה",
+"ipa": "ʁˈoʃ pinˈa",
+"missing": "",
+"sec": 0.84,
+"synth": 0.109
+},
+{
+"key": "c042",
+"text": "בני ברק",
+"ipa": "bnjˈ bʁˈak",
+"missing": "",
+"sec": 0.88,
+"synth": 0.117
+},
+{
+"key": "c043",
+"text": "גבעתיים",
+"ipa": "ɡivʔatˈajim",
+"missing": "",
+"sec": 1.04,
+"synth": 0.119
+},
+{
+"key": "c044",
+"text": "קלנסווה",
+"ipa": "kalˈansa",
+"missing": "",
+"sec": 0.79,
+"synth": 0.075
+},
+{
+"key": "c045",
+"text": "באקה אל גרביה",
+"ipa": "bˈaka ʔˈel ɡˈaʁbja",
+"missing": "",
+"sec": 1.3,
+"synth": 0.132
+},
+{
+"key": "c046",
+"text": "יהוד מונוסון",
+"ipa": "jehˈud monosˈon",
+"missing": "",
+"sec": 1.21,
+"synth": 0.123
+},
+{
+"key": "c047",
+"text": "קריית אונו",
+"ipa": "kiʁjˈat ʔˈono",
+"missing": "",
+"sec": 1.1,
+"synth": 0.12
+},
+{
+"key": "c048",
+"text": "רכסים",
+"ipa": "ʁeχasˈim",
+"missing": "",
+"sec": 0.92,
+"synth": 0.111
+},
+{
+"key": "c049",
+"text": "הרצליה",
+"ipa": "hˈeʁtselija",
+"missing": "",
+"sec": 0.98,
+"synth": 0.105
+},
+{
+"key": "c050",
+"text": "עראבה",
+"ipa": "ʔaʁˈaba",
+"missing": "",
+"sec": 0.67,
+"synth": 0.086
+},
+{
+"key": "c051",
+"text": "משהד",
+"ipa": "maʃhˈad",
+"missing": "",
+"sec": 0.78,
+"synth": 0.111
+},
+{
+"key": "c052",
+"text": "כפר קרע",
+"ipa": "kfˈaʁ kˈaʁa",
+"missing": "",
+"sec": 0.92,
+"synth": 0.116
+},
+{
+"key": "c053",
+"text": "טבריה",
+"ipa": "tvˈeʁja",
+"missing": "",
+"sec": 0.7,
+"synth": 0.105
+},
+{
+"key": "c054",
+"text": "בית שאן",
+"ipa": "bˈet ʃaʔˈan",
+"missing": "",
+"sec": 0.98,
+"synth": 0.118
+},
+{
+"key": "c055",
+"text": "מגדל העמק",
+"ipa": "miɡdˈal haʔˈemek",
+"missing": "",
+"sec": 1.16,
+"synth": 0.13
+},
+{
+"key": "c056",
+"text": "לוד",
+"ipa": "lˈod",
+"missing": "",
+"sec": 0.49,
+"synth": 0.083
+},
+{
+"key": "c057",
+"text": "עכו",
+"ipa": "ʔˈako",
+"missing": "",
+"sec": 0.59,
+"synth": 0.089
+},
+{
+"key": "c058",
+"text": "חצור הגלילית",
+"ipa": "χatsˈoʁ haɡlilˈit",
+"missing": "",
+"sec": 1.28,
+"synth": 0.127
+},
+{
+"key": "c059",
+"text": "טירת כרמל",
+"ipa": "tiʁˈat kaʁmˈel",
+"missing": "",
+"sec": 1.1,
+"synth": 0.126
+}
+]
