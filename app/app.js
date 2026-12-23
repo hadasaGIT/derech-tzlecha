@@ -1551,7 +1551,15 @@
     return { x: cam.x, y: cam.y, heading: null, src: 'map' };
   }
   function selectDest(r) {
-    if (state.nav) { navigateTo(r, !!r.via); return; }
+    if (state.nav) {
+      if (r.via) { navigateTo(r, true); return; } // מקום "לאורך המסלול" – תמיד עצירה
+      // חיפוש חדש באמצע נסיעה: עצירה בדרך או יעד חדש? בלי תשובה – יעד חדש אחרי 8 שניות
+      endNavSearch();
+      askChoice(r.title, 'להוסיף כעצירה בדרך, או לנסוע לשם כיעד חדש?',
+        { label: 'הוסף כעצירה', act: () => navigateTo(r, true) },
+        { label: 'יעד חדש', act: () => navigateTo(r, false) }, 8);
+      return;
+    }
     input.blur();
     state.pick = null; hide($('pointMenu'));
     state.dest = { x: r.x, y: r.y, title: r.title, sub: r.sub || '' };
@@ -1785,13 +1793,25 @@
     if (!byMap && !state.nav && isOpen('destCard')) { clearDest(); return true; }
     return false;
   }
-  let confirmAct = null;
+  let confirmAct = null, noAct = null, countT = null;
   function askConfirm(text, yesLabel, act) {
-    $('confirmText').textContent = text; $('confirmYes').textContent = yesLabel; confirmAct = act;
+    $('confirmText').textContent = text; $('confirmSub').textContent = ''; hide($('confirmSub'));
+    $('confirmYes').textContent = yesLabel; $('confirmYes').className = 'bigBtn danger';
+    $('confirmNo').textContent = 'המשך'; confirmAct = act; noAct = null;
     show($('confirmShade')); show($('confirmBox'));
   }
-  function closeConfirm() { hide($('confirmShade')); hide($('confirmBox')); confirmAct = null; }
-  $('confirmNo').onclick = closeConfirm;
+  // שתי אפשרויות; אם לא עונים – האפשרות השנייה נבחרת לבד אחרי sec שניות (רואים ספירה לאחור)
+  function askChoice(title, sub, a, b, sec) {
+    $('confirmText').textContent = title; $('confirmSub').textContent = sub; show($('confirmSub'));
+    $('confirmNo').textContent = a.label; noAct = a.act;
+    $('confirmYes').className = 'bigBtn primary'; confirmAct = b.act;
+    let left = sec; const paint = () => { $('confirmYes').textContent = b.label + ' (' + left + ')'; };
+    paint(); show($('confirmShade')); show($('confirmBox'));
+    clearInterval(countT);
+    countT = setInterval(() => { left--; if (left <= 0) { const f = confirmAct; closeConfirm(); if (f) f(); } else paint(); }, 1000);
+  }
+  function closeConfirm() { clearInterval(countT); countT = null; hide($('confirmShade')); hide($('confirmBox')); confirmAct = null; noAct = null; }
+  $('confirmNo').onclick = () => { const a = noAct; closeConfirm(); if (a) a(); };
   $('confirmShade').onclick = closeConfirm;
   $('confirmYes').onclick = () => { const a = confirmAct; closeConfirm(); if (a) a(); };
   // כפתור "אחורה" של אנדרואיד: קודם סוגר חלון פתוח; בזמן ניווט שואל אם לעצור; אחרת שואל אם לצאת
