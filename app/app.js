@@ -775,7 +775,7 @@
     }
     if (cam.scale > 0.12 && cam.scale <= 0.6) for (const p of PLACES) if (p.type === 'place') placeLabel(p.name, p.x, p.y, 14);
 
-    // עצירה בדרך: סימן כתום עם המילה "עצירה", והיעד הסופי בסיכה אדומה
+    // עצירה בדרך: סימן סגול עם המילה "עצירה", והיעד הסופי בסיכה אדומה
     if (state.via && !state.via.arrived && state.nav) {
       const f = state.via.final, [fx, fy] = w2s(f.x, f.y);
       ctx.beginPath(); ctx.arc(fx, fy - 22, 13, 0, 7); ctx.fillStyle = '#d32f2f'; ctx.fill();
@@ -784,11 +784,11 @@
       const [sx, sy] = w2s(state.via.stop.x, state.via.stop.y);
       ctx.save(); ctx.font = '800 13px ' + getComputedStyle(document.body).fontFamily; ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const txt = 'עצירה', tw = ctx.measureText(txt).width + 34;
-      ctx.beginPath(); ctx.roundRect(sx - tw / 2, sy - 50, tw, 30, 15); ctx.fillStyle = '#F08C00'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(sx - 7, sy - 21); ctx.lineTo(sx, sy - 10); ctx.lineTo(sx + 7, sy - 21); ctx.fillStyle = '#F08C00'; ctx.fill();
+      ctx.beginPath(); ctx.roundRect(sx - tw / 2, sy - 50, tw, 30, 15); ctx.fillStyle = '#7B3FE4'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(sx - 7, sy - 21); ctx.lineTo(sx, sy - 10); ctx.lineTo(sx + 7, sy - 21); ctx.fillStyle = '#7B3FE4'; ctx.fill();
       ctx.fillStyle = '#fff'; ctx.fillText(txt, sx - 7, sy - 35);
       ctx.fillRect(sx + tw / 2 - 20, sy - 41, 3.5, 12); ctx.fillRect(sx + tw / 2 - 14, sy - 41, 3.5, 12); // סימן השהיה
-      ctx.beginPath(); ctx.arc(sx, sy, 6, 0, 7); ctx.fillStyle = '#F08C00'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(sx, sy, 6, 0, 7); ctx.fillStyle = '#7B3FE4'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
       ctx.restore();
     } else if (state.dest) {
       const [sx, sy] = w2s(state.dest.x, state.dest.y);
@@ -838,8 +838,11 @@
     if (alts && alts.length > 1) {
       for (const a of alts) if (a !== state.route) drawRouteLine(a, 0, st.routeAlt, st.altCase);
     }
-    if (state.nav && state.via && !state.via.arrived && state.via.leg2) drawRouteLine(state.via.leg2, 0, st.route, st.routeCase, true); // ההמשך אחרי העצירה
-    drawRouteLine(state.route, state.nav ? state.nav.along : 0, st.route, st.routeCase, true);
+    const viaOn = state.nav && state.via && !state.via.arrived && state.via.leg2;
+    if (viaOn) drawRouteLine(state.via.leg2, 0, st.route, st.routeCase, true); // ההמשך אחרי העצירה – בצבע הרגיל
+    // הקטע עד העצירה – בסגול, כמו סימן העצירה, כדי שיהיה ברור איפה עוצרים ומאיפה ממשיכים
+    if (viaOn) drawRouteLine(state.route, state.nav.along, isNight ? '#B48CFF' : '#7B3FE4', isNight ? '#3B1F7A' : '#4A1F9E', true);
+    else drawRouteLine(state.route, state.nav ? state.nav.along : 0, st.route, st.routeCase, true);
   }
   function drawRouteLine(r, along, color, caseColor, main) {
     const line = (from, to) => {
@@ -2195,7 +2198,7 @@
     if (stepsEl.classList.contains('hidden')) { renderSteps(); show(stepsEl); } else hide(stepsEl);
   });
   stepsEl.addEventListener('click', () => hide(stepsEl));
-  const VIA_ICON = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="#F08C00"/><rect x="36" y="30" width="9" height="40" rx="3" fill="#fff"/><rect x="55" y="30" width="9" height="40" rx="3" fill="#fff"/></svg>';
+  const VIA_ICON = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="#7B3FE4"/><rect x="36" y="30" width="9" height="40" rx="3" fill="#fff"/><rect x="55" y="30" width="9" height="40" rx="3" fill="#fff"/></svg>';
   // ההוראה האחרונה של קטע העצירה: "עצירה: שם" במקום "הגעת ליעד"
   const isViaArrive = (m) => state.via && !state.via.arrived && m.type === 'arrive';
   const mText = (m) => (isViaArrive(m) ? 'עצירה: ' + state.via.stop.title : m.text);
