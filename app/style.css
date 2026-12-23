@@ -184,6 +184,7 @@ body.navigating #statusChips { display: none; }
 #toast { position: absolute; top: 76px; right: 12px; left: 12px; max-width: 520px; margin-inline: auto; background: #FFF4E0; color: #6B4500; padding: 9px 14px; border-radius: 14px; font-size: 15px; font-weight: 700; text-align: center; z-index: 10; box-shadow: 0 3px 10px rgba(20,40,80,.14); }
 body.night #toast { background: #3A2E12; color: #FFD98A; }
 body.navigating #toast { top: 186px; }
+#toast.off, body.night #toast.off { background: #D93A2B; color: #fff; font-size: 18px; padding: 12px 16px; }
 #pointMenu { position: absolute; bottom: 10px; right: 10px; left: 10px; max-width: 560px; display: flex; gap: 8px; padding: 10px; }
 #pointMenu .bigBtn { flex: 1; padding: 0 8px; }
 #loading { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--bg); color: var(--ink); padding: 24px; text-align: center; }

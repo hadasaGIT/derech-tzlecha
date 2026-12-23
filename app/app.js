@@ -1034,6 +1034,20 @@
   let muted = false, heVoice = null, warnedVoice = false, audioCtx = null;
   function pickVoice() { try { const vs = speechSynthesis.getVoices(); heVoice = vs.find((v) => /^he|^iw/i.test(v.lang)) || null; } catch (e) { heVoice = null; } }
   if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  // צליל "סטית מהדרך": שני צלילים יורדים, שונה מצליל ההתראה הרגיל
+  function offRouteChime() {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = audioCtx.currentTime;
+      [[988, 0], [659, 0.22]].forEach(([f, dt]) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'triangle'; o.frequency.value = f; o.connect(g); g.connect(audioCtx.destination);
+        g.gain.setValueAtTime(0.0001, t0 + dt); g.gain.exponentialRampToValueAtTime(0.35, t0 + dt + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.3);
+        o.start(t0 + dt); o.stop(t0 + dt + 0.32);
+      });
+    } catch (e) { /* אין שמע */ }
+  }
   function beep() {
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
@@ -1940,6 +1954,11 @@
   }
   function reroute(forced) {
     const nav = state.nav; nav.rerouting = true;
+    if (!forced) { // הנהג יודע מיד שסטה מהדרך – צליל והודעה בולטת, ואז מסלול חדש
+      offRouteChime();
+      const t = $('toast'); t.classList.add('off'); toast('סטית מהמסלול – מחשב דרך חדשה', 3500);
+      clearTimeout(reroute.t); reroute.t = setTimeout(() => t.classList.remove('off'), 3600);
+    }
     // קודם חזרה מהירה למסלול; חיפוש מלא רק כשאין דרך לחזור או כשהעדפות המסלול השתנו
     // אם כבר חזרנו למסלול לפני רגע והנהג שוב סטה – כנראה הוא בוחר דרך אחרת: חישוב מלא
     const now = Date.now(), again = nav.lastReroute && now - nav.lastReroute < 45000;
@@ -1949,7 +1968,8 @@
     nav.rerouting = false;
     if (!r) { toast('לא נמצא מסלול חלופי'); return; }
     state.route = r; nav.along = 0; nav.idx = 0; nav.off = 0; nav.offSince = 0; nav.spoken = new Set(); state.snap = null;
-    toast('מסלול עודכן'); speak('מחשב מסלול מחדש', [32]);
+    if (forced) { toast('מסלול עודכן'); speak('מחשב מסלול מחדש', [32]); }
+    else setTimeout(() => speak('סטית מהמסלול. מחשב מסלול חדש', [32]), 600); // אחרי הצליל
     updateNav();
     // חזרה מהירה למסלול הישן לא תמיד הכי טובה: מחשבים ברקע מסלול מלא מהמקום הנוכחי
     // ואם הוא מהיר יותר – עוברים אליו (בלי לשלוח לחזור אחורה)
