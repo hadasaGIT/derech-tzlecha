@@ -934,6 +934,7 @@
   let camTimer = null;
   function saveCam() { clearTimeout(camTimer); camTimer = setTimeout(() => store.set('cam', { x: cam.x, y: cam.y, scale: cam.scale }), 800); }
   function onTap(sx, sy) {
+    if (closeTopPanel(true)) return; // נגיעה במפה סוגרת חלון פתוח (כמו בשאר האפליקציות)
     const now = Date.now();
     if (now - lastTap < 300) { zoomAt(2, sx, sy); lastTap = 0; return; }
     lastTap = now;
@@ -1747,6 +1748,43 @@
   const openDrawer = () => { if (state.navSearch) endNavSearch(); syncDrawer(); hide($('stepsPanel')); show($('navShade')); show(drawer); };
   const closeDrawer = () => { hide(drawer); hide($('navShade')); };
   $('navShade').onclick = closeDrawer;
+  // ---------- סגירת חלונות: בנגיעה במפה או בכפתור "אחורה" ----------
+  // byMap: נגיעה במפה – לא סוגרת את ההגדרות ולא את כרטיס היעד (נגיעה שם בוחרת נקודה אחרת)
+  const isOpen = (id) => { const el = $(id); return !!el && !el.classList.contains('hidden') && el.getClientRects().length > 0; }; // באמת מוצג על המסך
+  function closeTopPanel(byMap) {
+    if (isOpen('confirmBox')) { closeConfirm(); return true; }
+    if (!byMap && isOpen('menu')) { $('closeMenu').click(); return true; }
+    if (isOpen('zmanimPanel')) { hide($('zmanimPanel')); return true; }
+    if (isOpen('navDrawer')) { closeDrawer(); return true; }
+    if (isOpen('navAlts')) { $('navAltsClose').click(); return true; }
+    if (state.focus) { endFocus(); return true; }
+    if (isOpen('stepsPanel')) { hide($('stepsPanel')); return true; }
+    if (isOpen('saveSheet')) { closeSave(); return true; }
+    if (isOpen('results')) { hideResults(); return true; }
+    if (isOpen('pointMenu')) { $('pmClose').click(); return true; }
+    if (!byMap && state.navSearch) { endNavSearch(); return true; }
+    if (!byMap && !state.nav && isOpen('destCard')) { clearDest(); return true; }
+    return false;
+  }
+  let confirmAct = null;
+  function askConfirm(text, yesLabel, act) {
+    $('confirmText').textContent = text; $('confirmYes').textContent = yesLabel; confirmAct = act;
+    show($('confirmShade')); show($('confirmBox'));
+  }
+  function closeConfirm() { hide($('confirmShade')); hide($('confirmBox')); confirmAct = null; }
+  $('confirmNo').onclick = closeConfirm;
+  $('confirmShade').onclick = closeConfirm;
+  $('confirmYes').onclick = () => { const a = confirmAct; closeConfirm(); if (a) a(); };
+  // כפתור "אחורה" של אנדרואיד: קודם סוגר חלון פתוח; בזמן ניווט שואל אם לעצור; אחרת שואל אם לצאת
+  function onBack() {
+    if (closeTopPanel(false)) return;
+    if (state.nav) { askConfirm('לעצור את הניווט?', 'עצור ניווט', () => stopNav()); return; }
+    askConfirm('לצאת מהאפליקציה?', 'יציאה', () => {
+      try { const AppP = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App; if (AppP) AppP.exitApp(); } catch (e) { /* */ }
+    });
+  }
+  try { const AppP = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App; if (AppP) AppP.addListener('backButton', onBack); } catch (e) { /* */ }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') onBack(); }); // לבדיקה במחשב
   $('navBottom').addEventListener('click', openDrawer);
   $('moreBtn').onclick = openDrawer;
   $('dClose').onclick = closeDrawer;

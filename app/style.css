@@ -326,3 +326,11 @@ body:has(#results:not(.hidden)) #floatBtns { display: none; }
 .cat.moreCat { background: transparent; border: 1.5px dashed var(--line); color: var(--accent-strong); font-weight: 700; }
 .nearBox { margin-top: 8px; padding: 8px 12px; border-radius: 14px; background: color-mix(in srgb, #F57C00 14%, transparent); color: #B45309; font-weight: 700; font-size: 15px; }
 body.night .nearBox { color: #FDBA74; }
+
+/* שאלת אישור */
+#confirmShade { position: absolute; inset: 0; background: rgba(14,20,27,.5); z-index: 40; }
+#confirmBox { position: absolute; z-index: 41; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(88vw, 380px); padding: 22px 18px 16px; text-align: center; }
+#confirmText { font-size: 20px; font-weight: 800; margin-bottom: 18px; line-height: 1.35; }
+.confirmBtns { display: flex; gap: 10px; }
+.confirmBtns .bigBtn { flex: 1; min-height: 56px; font-size: 18px; }
+.bigBtn.danger { background: #D93A2B; color: #fff; border-color: #D93A2B; }

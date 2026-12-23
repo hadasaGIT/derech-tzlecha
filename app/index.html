@@ -158,6 +158,12 @@
   </div>
 
   <!-- הגדרות -->
+  <!-- שאלת אישור (כפתור "אחורה" בזמן ניווט / יציאה מהאפליקציה) -->
+  <div id="confirmShade" class="hidden"></div>
+  <div id="confirmBox" class="panel hidden" role="alertdialog" aria-modal="true">
+    <div id="confirmText"></div>
+    <div class="confirmBtns"><button id="confirmNo" class="bigBtn">המשך</button><button id="confirmYes" class="bigBtn danger"></button></div>
+  </div>
   <div id="menu" class="hidden" role="dialog" aria-label="הגדרות">
     <div class="menuHead">
       <h1>הגדרות</h1>
