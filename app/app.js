@@ -1738,9 +1738,21 @@
     if (opts.sim || (!state.gpsOk && !nativeApp)) startSim();
     else if (!state.gpsOk) toast('מחפש לוויינים – הניווט יתחיל כשיתקבל מיקום');
     keepAwake(true);
+    if (state.bgNav) state.bgNav.start(state.dest.title);
+    saveActiveNav();
     speak(state.route.maneuvers[0] ? 'מתחילים. ' + state.route.maneuvers[0].text : 'מתחילים', [33]); holdUntil = Date.now() + 1800; updateNav();
   }
+  // הניווט הפעיל נשמר, כדי שאם האפליקציה נסגרה באמצע נסיעה אפשר יהיה להמשיך
+  function saveActiveNav() {
+    if (!state.nav || !state.route) return;
+    const fin = state.via && !state.via.arrived ? state.via.final : state.route.dest;
+    const st = state.via && !state.via.arrived ? state.via.stop : null;
+    const pack = (d) => d && { title: d.title, sub: d.sub || '', lon: toLon(d.x), lat: toLat(d.y) };
+    store.set('activeNav', { t: Date.now(), dest: pack(fin), stop: pack(st) });
+  }
   function stopNav() {
+    store.set('activeNav', null);
+    if (state.bgNav) state.bgNav.stop();
     stopSim(); state.focus = null; hide($('stepFocus')); state.nav = null; state.navAlts = null; hide($('navAlts')); clearDest(); keepAwake(false); hide(stepsEl); hide(drawer); state.via = null; state.navSearch = false; hide($('alertChip')); hide($('speedSign')); hide($('speedBox')); hide($('nextChip'));
     hide($('navBanner')); hide($('navBottom')); show($('searchBar'));
     document.body.classList.remove('navigating'); cam.rot = 0; camYFrac = 0.5; requestDraw();
@@ -1957,6 +1969,7 @@
     state.follow = true; if (state.sim) state.sim.s = 0;
     updateNav(); speak((via ? 'עצירה בדרך: ' : 'מסלול חדש: ') + r.title + '. ' + (route.maneuvers[0] ? route.maneuvers[0].text : ''), [33]);
     toast((via ? 'עצירה בדרך: ' : 'יעד חדש: ') + r.title + ' · ' + fmtTime(route.time));
+    saveActiveNav();
   }
   // תחנות דלק לאורך המסלול שעוד לפנינו
   $('dFuel').onclick = () => alongRoute('fuel', 800, 'אין תחנות דלק ליד המסלול');
@@ -2458,7 +2471,7 @@
     // ---- מעקב מיקום עמיד: מנוע המיקום של המכשיר (אם יש), ואחרת של הדפדפן;
     // אם לא הגיע מיקום כמה שניות – מפעילים מחדש. גם אחרי חזרה מאפליקציה אחרת או כיבוי מסך.
     const NGeo = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Geolocation;
-    let watchId = null, useNative = !!NGeo, lastFixAt = 0, restarts = 0, lastStart = 0, gpsLost = false;
+    let watchId = null, useNative = !!NGeo, lastFixAt = 0, lastFgAt = 0, restarts = 0, lastStart = 0, gpsLost = false;
     const gotFix = () => {
       lastFixAt = Date.now(); restarts = 0;
       if (gpsLost) { gpsLost = false; if (state.nav) { SND.gpsBack(); toast('קליטת GPS חזרה'); } }
@@ -2481,12 +2494,12 @@
       if (useNative && NGeo) {
         try {
           try { const pm = await NGeo.checkPermissions(); if (pm && pm.location !== 'granted') await NGeo.requestPermissions(); } catch (e) { /* */ }
-          const id = await NGeo.watchPosition({ ...opt, enableLocationFallback: true }, (pos, err) => { if (err) onErr(err); else if (pos) { gotFix(); handle(pos, false); } });
+          const id = await NGeo.watchPosition({ ...opt, enableLocationFallback: true }, (pos, err) => { if (err) onErr(err); else if (pos) { gotFix(); lastFgAt = Date.now(); handle(pos, false); } });
           watchId = { native: true, id }; return;
         } catch (e) { useNative = false; } // אין מנוע מקומי – עוברים לדפדפן
       }
       try {
-        const id = navigator.geolocation.watchPosition((p) => { gotFix(); handle(p, false); }, onErr, opt);
+        const id = navigator.geolocation.watchPosition((p) => { gotFix(); lastFgAt = Date.now(); handle(p, false); }, onErr, opt);
         watchId = { native: false, id };
       } catch (e) { setGps('אין GPS במכשיר', 'warn'); }
     };
@@ -2514,6 +2527,31 @@
         startWatch();
       } else if (lastFixAt > lastStart && Date.now() - lastFixAt > 20000) startWatch(); // המעקב "מת" באמצע
     }, 2500);
+    // ---- ניווט ברקע: בזמן ניווט פועל "שירות ניווט" של אנדרואיד עם הודעה קבועה למעלה.
+    // כך המיקום וההנחיות ממשיכים גם כשעוברים לאפליקציה אחרת או כשהמסך כבה.
+    const BG = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BackgroundGeolocation;
+    let bgId = null, bgStarting = false;
+    state.bgNav = {
+      start: async (title) => {
+        if (!BG || bgId || bgStarting) return;
+        bgStarting = true;
+        try {
+          bgId = await BG.addWatcher({
+            backgroundTitle: 'דרך צלחה – ניווט פעיל',
+            backgroundMessage: title ? 'מנווט ל' + title : 'הניווט ממשיך גם ברקע',
+            requestPermissions: true, stale: false, distanceFilter: 0,
+          }, (loc, err) => {
+            if (err) { onErr(err); return; }
+            if (!loc) return;
+            gotFix();
+            // ברקע אין קריאות מהמעקב הרגיל, ולכן מעבירים את המיקום הזה
+            if (document.visibilityState !== 'visible' || Date.now() - lastFgAt > 3000) handle({ coords: { latitude: loc.latitude, longitude: loc.longitude, accuracy: loc.accuracy, heading: loc.bearing, speed: loc.speed }, timestamp: loc.time || Date.now() }, false);
+          });
+        } catch (e) { bgId = null; }
+        bgStarting = false;
+      },
+      stop: () => { if (BG && bgId) { try { BG.removeWatcher({ id: bgId }); } catch (e) { /* */ } } bgId = null; },
+    };
     // חזרה לאפליקציה (מאפליקציה אחרת / הדלקת מסך) – מפעילים את המיקום מחדש מיד
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastFixAt > 3000) startWatch(); });
     try { const AppP = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App; if (AppP) AppP.addListener('resume', () => { if (Date.now() - lastFixAt > 3000) startWatch(); }); } catch (e) { /* */ }
@@ -2642,6 +2680,32 @@
 
   // ---------- הפעלה ----------
   applyTheme(); resize(); startGps(); updateSun();
+  // האפליקציה נסגרה באמצע ניווט (המכשיר כבה, נסגרה בטעות)? מציעים להמשיך. בלי תשובה – ממשיכים אחרי 10 שניות
+  (function offerResume() {
+    const a = store.get('activeNav', null);
+    if (!a || !a.dest || Date.now() - a.t > 6 * 3600e3) { store.set('activeNav', null); return; }
+    const toRes = (d) => ({ x: toX(d.lon), y: toY(d.lat), title: d.title, sub: d.sub || '' });
+    const resume = () => {
+      let tries = 0;
+      const go = () => {
+        // מחכים למיקום (GPS או המיקום האחרון שנשמר) לפני חישוב המסלול
+        if (!state.me && tries++ < 30) { setTimeout(go, 1000); return; }
+        selectDest(toRes(a.dest));
+        let w = 0;
+        const start = () => {
+          if (!state.route && w++ < 20) { setTimeout(start, 300); return; }
+          if (!state.route) { toast('לא הצלחתי לחשב מסלול – אפשר לבחור את היעד מחדש'); return; }
+          startNav();
+          if (a.stop) setTimeout(() => { if (state.nav) navigateTo(toRes(a.stop), true); }, 800);
+        };
+        start();
+      };
+      go();
+    };
+    setTimeout(() => askChoice('להמשיך לנווט ל' + a.dest.title + '?', a.stop ? 'כולל העצירה ב' + a.stop.title : 'הניווט הקודם הופסק באמצע',
+      { label: 'לא, תודה', act: () => store.set('activeNav', null) },
+      { label: 'המשך ניווט', act: resume }, 10), 600);
+  })();
   if (loadingEl) loadingEl.remove();
   setInterval(() => { updateSun(); applyTheme(); }, 60e3);
   if (META.demo) {

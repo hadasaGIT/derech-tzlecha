@@ -2,6 +2,13 @@
   "appId": "il.derech.tzlecha",
   "appName": "דרך צלחה",
   "webDir": "app",
-  "server": { "androidScheme": "https", "allowNavigation": [] },
-  "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false }
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": []
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false,
+    "useLegacyBridge": true
+  }
 }
