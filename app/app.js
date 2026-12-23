@@ -1880,9 +1880,23 @@
       if ((now - nav.offSince > (moving && hDiff > 50 ? 700 : 1200) || best.d > 90) && !nav.rerouting) { nav.offSince = 0; reroute(); }
       return;
     }
-    nav.offSince = 0; nav.off = 0; nav.idx = best.i; nav.along = Math.max(nav.along, best.along);
+    nav.offSince = 0; nav.off = 0;
+    // קפיצת GPS קדימה (למשל ליד צומת, כשעומדים ברמזור): לא מתקדמים יותר ממה שהרכב באמת יכול לנסוע
+    const tNow = performance.now(), dtS = nav.lastT ? Math.min(3, (tNow - nav.lastT) / 1000) : 1;
+    nav.lastT = tNow;
+    const maxAdv = (me.speed || 0) * dtS * 1.4 + (me.speed > 3 ? 8 : 2);
+    let clamped = false;
+    if (me.src === 'gps' && best.along - nav.along > maxAdv && best.along - nav.along < 250) {
+      best.along = nav.along + maxAdv; clamped = true;
+      while (best.i > 0 && r.cum[best.i] > best.along) best.i--;
+      while (best.i < r.pts.length - 2 && r.cum[best.i + 1] < best.along) best.i++;
+    }
+    if (best.along > nav.along) { nav.along = best.along; nav.idx = best.i; }
     // הרכב מוצג על הכביש עצמו (ולא בסטייה של כמה מטרים של ה-GPS)
-    if (best.d < 25 && me.src === 'gps') {
+    if (clamped || nav.idx !== best.i) {
+      const i = nav.idx, A = r.pts[i], B = r.pts[i + 1], L = Math.max(0.01, r.cum[i + 1] - r.cum[i]), t = Math.max(0, Math.min(1, (nav.along - r.cum[i]) / L));
+      state.snap = { x: A.x + (B.x - A.x) * t, y: A.y + (B.y - A.y) * t, heading: bearing(A.x, A.y, B.x, B.y), speed: me.speed, src: 'gps' };
+    } else if (best.d < 25 && me.src === 'gps') {
       const q = projSeg(me.x, me.y, a.x, a.y, b.x, b.y);
       state.snap = { x: q.x, y: q.y, heading: segB, speed: me.speed, src: 'gps' };
     } else state.snap = null;
@@ -2076,7 +2090,7 @@
   function updateNav() {
     const r = state.route, nav = state.nav; if (!r || !nav) return;
     if (nav.voiceFor !== r) { nav.voiceFor = r; prefetchStreetVoice(r); }
-    const next = r.maneuvers.find((m) => m.dist > nav.along + 8) || r.maneuvers[r.maneuvers.length - 1];
+    const next = r.maneuvers.find((m) => m.dist > nav.along - 10) || r.maneuvers[r.maneuvers.length - 1]; // ההוראה נשארת עד שבאמת עוברים את הצומת
     nav.next = next;
     // התראה לפני כניסה לאזור מסוכן
     if (!r.dangerWarned && (r.areaA > 50 || r.areaB > 50)) {
@@ -2317,7 +2331,7 @@
   let fix = null, predRaf = null;
   function onFix(p) {
     const cur = state.me;
-    fix = { ...p, t: performance.now() };
+    fix = { ...p, t: performance.now(), prevSpeed: fix ? fix.speed : null };
     const jump = !state.nav || !cur || cur.src !== 'gps' || p.src !== 'gps' || Math.hypot(p.x - cur.x, p.y - cur.y) > 120;
     if (jump) onPosition(p);
     if (state.nav && p.src === 'gps' && !predRaf) predRaf = requestAnimationFrame(predict);
@@ -2325,8 +2339,9 @@
   function predict() {
     predRaf = null;
     if (!state.nav || !fix || state.sim || !state.me) return;
-    const dt = Math.min(1.5, (performance.now() - fix.t) / 1000);
-    const v = fix.speed > 1.5 ? fix.speed : 0, hr = (fix.heading || 0) * Math.PI / 180;
+    // ניחוש בין קריאות: רק בנסיעה ממשית, ולא יותר משנייה קדימה (כדי לא "לעבור" רמזור כשעוצרים)
+    const dt = Math.min(1.0, (performance.now() - fix.t) / 1000);
+    const v = fix.speed > 3 ? fix.speed * (fix.prevSpeed != null && fix.speed < fix.prevSpeed - 0.5 ? 0.5 : 1) : 0, hr = (fix.heading || 0) * Math.PI / 180;
     const px = fix.x + Math.sin(hr) * v * dt, py = fix.y + Math.cos(hr) * v * dt;
     const m = state.me, k = 0.35;
     const dh = ((((fix.heading || 0) - (m.heading || 0)) % 360) + 540) % 360 - 180;
