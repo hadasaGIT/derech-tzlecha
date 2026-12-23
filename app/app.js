@@ -954,7 +954,8 @@
   const state = { me: null, dest: null, route: null, nav: null, follow: true, pick: null, gpsOk: false, sim: null };
   const show = (el) => el.classList.remove('hidden'), hide = (el) => el.classList.add('hidden');
   function toast(msg, ms = 3000) { const t = $('toast'); t.textContent = msg; show(t); clearTimeout(toast.t); toast.t = setTimeout(() => hide(t), ms); }
-  function unfollow() { if (state.nav) state.follow = false; }
+  // נגיעה במפה בזמן נסיעה מפסיקה את המעקב; אחרי 10 שניות בלי נגיעה חוזרים לבד לחץ
+  function unfollow() { if (state.nav) { state.follow = false; state.autoBack = Date.now() + 10000; } }
 
   // ---------- פורמט ----------
   function fmtDist(m) {
@@ -1052,6 +1053,30 @@
     if (typeof syncDrawer === 'function') syncDrawer();
     return prev;
   }
+  // ---------- צלילי התראה: כל אירוע נשמע אחרת, כדי לזהות בלי להסתכל ----------
+  // notes: [תדר, התחלה בשניות, משך, עוצמה]
+  function tones(notes, type = 'sine') {
+    if (muted) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t0 = audioCtx.currentTime + 0.02;
+      for (const [f, dt, dur, vol = 0.3] of notes) {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.value = f; o.connect(g); g.connect(audioCtx.destination);
+        g.gain.setValueAtTime(0.0001, t0 + dt); g.gain.exponentialRampToValueAtTime(vol, t0 + dt + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + dur);
+        o.start(t0 + dt); o.stop(t0 + dt + dur + 0.02);
+      }
+    } catch (e) { /* אין שמע */ }
+  }
+  const SND = {
+    gpsLost: () => tones([[392, 0, 0.35, 0.35], [262, 0.38, 0.5, 0.35]], 'triangle'),          // שני צלילים נמוכים ויורדים
+    gpsBack: () => tones([[523, 0, 0.12, 0.25], [784, 0.13, 0.2, 0.25]]),                       // קצר ועולה
+    arrive: () => tones([[523, 0, 0.18], [659, 0.18, 0.18], [784, 0.36, 0.4]]),                 // שלושה צלילים עולים ונעימים
+    danger: () => tones([[1046, 0, 0.12, 0.4], [1046, 0.18, 0.12, 0.4], [1046, 0.36, 0.12, 0.4], [1046, 0.54, 0.3, 0.4]], 'square'), // ארבעה צפצופים חדים
+    camera: () => tones([[1319, 0, 0.08, 0.3], [1319, 0.14, 0.08, 0.3]]),                        // "טיק-טיק" גבוה
+  };
   // צליל "סטית מהדרך": שני צלילים יורדים, שונה מצליל ההתראה הרגיל
   function offRouteChime() {
     if (muted) return;
@@ -1813,12 +1838,12 @@
     });
     const best = alts[0];
     $('navAltsNote').textContent = best && best.time < curLeft - 120 ? `נמצא מסלול מהיר יותר ב-${Math.round((curLeft - best.time) / 60)} דק'` : 'המסלול הנוכחי טוב';
-    state.follow = false; fitRoute(mergedBox(state.navAlts)); show($('navAlts')); requestDraw();
+    state.follow = false; state.autoBack = 0; fitRoute(mergedBox(state.navAlts)); show($('navAlts')); requestDraw();
   };
   $('navAltsClose').onclick = closeNavAlts;
   $('dOverview').onclick = () => {
     closeDrawer();
-    if (state.follow) { state.follow = false; fitRoute(state.route); toast('תצוגת כל המסלול. לחיצה על ◎ או על כפתור המרכז מחזירה לנסיעה'); }
+    if (state.follow) { state.follow = false; state.autoBack = 0; fitRoute(state.route); toast('תצוגת כל המסלול. לחיצה על ◎ או על כפתור המרכז מחזירה לנסיעה'); }
     else { state.follow = true; followCam(); }
     requestDraw();
   };
@@ -1885,7 +1910,11 @@
 
   function onPosition(p) {
     // p: {x, y, heading, speed, src}
+    if (!isFinite(p.x) || !isFinite(p.y)) return; // קריאה פגומה – לא מאבדים את החץ
+    if (!isFinite(p.heading)) p.heading = state.me && isFinite(state.me.heading) ? state.me.heading : 0;
+    if (p.speed != null && !isFinite(p.speed)) p.speed = null;
     state.me = p;
+    if (state.nav && !state.follow && !state.focus && state.autoBack && Date.now() > state.autoBack) { state.follow = true; state.autoBack = 0; }
     if (state.nav && state.route) trackRoute();
     if (state.nav && state.follow) followCam();
     requestDraw();
@@ -2134,7 +2163,7 @@
         if (f & 12) {
           r.dangerWarned = true;
           const m = 'שימו לב: בעוד ' + sayDist(Math.max(0, r.cum[i] - nav.along)) + ' כניסה ל' + (f & 4 ? 'שטח A, אסור לישראלים' : 'שטח B, אזור מסוכן');
-          toast(m); speak(m, undefined, true);
+          toast(m, 6000); SND.danger(); setTimeout(() => speak(m, undefined, true), 900);
           break;
         }
       }
@@ -2173,10 +2202,10 @@
         nav.spoken.add(key('a'));
         if (state.via) {
           const fin = state.via.final; state.via = null;
-          speak('הגעת לעצירה. כשתהיה מוכן, ממשיכים ל' + fin.title, [31]);
+          SND.arrive(); setTimeout(() => speak('הגעת לעצירה. כשתהיה מוכן, ממשיכים ל' + fin.title, [31]), 900);
           toast('הגעת לעצירה · ממשיכים ל' + fin.title, 5000);
           setTimeout(() => { if (state.nav === nav) navigateTo(fin, false); }, 5000);
-        } else { speak('הגעת ליעד', [30]); toast('הגעת ליעד', 4000); setTimeout(() => { if (state.nav === nav) stopNav(); }, 4000); } // רק הניווט הזה, לא ניווט חדש שהתחיל בינתיים
+        } else { SND.arrive(); setTimeout(() => speak('הגעת ליעד', [30]), 900); toast('הגעת ליעד', 4000); setTimeout(() => { if (state.nav === nav) stopNav(); }, 4000); } // רק הניווט הזה, לא ניווט חדש שהתחיל בינתיים
       }
       else if (toM < far && toM > far * 0.6 && !nav.spoken.has(key('f'))) { nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', היעד יהיה לפניך', [distClip(toM), 29]); }
       return;
@@ -2216,7 +2245,7 @@
     const toA = Math.max(0, a.dist - nav.along);
     chip.textContent = ALERT[a.type].name + ' · ' + fmtDist(toA); chip.dataset.t = a.type; show(chip);
     const key = 'al' + a.dist.toFixed(0);
-    if (ALERT[a.type].say && !(opts.brief && a.type !== 1) && !nav.spoken.has(key)) { nav.spoken.add(key); speak(`בעוד ${sayDist(toA)}, ${ALERT[a.type].name}`, [a.type === 1 ? 34 : 35], true); }
+    if (ALERT[a.type].say && !(opts.brief && a.type !== 1) && !nav.spoken.has(key)) { nav.spoken.add(key); SND.camera(); setTimeout(() => speak(`בעוד ${sayDist(toA)}, ${ALERT[a.type].name}`, [a.type === 1 ? 34 : 35], true), 350); }
   }
   function drawAlertsOnMap(vx0, vx1, vy0, vy1) {
     if (cam.scale < 0.4 || !KN_) return;
@@ -2314,7 +2343,11 @@
     // ---- מעקב מיקום עמיד: מנוע המיקום של המכשיר (אם יש), ואחרת של הדפדפן;
     // אם לא הגיע מיקום כמה שניות – מפעילים מחדש. גם אחרי חזרה מאפליקציה אחרת או כיבוי מסך.
     const NGeo = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Geolocation;
-    let watchId = null, useNative = !!NGeo, lastFixAt = 0, restarts = 0, lastStart = 0;
+    let watchId = null, useNative = !!NGeo, lastFixAt = 0, restarts = 0, lastStart = 0, gpsLost = false;
+    const gotFix = () => {
+      lastFixAt = Date.now(); restarts = 0;
+      if (gpsLost) { gpsLost = false; if (state.nav) { SND.gpsBack(); toast('קליטת GPS חזרה'); } }
+    };
     const onErr = (err) => {
       state.gpsOk = false;
       const code = err && (err.code || err.message || '');
@@ -2333,12 +2366,12 @@
       if (useNative && NGeo) {
         try {
           try { const pm = await NGeo.checkPermissions(); if (pm && pm.location !== 'granted') await NGeo.requestPermissions(); } catch (e) { /* */ }
-          const id = await NGeo.watchPosition({ ...opt, enableLocationFallback: true }, (pos, err) => { if (err) onErr(err); else if (pos) { lastFixAt = Date.now(); restarts = 0; handle(pos, false); } });
+          const id = await NGeo.watchPosition({ ...opt, enableLocationFallback: true }, (pos, err) => { if (err) onErr(err); else if (pos) { gotFix(); handle(pos, false); } });
           watchId = { native: true, id }; return;
         } catch (e) { useNative = false; } // אין מנוע מקומי – עוברים לדפדפן
       }
       try {
-        const id = navigator.geolocation.watchPosition((p) => { lastFixAt = Date.now(); restarts = 0; handle(p, false); }, onErr, opt);
+        const id = navigator.geolocation.watchPosition((p) => { gotFix(); handle(p, false); }, onErr, opt);
         watchId = { native: false, id };
       } catch (e) { setGps('אין GPS במכשיר', 'warn'); }
     };
@@ -2350,6 +2383,12 @@
     // שומר: אין מיקום 15 שניות → מפעילים מחדש (ומחליפים בין מנוע המכשיר לדפדפן)
     setInterval(() => {
       if (document.visibilityState !== 'visible' || state.sim) return;
+      // באמצע ניווט, 10 שניות בלי מיקום: צליל אזהרה והודעה – אי אפשר לסמוך על המסך כרגע
+      if (state.nav && !gpsLost && lastFixAt && Date.now() - lastFixAt > 10000) {
+        gpsLost = true; SND.gpsLost();
+        const t = $('toast'); t.classList.add('off'); toast('אין קליטת GPS – המיקום על המסך לא מתעדכן', 6000);
+        setTimeout(() => t.classList.remove('off'), 6100);
+      }
       // הפעלה מחדש רק אם לא הגיע מיקום מאז ההפעלה האחרונה, ובהמתנה הולכת וגדלה (20, 40, 60 שניות...)
       // כדי לא לקטוע נעילת לוויינים ראשונה שלוקחת זמן
       const wait = Math.min(90000, 20000 * (restarts + 1));
@@ -2359,7 +2398,7 @@
         if (Date.now() - lastFixAt > 30000 && state.gpsOk) { state.gpsOk = false; setGps('מחפש לוויינים…', 'warn'); }
         startWatch();
       } else if (lastFixAt > lastStart && Date.now() - lastFixAt > 20000) startWatch(); // המעקב "מת" באמצע
-    }, 5000);
+    }, 2500);
     // חזרה לאפליקציה (מאפליקציה אחרת / הדלקת מסך) – מפעילים את המיקום מחדש מיד
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastFixAt > 3000) startWatch(); });
     try { const AppP = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App; if (AppP) AppP.addListener('resume', () => { if (Date.now() - lastFixAt > 3000) startWatch(); }); } catch (e) { /* */ }
