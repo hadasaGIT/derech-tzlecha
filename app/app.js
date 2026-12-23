@@ -154,6 +154,26 @@
     }
   }
 
+  // כיוון היציאה מתחילת כל קטע וכיוון ההגעה לסופו – כדי לזהות סיבוב לאחור (פרסה) בצומת
+  const eB0 = new Int16Array(NE), eB1 = new Int16Array(NE);
+  const brg = (g1, g2) => Math.round(Math.atan2(X[g2] - X[g1], Y[g2] - Y[g1]) * 180 / Math.PI);
+  for (let e = 0; e < NE; e++) { const a = eGs[e], b = eGe[e], st = b > a ? 1 : -1; eB0[e] = brg(a, a + st); eB1[e] = brg(b - st, b); }
+  // תוספת זמן לפי חדות הפנייה: כמעט-פרסה (גם דרך שני מסלולים של כביש מפוצל) יקרה מאוד
+  let turnHeading = null; // כיוון הנסיעה בזמן חישוב (רק כשנוסעים)
+  const bd = (x, y) => Math.abs(((x - y) % 360 + 540) % 360 - 180);
+  const turnCost = (pe, e) => {
+    if (pe < 0) return pe === -2 && turnHeading != null && bd(eB0[e], turnHeading) > 150 ? 120 : 0;
+    const d = bd(eB0[e], eB1[pe]);
+    if (d > 150) return 120;
+    // שתי פניות צמודות לאותו צד שהופכות כיוון (חציית אי תנועה / כביש מפוצל) = פרסה
+    if (eLen[pe] < 60 && d > 45) {
+      const src = S.gNode[eGs[pe]], ppe = src >= 0 ? pget(src) : -1;
+      if (ppe >= 0 && bd(eB0[e], eB1[ppe]) > 150) return 120;
+      if (ppe === -2 && turnHeading != null && bd(eB0[e], turnHeading) > 150) return 120; // מיד אחרי נקודת ההתחלה
+
+    }
+    return d > 120 ? 15 : 0;
+  };
   // כביש מתפתל איטי יותר: יחס בין אורך הקטע לקו האווירי שבין קצותיו
   const eSlow = new Float32Array(NE);
   for (let n = 0; n < NN; n++) for (let e = eOff[n]; e < eOff[n + 1]; e++) {
@@ -200,7 +220,8 @@
     const qx = ax + t * dx, qy = ay + t * dy;
     return { t, x: qx, y: qy, d: Math.hypot(px - qx, py - qy) };
   }
-  function nearestSegment(px, py, maxR = 400, filter) {
+  // heading (אופציונלי): בכביש עם שני מסלולים נפרדים, או בצומת – מעדיפים את הקטע שנוסעים בו בכיוון הנכון
+  function nearestSegment(px, py, maxR = 400, filter, heading) {
     let best = null;
     const cx = Math.floor(px / CELL), cy = Math.floor(py / CELL), R = Math.ceil(maxR / CELL);
     for (let r = 0; r <= R; r++) {
@@ -211,10 +232,17 @@
           const wi = wayOfG[g];
           if (filter && !filter(WAYS[wi])) continue;
           const p = projSeg(px, py, X[g], Y[g], X[g + 1], Y[g + 1]);
-          if (!best || p.d < best.d) best = { way: wi, g, t: p.t, x: p.x, y: p.y, d: p.d };
+          let score = p.d;
+          if (heading != null) {
+            const w = WAYS[wi], sb = Math.atan2(X[g + 1] - X[g], Y[g + 1] - Y[g]) * 180 / Math.PI;
+            const df = (b) => Math.abs(((heading - b) % 360 + 540) % 360 - 180);
+            const dir = w.oneway === 1 ? df(sb) : w.oneway === -1 ? df(sb + 180) : Math.min(df(sb), df(sb + 180));
+            if (dir > 60) score += 35; // נוסעים בכיוון אחר – כנראה הקטע הזה לא שלנו
+          }
+          if (!best || score < best.score) best = { way: wi, g, t: p.t, x: p.x, y: p.y, d: p.d, score };
         }
       }
-      if (best && best.d < r * CELL) break;
+      if (best && best.score < r * CELL) break;
     }
     return best && best.d <= maxR ? best : null;
   }
@@ -255,7 +283,7 @@
     if (opts.avoidToll && w.flags & 1) c *= 8;                // כביש אגרה
     if (opts.avoidA && w.flags & 4) c *= 200;                  // שטח A, חברון H1, עזה – אסור לכניסה
     if (opts.avoidA && w.flags & 8) c *= 40;                   // שטח B – מסוכן
-    if (opts.avoidA && w.flags & 16) c *= 2.5;                 // ליד כפרים ערביים – עדיף לעקוף
+    if (opts.avoidA && w.flags & 16 && !isFast(w.cls)) c *= 2.5; // ליד כפרים ערביים – עדיף לעקוף (לא כבישים מהירים/ראשיים מגודרים)
     return c;
   }
   const drivable = (w) => !(w.flags & 2) || opts.allowBus;
@@ -273,7 +301,8 @@
   const pget = (n) => (SS[n] === sgen ? SP[n] : -1);
   const gset = (n, c, e) => { SS[n] = sgen; SG[n] = c; SP[n] = e; };
   function computeRoute(from, to, heading, avoid) {
-    const s = nearestSegment(from.x, from.y, 600, drivable);
+    turnHeading = (from.speed || 0) > 2 && heading != null ? heading : null;
+    const s = nearestSegment(from.x, from.y, 600, drivable, (from.speed || 0) > 2 ? heading : null);
     const d = nearestSegment(to.x, to.y, 600, (w) => drivable(w) && !isFast(w.cls));
     if (!s || !d) return null;
     const sp = onPiece(s), dp = onPiece(d);
@@ -286,7 +315,8 @@
     if (heading != null) {
       const segB = Math.atan2(X[s.g + 1] - X[s.g], Y[s.g + 1] - Y[s.g]) * 180 / Math.PI;
       const diff = Math.abs(((heading - segB) % 360 + 540) % 360 - 180);
-      pen = diff < 90 ? [0, 60] : [60, 0];
+      const ut = (from.speed || 0) > 2 ? 900 : 60; // בנסיעה: אסור להתחיל בפרסה באמצע הרחוב
+      pen = diff < 90 ? [0, ut] : [ut, 0];
     }
     const seedFrom = new Map(); // צומת -> 'B' (קדימה) או 'A' (אחורה)
     const seed = (n, cost, dir) => { if (cost < gget(n)) { gset(n, cost, -2); seedFrom.set(n, dir); heap.push(cost + h(n), n); } };
@@ -308,8 +338,10 @@
       if (f - h(u) > gu + 1e-6) continue;
       const tg = targets.get(u);
       if (tg) { const c = gu + tg.c; if (c < best) { best = c; bestNode = u; direct = false; } }
+      const pe = pget(u), deg = eOff[u + 1] - eOff[u];
       for (let e = eOff[u]; e < eOff[u + 1]; e++) {
-        let ec = edgeCost(eLen[e], WAYS[eWay[e]]) * eSlow[e] + junctionCost(u);
+        if (pe >= 0 && deg > 1 && edgeKey(e) === edgeKey(pe)) continue; // בלי פרסה בצומת: לא חוזרים באותו קטע
+        let ec = edgeCost(eLen[e], WAYS[eWay[e]]) * eSlow[e] + junctionCost(u) + turnCost(pe, e);
         if (avoid) { const k = avoid.get(Math.min(eGs[e], eGe[e])); if (k) ec *= k; } // מסלול חלופי: מעדיפים כבישים אחרים
         const v = eTo[e], c = gu + ec;
         if (c < gget(v)) { gset(v, c, e); heap.push(c + h(v), v); }
@@ -1845,7 +1877,8 @@
   // חזרה מהירה למסלול: מחפשים רק בסביבה הקרובה את הדרך הכי טובה לחזור למסלול
   // בטווח של כמה ק"מ קדימה. זה לוקח אלפיות שנייה במקום חיפוש בכל הארץ.
   function rejoinRoute(from, heading, old, idx) {
-    const s = nearestSegment(from.x, from.y, 300, drivable);
+    turnHeading = (from.speed || 0) > 2 && heading != null ? heading : null;
+    const s = nearestSegment(from.x, from.y, 300, drivable, (from.speed || 0) > 2 ? heading : null);
     if (!s) return null;
     const sp = onPiece(s), sw = WAYS[s.way];
     const targets = new Map();
@@ -1863,7 +1896,8 @@
     if (heading != null) {
       const segB = Math.atan2(X[s.g + 1] - X[s.g], Y[s.g + 1] - Y[s.g]) * 180 / Math.PI;
       const diff = Math.abs(((heading - segB) % 360 + 540) % 360 - 180);
-      pen = diff < 90 ? [0, 60] : [60, 0]; // פרסה עולה זמן
+      const ut = (from.speed || 0) > 2 ? 900 : 60; // בנסיעה: אסור להתחיל בפרסה באמצע הרחוב
+      pen = diff < 90 ? [0, ut] : [ut, 0];
     }
     const seed = (n, cost, dir) => { if (cost < gget(n)) { gset(n, cost, -2); seedFrom.set(n, dir); heap.push(cost, n); } };
     if (sw.oneway !== -1) seed(sp.B, edgeCost(sp.len - sp.at, sw) + pen[0], 'B');
@@ -1875,8 +1909,10 @@
       if (gu >= best || ++popped > 60000) break;
       const tg = targets.get(u);
       if (tg) { const c = gu + tg.rem - remMin; if (c < best) { best = c; bestNode = u; } }
+      const pe = pget(u), deg = eOff[u + 1] - eOff[u];
       for (let e = eOff[u]; e < eOff[u + 1]; e++) {
-        const v = eTo[e], c = gu + edgeCost(eLen[e], WAYS[eWay[e]]) * eSlow[e] + junctionCost(u);
+        if (pe >= 0 && deg > 1 && edgeKey(e) === edgeKey(pe)) continue; // בלי פרסה בצומת
+        const v = eTo[e], c = gu + edgeCost(eLen[e], WAYS[eWay[e]]) * eSlow[e] + junctionCost(u) + turnCost(pe, e);
         if (c < gget(v)) { gset(v, c, e); heap.push(c, v); }
       }
     }
@@ -1899,6 +1935,7 @@
     for (let i = t.i + 1; i < old.pts.length; i++) pts.push(old.pts[i]);
     const r = buildRoute(pts, old.dest);
     r.edges = edges.concat(old.edges || []);
+    r.rejoined = true;
     return r;
   }
   function reroute(forced) {
@@ -1914,6 +1951,19 @@
     state.route = r; nav.along = 0; nav.idx = 0; nav.off = 0; nav.offSince = 0; nav.spoken = new Set(); state.snap = null;
     toast('מסלול עודכן'); speak('מחשב מסלול מחדש', [32]);
     updateNav();
+    // חזרה מהירה למסלול הישן לא תמיד הכי טובה: מחשבים ברקע מסלול מלא מהמקום הנוכחי
+    // ואם הוא מהיר יותר – עוברים אליו (בלי לשלוח לחזור אחורה)
+    if (r.rejoined) {
+      const mine = r;
+      setTimeout(() => {
+        if (state.route !== mine || !state.nav || !state.me) return;
+        const full = computeRoute(state.me, mine.dest, state.me.heading);
+        if (full && state.route === mine && full.time < mine.time - 20) {
+          state.route = full; nav.along = 0; nav.idx = 0; nav.off = 0; nav.offSince = 0; nav.spoken = new Set(); state.snap = null;
+          toast('נמצא מסלול מהיר יותר'); updateNav();
+        }
+      }, 50);
+    }
   }
   // סמל פנייה לפי הזווית האמיתית בצומת (ולא סמל קבוע לכל סוג)
   function iconSvg(m) {
@@ -2192,13 +2242,55 @@
       }
       updateSun();
     };
+    // ---- מעקב מיקום עמיד: מנוע המיקום של המכשיר (אם יש), ואחרת של הדפדפן;
+    // אם לא הגיע מיקום כמה שניות – מפעילים מחדש. גם אחרי חזרה מאפליקציה אחרת או כיבוי מסך.
+    const NGeo = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Geolocation;
+    let watchId = null, useNative = !!NGeo, lastFixAt = 0, restarts = 0;
+    const onErr = (err) => {
+      state.gpsOk = false;
+      const code = err && (err.code || err.message || '');
+      if (code === 1 || /denied|permission/i.test(String(code))) setGps('אין הרשאת מיקום – יש לאשר בהגדרות המכשיר', 'warn');
+      else if (code === 2 || /disabled|unavailable|not enabled/i.test(String(code))) setGps('המיקום כבוי במכשיר – יש להדליק אותו', 'warn');
+      else setGps('מחפש לוויינים…', 'warn');
+    };
+    const stopWatch = () => {
+      if (watchId == null) return;
+      try { if (watchId.native) NGeo.clearWatch({ id: watchId.id }); else navigator.geolocation.clearWatch(watchId.id); } catch (e) { /* */ }
+      watchId = null;
+    };
+    const startWatch = async () => {
+      stopWatch();
+      const opt = { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 };
+      if (useNative && NGeo) {
+        try {
+          try { const pm = await NGeo.checkPermissions(); if (pm && pm.location !== 'granted') await NGeo.requestPermissions(); } catch (e) { /* */ }
+          const id = await NGeo.watchPosition({ ...opt, enableLocationFallback: true }, (pos, err) => { if (err) onErr(err); else if (pos) { lastFixAt = Date.now(); handle(pos, false); } });
+          watchId = { native: true, id }; return;
+        } catch (e) { useNative = false; } // אין מנוע מקומי – עוברים לדפדפן
+      }
+      try {
+        const id = navigator.geolocation.watchPosition((p) => { lastFixAt = Date.now(); handle(p, false); }, onErr, opt);
+        watchId = { native: false, id };
+      } catch (e) { setGps('אין GPS במכשיר', 'warn'); }
+    };
     try {
       // מיקום מהיר מהמטמון של המכשיר (בלי לחכות לנעילת לוויינים)
       navigator.geolocation.getCurrentPosition((p) => handle(p, true), () => {}, { enableHighAccuracy: false, maximumAge: Infinity, timeout: 3000 });
-      navigator.geolocation.watchPosition((p) => handle(p, false),
-        () => { state.gpsOk = false; setGps('מחפש לוויינים…', 'warn'); },
-        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
-    } catch (e) { setGps('אין GPS במכשיר', 'warn'); }
+    } catch (e) { /* */ }
+    startWatch();
+    // שומר: אין מיקום 15 שניות → מפעילים מחדש (ומחליפים בין מנוע המכשיר לדפדפן)
+    setInterval(() => {
+      if (document.visibilityState !== 'visible' || state.sim) return;
+      if (Date.now() - lastFixAt > 15000) {
+        restarts++;
+        if (NGeo && restarts % 2 === 0) useNative = !useNative;
+        if (Date.now() - lastFixAt > 30000 && state.gpsOk) { state.gpsOk = false; setGps('מחפש לוויינים…', 'warn'); }
+        startWatch();
+      }
+    }, 5000);
+    // חזרה לאפליקציה (מאפליקציה אחרת / הדלקת מסך) – מפעילים את המיקום מחדש מיד
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { lastFixAt = Math.min(lastFixAt, Date.now() - 16000); startWatch(); } });
+    try { const AppP = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App; if (AppP) AppP.addListener('resume', () => startWatch()); } catch (e) { /* */ }
   }
   // בין קריאות GPS (בערך פעם בשנייה) המיקום "נחזה" לפי המהירות והכיוון,
   // כך שהרכב על המסך נמצא איפה שהרכב באמת נמצא עכשיו – בלי פיגור של שנייה.
