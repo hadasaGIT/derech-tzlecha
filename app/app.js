@@ -49,7 +49,18 @@
     }
     const total = Number(res.headers.get('Content-Length')) || 0;
     if (!res.body || !res.body.getReader) return res.arrayBuffer();
-    const reader = res.body.getReader(), parts = []; let got = 0;
+    const reader = res.body.getReader();
+    if (total) {
+      // הגודל ידוע: כותבים ישר למקום אחד, בלי עותק נוסף של כל המפה (חוסך ~50 מגה בזמן הטעינה)
+      const u8 = new Uint8Array(total); let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read(); if (done) break;
+        if (got + value.length > total) { const n = new Uint8Array(Math.max(got + value.length, total * 1.1 | 0)); n.set(u8.subarray(0, got)); return finishGrow(n, got, value, reader); }
+        u8.set(value, got); got += value.length; setLoadPct(got / total);
+      }
+      return got === total ? u8.buffer : u8.slice(0, got).buffer;
+    }
+    const parts = []; let got = 0;
     for (;;) {
       const { done, value } = await reader.read(); if (done) break;
       parts.push(value); got += value.length;
@@ -57,6 +68,12 @@
     }
     const u8 = new Uint8Array(got); let o = 0; for (const p of parts) { u8.set(p, o); o += p.length; }
     return u8.buffer;
+  }
+  async function finishGrow(u8, got, first, reader) { // Content-Length שגוי – ממשיכים בזהירות
+    const parts = [first]; let extra = first.length;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); extra += value.length; }
+    const out = new Uint8Array(got + extra); out.set(u8.subarray(0, got)); let o = got; for (const p of parts) { out.set(p, o); o += p.length; }
+    return out.buffer;
   }
   function parseMap(buf) {
     const dv = new DataView(buf);
@@ -95,8 +112,10 @@
   const KX = 111320 * Math.cos(LAT0 * Math.PI / 180), KY = 110540;
   const toX = (lo) => (lo - LON0) * KX, toY = (la) => (la - LAT0) * KY;
   const toLon = (x) => x / KX + LON0, toLat = (y) => y / KY + LAT0;
-  const X = new Float32Array(G), Y = new Float32Array(G);
-  for (let g = 0; g < G; g++) { X[g] = toX(S.gLon[g] / 1e6); Y[g] = toY(S.gLat[g] / 1e6); }
+  // חיסכון בזיכרון: המטרים נכתבים במקום המעלות, באותו זיכרון (4 בתים לכל ערך) – אחרי זה לא צריך את המעלות
+  const X = new Float32Array(S.gLon.buffer, S.gLon.byteOffset, G), Y = new Float32Array(S.gLat.buffer, S.gLat.byteOffset, G);
+  for (let g = 0; g < G; g++) { const lo = S.gLon[g], la = S.gLat[g]; X[g] = toX(lo / 1e6); Y[g] = toY(la / 1e6); }
+  S.gLon = null; S.gLat = null;
 
   const isLink = (c) => /_link$/.test(CLASSES[c]);
   const isMotorway = (c) => CLASSES[c] === 'motorway' || CLASSES[c] === 'motorway_link';
@@ -114,14 +133,13 @@
       if (X[g] < x0) x0 = X[g]; if (X[g] > x1) x1 = X[g]; if (Y[g] < y0) y0 = Y[g]; if (Y[g] > y1) y1 = Y[g];
       vCum[g] = g === g0 ? 0 : vCum[g - 1] + Math.hypot(X[g] - X[g - 1], Y[g] - Y[g - 1]);
     }
-    WAYS[i] = { cls: S.wayCls[i], name: S.wayName[i], oneway: S.wayOneway[i], speed: S.waySpeed[i], rb: S.wayRb[i], city: S.wayCity[i], flags: S.wayFlags ? S.wayFlags[i] : 0, max: S.wayMax ? S.wayMax[i] : 0, dest: S.wayDest ? S.wayDest[i] : 0, g0, g1, x0, y0, x1, y1 };
+    WAYS[i] = { cls: S.wayCls[i], name: S.wayName[i], oneway: S.wayOneway[i], speed: S.waySpeed[i], rb: S.wayRb[i], city: S.wayCity[i], flags: S.wayFlags ? S.wayFlags[i] : 0, max: S.wayMax ? S.wayMax[i] : 0, dest: S.wayDest ? S.wayDest[i] : 0, g0, g1, x0: Math.floor(x0), y0: Math.floor(y0), x1: Math.ceil(x1), y1: Math.ceil(y1), rank: 0, width: 0, fill: null, casing: null }; // מספרים שלמים, וכל השדות מראש – חוסך זיכרון
     if (S.waySpeed[i] > maxSpeed) maxSpeed = S.waySpeed[i];
   }
 
   // ---------- גרף כבישים (CSR) ----------
   let NN = 0; for (let g = 0; g < G; g++) if (S.gNode[g] >= NN) NN = S.gNode[g] + 1;
   const nodeX = new Float32Array(NN), nodeY = new Float32Array(NN);
-  const pS = new Int32Array(G), pE = new Int32Array(G); // תחילת וסוף הקטע שבין שני צמתים, לכל נקודה
   const deg = new Uint32Array(NN + 1);
   for (let i = 0; i < NW; i++) {
     const w = WAYS[i]; let last = w.g0;
@@ -129,14 +147,12 @@
       const n = S.gNode[g];
       if (n >= 0) { nodeX[n] = X[g]; nodeY[n] = Y[g]; }
       if (g > w.g0 && n >= 0) {
-        for (let q = last; q < g; q++) { pS[q] = last; pE[q] = g; }
         const a = S.gNode[last], b = n;
         if (w.oneway !== -1) deg[a]++;
         if (w.oneway !== 1) deg[b]++;
         last = g;
       }
     }
-    pS[w.g1 - 1] = pS[Math.max(w.g0, w.g1 - 2)]; pE[w.g1 - 1] = w.g1 - 1;
   }
   const eOff = new Uint32Array(NN + 1);
   for (let n = 0; n < NN; n++) eOff[n + 1] = eOff[n] + deg[n];
@@ -289,7 +305,10 @@
   const drivable = (w) => !(w.flags & 2) || opts.allowBus;
   // מיקום נקודה על קטע הגרף שלה
   function onPiece(s) {
-    const g0 = pS[s.g], g1 = pE[s.g];
+    // הצמתים שמשני צידי הנקודה, על אותו כביש (מחושב כשצריך, במקום לשמור לכל נקודה במפה)
+    const w = WAYS[wayOfG[s.g]];
+    let g0 = s.g; while (g0 > w.g0 && S.gNode[g0] < 0) g0--;
+    let g1 = s.g + 1; while (g1 < w.g1 - 1 && S.gNode[g1] < 0) g1++;
     const at = vCum[s.g] + s.t * (vCum[s.g + 1] - vCum[s.g]) - vCum[g0];
     return { A: S.gNode[g0], B: S.gNode[g1], g0, g1, at, len: vCum[g1] - vCum[g0] };
   }
@@ -664,17 +683,19 @@
   }
 
   // הכנה לציור: דרגה ורוחב לכל כביש, אינדקס מרחבי גס, ומטמון של צורות (Path2D)
+  // פונקציית צבע אחת משותפת לכל סוג כביש (ולא פונקציה נפרדת לכל אחד מ-300 אלף הכבישים – חוסך זיכרון)
+  const FILLFN = {};
   for (const w of WAYS) {
     const rs = roadStyle(w.cls, STY.day); w.rank = rs.rank; w.width = rs.width;
-    const cls = w.cls; w.fill = (st) => roadStyle(cls, st).fill;
+    const key = w.cls;
+    if (!FILLFN[key]) { const f = { day: roadStyle(key, STY.day).fill, night: roadStyle(key, STY.night).fill }; FILLFN[key] = (st) => (st === STY.night ? f.night : f.day); }
+    w.fill = FILLFN[key];
   }
-  const FILLS = {};
-  for (const w of WAYS) { const key = w.cls; if (!FILLS[key]) FILLS[key] = { day: roadStyle(key, STY.day).fill, night: roadStyle(key, STY.night).fill }; const f = FILLS[key]; w.fill = (st) => (st === STY.night ? f.night : f.day); }
   // כבישים באזורים מסוכנים צבועים באדום (שטח A) ובכתום-אדום (שטח B)
   const DANGER = { 4: { day: '#EF5350', night: '#9B3434', cday: '#B71C1C', cnight: '#5A1515' }, 8: { day: '#FF8A65', night: '#8E4A30', cday: '#D84315', cnight: '#4E2414' } };
   for (const w of WAYS) {
     const d = w.flags & 4 ? DANGER[4] : w.flags & 8 ? DANGER[8] : null;
-    if (d) { w.fill = (st) => (st === STY.night ? d.night : d.day); w.casing = (st) => (st === STY.night ? d.cnight : d.cday); }
+    if (d) { w.fill = d.fillFn || (d.fillFn = (st) => (st === STY.night ? d.night : d.day)); w.casing = d.casFn || (d.casFn = (st) => (st === STY.night ? d.cnight : d.cday)); }
   }
   const MAJOR = []; WAYS.forEach((w, i) => { if (w.rank >= 6) MAJOR.push(i); });
   const WCELL = 2000, wayGrid = new Map();
