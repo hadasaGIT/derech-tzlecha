@@ -339,7 +339,9 @@ body.night .nearBox { color: #FDBA74; }
 /* עצירה בדרך */
 #viaChip { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 8px; padding: 8px 12px; border-radius: 14px; border: 0; background: #FFF1DC; color: #7A4300; font: inherit; font-size: 15px; text-align: right; }
 #viaChip svg { width: 24px; height: 24px; flex: none; }
-#viaChip span:first-of-type { flex: 1; }
+#viaChip .viaTxt { flex: 1; font-weight: 700; }
+#viaChip .viaX { pointer-events: none; }
+#viaChip > svg { pointer-events: none; }
 #viaChip .viaX { opacity: .6; font-size: 14px; }
 body.night #viaChip { background: #3A2A10; color: #FFC979; }
 .step.viaStep { background: #FFF6E8; }

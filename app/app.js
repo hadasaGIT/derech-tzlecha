@@ -2296,8 +2296,13 @@
     $('remTime').textContent = fmtTime(totT); $('remDist').textContent = fmtDist(totD);
     $('etaTime').textContent = hhmm(new Date(Date.now() + totT * 1000));
     const vc = $('viaChip');
-    if (state.via && !state.via.arrived) { vc.innerHTML = VIA_ICON + '<span>עצירה: <b></b> · בעוד ' + fmtTime(remT) + '</span><span class="viaX">✕</span>'; vc.querySelector('b').textContent = state.via.stop.title; show(vc); }
-    else hide(vc);
+    if (state.via && !state.via.arrived) {
+      // בונים פעם אחת ומעדכנים רק את הטקסט – אם מחליפים את האלמנט באמצע נגיעה, הלחיצה הולכת לאיבוד
+      if (!vc.firstChild) vc.innerHTML = VIA_ICON + '<span class="viaTxt"></span><span class="viaX">✕</span>';
+      const t = 'עצירה: ' + state.via.stop.title + ' · בעוד ' + fmtTime(remT), el = vc.querySelector('.viaTxt');
+      if (el.textContent !== t) el.textContent = t;
+      show(vc);
+    } else hide(vc);
     updateAlerts();
     if (!stepsEl.classList.contains('hidden') && Date.now() - stepsShownAt > 1000) renderSteps();
     // הנחיות קוליות
