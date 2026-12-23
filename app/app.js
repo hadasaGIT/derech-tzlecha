@@ -1773,7 +1773,8 @@
   $('navShade').onclick = closeDrawer;
   // ---------- סגירת חלונות: בנגיעה במפה או בכפתור "אחורה" ----------
   // byMap: נגיעה במפה – לא סוגרת את ההגדרות ולא את כרטיס היעד (נגיעה שם בוחרת נקודה אחרת)
-  $('viaChip').onclick = () => {
+  $('viaChip').onclick = (e) => {
+    e.stopPropagation(); // לא לפתוח את תפריט הנסיעה שמתחת
     if (!state.via || state.via.arrived) return;
     askConfirm('לבטל את העצירה ב' + state.via.stop.title + '?', 'בטל עצירה', () => { const fin = state.via.final; state.via = null; navigateTo(fin, false); });
   };
