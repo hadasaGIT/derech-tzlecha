@@ -167,6 +167,12 @@
       <div class="secTitle">קול</div>
       <div class="card">
         <label class="srow"><span class="stext"><span class="slabel">הנחיה קולית</span><span class="ssub">עובד בלי אינטרנט</span></span><input type="checkbox" role="switch" class="switch" id="optVoice"></label>
+        <div class="srow vsRow"><span class="stext"><span class="slabel">צלילים בנסיעה</span><span class="ssub">אפשר להחליף גם בכפתור הקול שבצד המסך</span></span></div>
+        <div class="segmented vsSeg sndSeg" role="radiogroup" aria-label="צלילים בנסיעה">
+          <button role="radio" data-snd="mute">שקט</button>
+          <button role="radio" data-snd="alerts">התראות בלבד</button>
+          <button role="radio" data-snd="voice">קול מלא</button>
+        </div>
         <label class="srow"><span class="stext"><span class="slabel">הנחיה מקוצרת</span><span class="ssub">משפט אחד לכל פנייה</span></span><input type="checkbox" role="switch" class="switch" id="optBrief"></label>
         <div class="srow vsRow"><span class="stext"><span class="slabel">איזה קול</span><span class="ssub" id="devVoiceStatus">בודק אם יש קול עברי במכשיר…</span></span></div>
         <div class="segmented vsSeg" role="radiogroup" aria-label="מקור הקול">

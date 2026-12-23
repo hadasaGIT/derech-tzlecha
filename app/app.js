@@ -580,7 +580,7 @@
   }
 
   // ---------- הגדרות ----------
-  const opts = Object.assign({ voice: true, theme: 'auto', avoidHw: false, avoidToll: false, avoidA: true, allowBus: false, voiceSrc: 'auto', alerts: true, sim: !!META.demo, simSpeed: 3 }, store.get('opts', {}));
+  const opts = Object.assign({ voice: true, theme: 'auto', avoidHw: false, avoidToll: false, avoidA: true, allowBus: false, voiceSrc: 'auto', sound: 'voice', alerts: true, sim: !!META.demo, simSpeed: 3 }, store.get('opts', {}));
   function saveOpts() { store.set('opts', opts); }
 
   let isNight = document.body.classList.contains('night');
@@ -1031,12 +1031,32 @@
   $('zmanimClose').addEventListener('click', () => hide($('zmanimPanel')));
 
   // ---------- קול ----------
-  let muted = false, heVoice = null, warnedVoice = false, audioCtx = null;
+  let muted = opts.sound === 'mute', heVoice = null, warnedVoice = false, audioCtx = null;
   function pickVoice() { try { const vs = speechSynthesis.getVoices(); heVoice = vs.find((v) => /^he|^iw/i.test(v.lang)) || null; } catch (e) { heVoice = null; } }
   if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  // ---------- מצב צלילים: קול מלא / התראות בלבד / שקט ----------
+  // עוצר מיד כל מה שמושמע עכשיו (לא מחכים לסוף ההוראה)
+  function stopAllSound() {
+    try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { /* */ }
+    try { clipQueue = []; holdUntil = 0; if (clipAudio) { clipAudio.pause(); clipAudio.currentTime = 0; } } catch (e) { /* */ }
+    try { if (nativeTTS) nativeTTS('stop', {}).catch(() => {}); } catch (e) { /* */ }
+    try { if (audioCtx && audioCtx.state === 'running') { audioCtx.suspend(); } } catch (e) { /* */ }
+  }
+  const SOUND_NAMES = { voice: 'קול מלא', alerts: 'התראות בלבד', mute: 'שקט' };
+  function setSound(mode) {
+    if (!SOUND_NAMES[mode]) mode = 'voice';
+    const prev = opts.sound; opts.sound = mode; muted = mode === 'mute'; saveOpts();
+    if (mode !== 'voice') stopAllSound(); // גם במעבר ל"התראות בלבד" – ההוראה הנוכחית נעצרת מיד
+    if (mode !== 'mute') { try { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) { /* */ } }
+    for (const b of document.querySelectorAll('.sndSeg button')) b.setAttribute('aria-checked', String(b.dataset.snd === mode));
+    if (typeof syncDrawer === 'function') syncDrawer();
+    return prev;
+  }
   // צליל "סטית מהדרך": שני צלילים יורדים, שונה מצליל ההתראה הרגיל
   function offRouteChime() {
+    if (muted) return;
     try {
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
       const t0 = audioCtx.currentTime;
       [[988, 0], [659, 0.22]].forEach(([f, dt]) => {
@@ -1049,6 +1069,7 @@
     } catch (e) { /* אין שמע */ }
   }
   function beep() {
+    if (muted) return;
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
       const o = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -1195,8 +1216,10 @@
     if (m.type === 'slight-left') return 15;
     return null;
   }
-  function speak(text, clips) {
+  // isAlert: התראה (סטייה, מצלמה, מהירות, אזור מסוכן) – נשמעת גם במצב "התראות בלבד"
+  function speak(text, clips, isAlert) {
     if (!opts.voice || muted) return;
+    if (opts.sound === 'alerts' && !isAlert) return;
     if (text && useDeviceVoice()) { speakDevice(text, clips); return; }
     if (hasClips && clips && clips.every((c) => c != null)) { playClips(clips); return; }
     if (nativeTTS && nativeHe !== false) {
@@ -1212,12 +1235,12 @@
   $('listenAll').onclick = () => {
     if (!hasClips) { toast('אין קובצי קול באפליקציה'); return; }
     const all = Array.from({ length: 37 }, (_, i) => i + 1);
-    const was = muted; muted = false; const v = opts.voice; opts.voice = true; speak('', all); muted = was; opts.voice = v;
+    const was = muted; muted = false; const v = opts.voice; opts.voice = true; speak('', all, true); muted = was; opts.voice = v;
     toast('משמיע את כל 37 המשפטים', 4000);
   };
   $('testVoice').onclick = () => {
     warnedVoice = false; const was = muted; muted = false; const v = opts.voice; opts.voice = true;
-    speak('בדיקת קול. בעוד מאה מטר, פנה ימינה לרחוב רבי עקיבא', noa && noa.streets['רבי עקיבא'] ? [37, 1, 12, 's:רבי עקיבא'] : [37, 1, 12]);
+    speak('בדיקת קול. בעוד מאה מטר, פנה ימינה לרחוב רבי עקיבא', noa && noa.streets['רבי עקיבא'] ? [37, 1, 12, 's:רבי עקיבא'] : [37, 1, 12], true);
     muted = was; opts.voice = v;
     if (nativeTTS && nativeHe === false) voiceHelp();
   };
@@ -1658,7 +1681,10 @@
     hide($('destCard')); hide($('searchBar')); hideResults(); hide($('toast'));
     show($('navBanner')); show($('navBottom')); show($('speedBox'));
     document.body.classList.remove('hasCard'); document.body.classList.add('navigating');
-    if (opts.sim || !state.gpsOk) startSim();
+    // נסיעת הדגמה רק כשבחרו בה, או בתצוגה בדפדפן; באפליקציה המותקנת לעולם לא "נוסעים" לבד – מחכים ל-GPS
+    const nativeApp = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    if (opts.sim || (!state.gpsOk && !nativeApp)) startSim();
+    else if (!state.gpsOk) toast('מחפש לוויינים – הניווט יתחיל כשיתקבל מיקום');
     keepAwake(true);
     speak(state.route.maneuvers[0] ? 'מתחילים. ' + state.route.maneuvers[0].text : 'מתחילים', [33]); holdUntil = Date.now() + 1800; updateNav();
   }
@@ -1680,9 +1706,13 @@
   const drawer = $('navDrawer');
   const setLbl = (id, t) => { $(id).querySelector('.dLbl').textContent = t; };
   function syncDrawer() {
-    setLbl('dVoice', muted ? 'מושתק' : 'קול');
-    $('dVoice').querySelector('.dIco').innerHTML = `<svg viewBox="0 0 24 24"><path d="${muted ? 'M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6' : 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11'}"/></svg>`;
-    $('dVoice').classList.toggle('on', muted);
+    const sm = opts.sound || 'voice';
+    setLbl('dVoice', sm === 'voice' ? 'קול' : sm === 'alerts' ? 'התראות' : 'שקט');
+    const ICO = { voice: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11',
+      alerts: 'M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0',
+      mute: 'M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6' };
+    $('dVoice').querySelector('.dIco').innerHTML = `<svg viewBox="0 0 24 24"><path d="${ICO[sm]}"/></svg>`;
+    $('dVoice').classList.toggle('on', sm !== 'voice');
     setLbl('dOverview', state.follow ? 'לראות את כל המסלול' : 'לחזור לתצוגת נסיעה');
     $('dParking').disabled = !PLACES.some((p) => p.type === 'parking');
     $('dFuel').disabled = !PLACES.some((p) => p.type === 'fuel');
@@ -1726,10 +1756,14 @@
       g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
     }
   }
+  // לחיצה עוברת בין המצבים: קול מלא → התראות בלבד → שקט → קול מלא
   $('dVoice').onclick = () => {
-    muted = !muted; if (muted && 'speechSynthesis' in window) speechSynthesis.cancel();
-    syncDrawer(); toast(muted ? 'הקול מושתק' : 'הקול פועל'); closeDrawer();
+    const order = ['voice', 'alerts', 'mute'], cur = opts.sound || 'voice';
+    const mode = order[(order.indexOf(cur) + 1) % 3];
+    setSound(mode); toast(mode === 'voice' ? 'קול מלא – הנחיות והתראות' : mode === 'alerts' ? 'התראות בלבד – בלי הנחיות פנייה' : 'שקט – בלי קול ובלי צלילים'); closeDrawer();
   };
+  for (const b of document.querySelectorAll('.sndSeg button')) b.onclick = () => setSound(b.dataset.snd);
+  setSound(opts.sound);
   // ---------- מסלולים נוספים / חישוב מחדש באמצע נסיעה ----------
   function remainingTime(r, nav) {
     const i = Math.min(nav.idx, r.cumT.length - 1);
@@ -1882,11 +1916,12 @@
     }
     nav.offSince = 0; nav.off = 0;
     // קפיצת GPS קדימה (למשל ליד צומת, כשעומדים ברמזור): לא מתקדמים יותר ממה שהרכב באמת יכול לנסוע
-    const tNow = performance.now(), dtS = nav.lastT ? Math.min(3, (tNow - nav.lastT) / 1000) : 1;
+    const tNow = performance.now(), first = !nav.lastT, dtS = first ? 1 : Math.min(3, (tNow - nav.lastT) / 1000);
     nav.lastT = tNow;
-    const maxAdv = (me.speed || 0) * dtS * 1.4 + (me.speed > 3 ? 8 : 2);
+    // רק כשעומדים או זוחלים (רמזור, פקק); בנסיעה רגילה לא מגבילים
+    const slow = (me.speed || 0) < 3, maxAdv = (me.speed || 0) * dtS * 1.4 + 1.5 * Math.max(0.05, dtS);
     let clamped = false;
-    if (me.src === 'gps' && best.along - nav.along > maxAdv && best.along - nav.along < 250) {
+    if (!first && slow && me.src === 'gps' && nav.along > 0 && best.along - nav.along > maxAdv && best.along - nav.along < 250) {
       best.along = nav.along + maxAdv; clamped = true;
       while (best.i > 0 && r.cum[best.i] > best.along) best.i--;
       while (best.i < r.pts.length - 2 && r.cum[best.i + 1] < best.along) best.i++;
@@ -1981,9 +2016,9 @@
     if (!r) r = computeRoute(state.me, state.route.dest, state.me.heading);
     nav.rerouting = false;
     if (!r) { toast('לא נמצא מסלול חלופי'); return; }
-    state.route = r; nav.along = 0; nav.idx = 0; nav.off = 0; nav.offSince = 0; nav.spoken = new Set(); state.snap = null;
+    state.route = r; nav.along = 0; nav.idx = 0; nav.off = 0; nav.offSince = 0; nav.spoken = new Set(); state.snap = null; nav.lastT = 0;
     if (forced) { toast('מסלול עודכן'); speak('מחשב מסלול מחדש', [32]); }
-    else setTimeout(() => speak('סטית מהמסלול. מחשב מסלול חדש', [32]), 600); // אחרי הצליל
+    else setTimeout(() => speak('סטית מהמסלול. מחשב מסלול חדש', [32], true), 600); // אחרי הצליל
     updateNav();
     // חזרה מהירה למסלול הישן לא תמיד הכי טובה: מחשבים ברקע מסלול מלא מהמקום הנוכחי
     // ואם הוא מהיר יותר – עוברים אליו (בלי לשלוח לחזור אחורה)
@@ -1993,7 +2028,7 @@
         if (state.route !== mine || !state.nav || !state.me) return;
         const full = computeRoute(state.me, mine.dest, state.me.heading);
         if (full && state.route === mine && full.time < mine.time - 20) {
-          state.route = full; nav.along = 0; nav.idx = 0; nav.off = 0; nav.offSince = 0; nav.spoken = new Set(); state.snap = null;
+          state.route = full; nav.along = 0; nav.idx = 0; nav.off = 0; nav.offSince = 0; nav.spoken = new Set(); state.snap = null; nav.lastT = 0;
           toast('נמצא מסלול מהיר יותר'); updateNav();
         }
       }, 50);
@@ -2099,7 +2134,7 @@
         if (f & 12) {
           r.dangerWarned = true;
           const m = 'שימו לב: בעוד ' + sayDist(Math.max(0, r.cum[i] - nav.along)) + ' כניסה ל' + (f & 4 ? 'שטח A, אסור לישראלים' : 'שטח B, אזור מסוכן');
-          toast(m); speak(m);
+          toast(m); speak(m, undefined, true);
           break;
         }
       }
@@ -2140,8 +2175,8 @@
           const fin = state.via.final; state.via = null;
           speak('הגעת לעצירה. כשתהיה מוכן, ממשיכים ל' + fin.title, [31]);
           toast('הגעת לעצירה · ממשיכים ל' + fin.title, 5000);
-          setTimeout(() => { if (state.nav) navigateTo(fin, false); }, 5000);
-        } else { speak('הגעת ליעד', [30]); toast('הגעת ליעד', 4000); setTimeout(() => { if (state.nav) stopNav(); }, 4000); }
+          setTimeout(() => { if (state.nav === nav) navigateTo(fin, false); }, 5000);
+        } else { speak('הגעת ליעד', [30]); toast('הגעת ליעד', 4000); setTimeout(() => { if (state.nav === nav) stopNav(); }, 4000); } // רק הניווט הזה, לא ניווט חדש שהתחיל בינתיים
       }
       else if (toM < far && toM > far * 0.6 && !nav.spoken.has(key('f'))) { nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', היעד יהיה לפניך', [distClip(toM), 29]); }
       return;
@@ -2170,7 +2205,7 @@
       sign.querySelector('b').textContent = w.max; show(sign);
       const over = v != null && v > w.max + 5;
       sign.classList.toggle('over', over);
-      if (over && opts.alerts && Date.now() - lastSpeedBeep > 15000) { lastSpeedBeep = Date.now(); if (hasClips && opts.voice && !muted) speak('', [36]); else beep(); }
+      if (over && opts.alerts && Date.now() - lastSpeedBeep > 15000) { lastSpeedBeep = Date.now(); if (hasClips && opts.voice && !muted) speak('', [36], true); else beep(); }
     } else hide(sign);
     $('curSpeed').textContent = v != null ? Math.round(v) : '–';
     // התראה קרובה לאורך המסלול
@@ -2181,7 +2216,7 @@
     const toA = Math.max(0, a.dist - nav.along);
     chip.textContent = ALERT[a.type].name + ' · ' + fmtDist(toA); chip.dataset.t = a.type; show(chip);
     const key = 'al' + a.dist.toFixed(0);
-    if (ALERT[a.type].say && !(opts.brief && a.type !== 1) && !nav.spoken.has(key)) { nav.spoken.add(key); speak(`בעוד ${sayDist(toA)}, ${ALERT[a.type].name}`, [a.type === 1 ? 34 : 35]); }
+    if (ALERT[a.type].say && !(opts.brief && a.type !== 1) && !nav.spoken.has(key)) { nav.spoken.add(key); speak(`בעוד ${sayDist(toA)}, ${ALERT[a.type].name}`, [a.type === 1 ? 34 : 35], true); }
   }
   function drawAlertsOnMap(vx0, vx1, vy0, vy1) {
     if (cam.scale < 0.4 || !KN_) return;
@@ -2279,7 +2314,7 @@
     // ---- מעקב מיקום עמיד: מנוע המיקום של המכשיר (אם יש), ואחרת של הדפדפן;
     // אם לא הגיע מיקום כמה שניות – מפעילים מחדש. גם אחרי חזרה מאפליקציה אחרת או כיבוי מסך.
     const NGeo = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Geolocation;
-    let watchId = null, useNative = !!NGeo, lastFixAt = 0, restarts = 0;
+    let watchId = null, useNative = !!NGeo, lastFixAt = 0, restarts = 0, lastStart = 0;
     const onErr = (err) => {
       state.gpsOk = false;
       const code = err && (err.code || err.message || '');
@@ -2293,17 +2328,17 @@
       watchId = null;
     };
     const startWatch = async () => {
-      stopWatch();
+      stopWatch(); lastStart = Date.now();
       const opt = { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 };
       if (useNative && NGeo) {
         try {
           try { const pm = await NGeo.checkPermissions(); if (pm && pm.location !== 'granted') await NGeo.requestPermissions(); } catch (e) { /* */ }
-          const id = await NGeo.watchPosition({ ...opt, enableLocationFallback: true }, (pos, err) => { if (err) onErr(err); else if (pos) { lastFixAt = Date.now(); handle(pos, false); } });
+          const id = await NGeo.watchPosition({ ...opt, enableLocationFallback: true }, (pos, err) => { if (err) onErr(err); else if (pos) { lastFixAt = Date.now(); restarts = 0; handle(pos, false); } });
           watchId = { native: true, id }; return;
         } catch (e) { useNative = false; } // אין מנוע מקומי – עוברים לדפדפן
       }
       try {
-        const id = navigator.geolocation.watchPosition((p) => { lastFixAt = Date.now(); handle(p, false); }, onErr, opt);
+        const id = navigator.geolocation.watchPosition((p) => { lastFixAt = Date.now(); restarts = 0; handle(p, false); }, onErr, opt);
         watchId = { native: false, id };
       } catch (e) { setGps('אין GPS במכשיר', 'warn'); }
     };
@@ -2315,16 +2350,19 @@
     // שומר: אין מיקום 15 שניות → מפעילים מחדש (ומחליפים בין מנוע המכשיר לדפדפן)
     setInterval(() => {
       if (document.visibilityState !== 'visible' || state.sim) return;
-      if (Date.now() - lastFixAt > 15000) {
+      // הפעלה מחדש רק אם לא הגיע מיקום מאז ההפעלה האחרונה, ובהמתנה הולכת וגדלה (20, 40, 60 שניות...)
+      // כדי לא לקטוע נעילת לוויינים ראשונה שלוקחת זמן
+      const wait = Math.min(90000, 20000 * (restarts + 1));
+      if (lastFixAt < lastStart && Date.now() - lastStart > wait) {
         restarts++;
         if (NGeo && restarts % 2 === 0) useNative = !useNative;
         if (Date.now() - lastFixAt > 30000 && state.gpsOk) { state.gpsOk = false; setGps('מחפש לוויינים…', 'warn'); }
         startWatch();
-      }
+      } else if (lastFixAt > lastStart && Date.now() - lastFixAt > 20000) startWatch(); // המעקב "מת" באמצע
     }, 5000);
     // חזרה לאפליקציה (מאפליקציה אחרת / הדלקת מסך) – מפעילים את המיקום מחדש מיד
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { lastFixAt = Math.min(lastFixAt, Date.now() - 16000); startWatch(); } });
-    try { const AppP = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App; if (AppP) AppP.addListener('resume', () => startWatch()); } catch (e) { /* */ }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastFixAt > 3000) startWatch(); });
+    try { const AppP = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App; if (AppP) AppP.addListener('resume', () => { if (Date.now() - lastFixAt > 3000) startWatch(); }); } catch (e) { /* */ }
   }
   // בין קריאות GPS (בערך פעם בשנייה) המיקום "נחזה" לפי המהירות והכיוון,
   // כך שהרכב על המסך נמצא איפה שהרכב באמת נמצא עכשיו – בלי פיגור של שנייה.
