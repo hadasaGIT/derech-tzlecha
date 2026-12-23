@@ -775,8 +775,22 @@
     }
     if (cam.scale > 0.12 && cam.scale <= 0.6) for (const p of PLACES) if (p.type === 'place') placeLabel(p.name, p.x, p.y, 14);
 
-    // יעד
-    if (state.dest) {
+    // עצירה בדרך: סימן כתום עם המילה "עצירה", והיעד הסופי בסיכה אדומה
+    if (state.via && !state.via.arrived && state.nav) {
+      const f = state.via.final, [fx, fy] = w2s(f.x, f.y);
+      ctx.beginPath(); ctx.arc(fx, fy - 22, 13, 0, 7); ctx.fillStyle = '#d32f2f'; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(fx - 9, fy - 14); ctx.lineTo(fx, fy); ctx.lineTo(fx + 9, fy - 14); ctx.fill();
+      ctx.beginPath(); ctx.arc(fx, fy - 22, 5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
+      const [sx, sy] = w2s(state.via.stop.x, state.via.stop.y);
+      ctx.save(); ctx.font = '800 13px ' + getComputedStyle(document.body).fontFamily; ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const txt = 'עצירה', tw = ctx.measureText(txt).width + 34;
+      ctx.beginPath(); ctx.roundRect(sx - tw / 2, sy - 50, tw, 30, 15); ctx.fillStyle = '#F08C00'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(sx - 7, sy - 21); ctx.lineTo(sx, sy - 10); ctx.lineTo(sx + 7, sy - 21); ctx.fillStyle = '#F08C00'; ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillText(txt, sx - 7, sy - 35);
+      ctx.fillRect(sx + tw / 2 - 20, sy - 41, 3.5, 12); ctx.fillRect(sx + tw / 2 - 14, sy - 41, 3.5, 12); // סימן השהיה
+      ctx.beginPath(); ctx.arc(sx, sy, 6, 0, 7); ctx.fillStyle = '#F08C00'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.restore();
+    } else if (state.dest) {
       const [sx, sy] = w2s(state.dest.x, state.dest.y);
       ctx.beginPath(); ctx.arc(sx, sy - 22, 13, 0, 7); ctx.fillStyle = '#d32f2f'; ctx.fill();
       ctx.beginPath(); ctx.moveTo(sx - 9, sy - 14); ctx.lineTo(sx, sy); ctx.lineTo(sx + 9, sy - 14); ctx.fill();
@@ -824,6 +838,7 @@
     if (alts && alts.length > 1) {
       for (const a of alts) if (a !== state.route) drawRouteLine(a, 0, st.routeAlt, st.altCase);
     }
+    if (state.nav && state.via && !state.via.arrived && state.via.leg2) drawRouteLine(state.via.leg2, 0, st.route, st.routeCase, true); // ההמשך אחרי העצירה
     drawRouteLine(state.route, state.nav ? state.nav.along : 0, st.route, st.routeCase, true);
   }
   function drawRouteLine(r, along, color, caseColor, main) {
@@ -1750,6 +1765,10 @@
   $('navShade').onclick = closeDrawer;
   // ---------- סגירת חלונות: בנגיעה במפה או בכפתור "אחורה" ----------
   // byMap: נגיעה במפה – לא סוגרת את ההגדרות ולא את כרטיס היעד (נגיעה שם בוחרת נקודה אחרת)
+  $('viaChip').onclick = () => {
+    if (!state.via || state.via.arrived) return;
+    askConfirm('לבטל את העצירה ב' + state.via.stop.title + '?', 'בטל עצירה', () => { const fin = state.via.final; state.via = null; navigateTo(fin, false); });
+  };
   const isOpen = (id) => { const el = $(id); return !!el && !el.classList.contains('hidden') && el.getClientRects().length > 0; }; // באמת מוצג על המסך
   function closeTopPanel(byMap) {
     if (isOpen('confirmBox')) { closeConfirm(); return true; }
@@ -1881,7 +1900,7 @@
   $('navAltsClose').onclick = closeNavAlts;
   $('dOverview').onclick = () => {
     closeDrawer();
-    if (state.follow) { state.follow = false; state.autoBack = 0; fitRoute(state.route); toast('תצוגת כל המסלול. לחיצה על ◎ או על כפתור המרכז מחזירה לנסיעה'); }
+    if (state.follow) { state.follow = false; state.autoBack = 0; if (state.via && !state.via.arrived && state.via.leg2) fitRoute(mergedBox([state.route, state.via.leg2])); else fitRoute(state.route); toast('תצוגת כל המסלול. לחיצה על ◎ או על כפתור המרכז מחזירה לנסיעה'); }
     else { state.follow = true; followCam(); }
     requestDraw();
   };
@@ -1903,7 +1922,12 @@
     const start = state.me || currentStart();
     const route = computeRoute(start, { x: r.x, y: r.y, title: r.title, sub: r.sub || '' }, start.heading);
     if (!route) { toast('לא נמצא מסלול ליעד הזה'); return; }
-    if (via) state.via = { final: state.route.dest }; else state.via = null;
+    if (via) {
+      // עצירה בדרך: המסלול עד העצירה, ומשם – ההמשך ליעד הסופי (מוצג על המפה וברשימת הצעדים)
+      const final = state.via ? state.via.final : state.route.dest;
+      const leg2 = computeRoute({ x: r.x, y: r.y, heading: null, speed: 0 }, final, null);
+      state.via = { final, stop: { x: r.x, y: r.y, title: r.title }, leg2 };
+    } else state.via = null;
     state.dest = { x: r.x, y: r.y, title: r.title, sub: r.sub || '' };
     state.route = route; Object.assign(state.nav, { along: 0, idx: 0, off: 0, spoken: new Set() });
     state.follow = true; if (state.sim) state.sim.s = 0;
@@ -2150,6 +2174,10 @@
     if (stepsEl.classList.contains('hidden')) { renderSteps(); show(stepsEl); } else hide(stepsEl);
   });
   stepsEl.addEventListener('click', () => hide(stepsEl));
+  const VIA_ICON = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="#F08C00"/><rect x="36" y="30" width="9" height="40" rx="3" fill="#fff"/><rect x="55" y="30" width="9" height="40" rx="3" fill="#fff"/></svg>';
+  // ההוראה האחרונה של קטע העצירה: "עצירה: שם" במקום "הגעת ליעד"
+  const isViaArrive = (m) => state.via && !state.via.arrived && m.type === 'arrive';
+  const mText = (m) => (isViaArrive(m) ? 'עצירה: ' + state.via.stop.title : m.text);
   function renderSteps() {
     const r = state.route, nav = state.nav; if (!r || !nav) return;
     stepsShownAt = Date.now();
@@ -2161,10 +2189,25 @@
       const row = document.createElement('div'); row.className = 'step';
       const ic = document.createElement('span'); ic.className = 'stepIcon';
       ic.innerHTML = iconSvg(m);
-      const tx = document.createElement('span'); tx.className = 'stepText'; tx.textContent = m.text;
+      const tx = document.createElement('span'); tx.className = 'stepText'; tx.textContent = mText(m);
       const ds = document.createElement('span'); ds.className = 'stepDist'; ds.textContent = fmtDist(m.dist - nav.along);
+      if (isViaArrive(m)) { row.classList.add('viaStep'); ic.innerHTML = VIA_ICON; }
       row.append(ic, tx, ds); stepsEl.appendChild(row);
       row.addEventListener('click', (e) => { e.stopPropagation(); hide(stepsEl); focusStep(list, list.indexOf(m)); });
+    }
+    // אחרי העצירה: ההמשך ליעד הסופי
+    const v = state.via;
+    if (v && !v.arrived && v.leg2) {
+      const left = Math.max(0, r.length - nav.along);
+      const sep = document.createElement('div'); sep.className = 'stepsHead viaHead';
+      sep.textContent = 'אחרי העצירה – ממשיכים ל' + v.final.title + ' (' + fmtTime(v.leg2.time) + ')'; stepsEl.appendChild(sep);
+      for (const m of v.leg2.maneuvers) {
+        const row = document.createElement('div'); row.className = 'step later';
+        const ic = document.createElement('span'); ic.className = 'stepIcon'; ic.innerHTML = iconSvg(m);
+        const tx = document.createElement('span'); tx.className = 'stepText'; tx.textContent = m.text;
+        const ds = document.createElement('span'); ds.className = 'stepDist'; ds.textContent = fmtDist(left + m.dist);
+        row.append(ic, tx, ds); stepsEl.appendChild(row);
+      }
     }
   }
   // הצגת פנייה מהרשימה על המפה, עם מעבר לפנייה הקודמת/הבאה
@@ -2176,7 +2219,7 @@
     cam.x = p.x; cam.y = p.y; cam.rot = (p.hd || 0) * Math.PI / 180; camYFrac = 0.5;
     cam.scale = Math.max(cam.scale, 2.2);
     $('focusIcon').innerHTML = iconSvg(m);
-    $('focusText').textContent = m.text;
+    $('focusText').textContent = mText(m);
     $('focusDist').textContent = 'בעוד ' + fmtDist(Math.max(0, m.dist - nav.along));
     $('focusPrev').disabled = k === 0; $('focusNext').disabled = k === list.length - 1;
     show($('stepFocus')); requestDraw();
@@ -2207,7 +2250,7 @@
       }
     }
     const toM = Math.max(0, next.dist - nav.along);
-    $('turnIcon').innerHTML = iconSvg(next);
+    $('turnIcon').innerHTML = isViaArrive(next) ? VIA_ICON : iconSvg(next);
     // "ואז..." – הפנייה שאחרי, כשהיא קרובה
     const idx = r.maneuvers.indexOf(next), next2 = r.maneuvers[idx + 1];
     if (next2 && next.type !== 'arrive' && next2.dist - next.dist < 800) {
@@ -2217,8 +2260,8 @@
     // הוראה: פעולה בשורה גדולה, שם הרחוב בשורה נפרדת; ירוק כשצריך לפנות עכשיו
     const now = next.type !== 'arrive' && toM < 60;
     $('navDist').textContent = now ? 'עכשיו' : fmtDist(toM);
-    const stLine = (next.street ? toStreet(next.street) : '') + (next.toward ? (next.street ? ' · ' : '') + 'לכיוון ' + next.toward : '');
-    $('navInstr').textContent = next.verb || next.text;
+    const stLine = isViaArrive(next) ? state.via.stop.title : (next.street ? toStreet(next.street) : '') + (next.toward ? (next.street ? ' · ' : '') + 'לכיוון ' + next.toward : '');
+    $('navInstr').textContent = isViaArrive(next) ? 'עצירה בדרך' : next.verb || next.text;
     $('navStreet').textContent = stLine; $('navStreet').classList.toggle('hidden', !stLine);
     const prevDist = idx > 0 ? r.maneuvers[idx - 1].dist : 0, span = Math.min(800, Math.max(1, next.dist - prevDist));
     $('turnProg').style.width = Math.round(Math.max(0, Math.min(1, 1 - toM / span)) * 100) + '%';
@@ -2227,8 +2270,13 @@
     // שם הרחוב שנוסעים בו – מתחת לחץ
     { const w = WAYS[r.pts[Math.min(nav.idx, r.pts.length - 1)].way]; state.curStreet = w && w.name >= 0 ? NAMES[w.name] : ''; }
     const remT = Math.max(0, r.time - timeAt(r, nav.along)), remD = Math.max(0, r.length - nav.along);
-    $('remTime').textContent = fmtTime(remT); $('remDist').textContent = fmtDist(remD);
-    $('etaTime').textContent = hhmm(new Date(Date.now() + remT * 1000));
+    const v2 = state.via && !state.via.arrived && state.via.leg2 ? state.via.leg2 : null;
+    const totT = remT + (v2 ? v2.time : 0), totD = remD + (v2 ? v2.length : 0);
+    $('remTime').textContent = fmtTime(totT); $('remDist').textContent = fmtDist(totD);
+    $('etaTime').textContent = hhmm(new Date(Date.now() + totT * 1000));
+    const vc = $('viaChip');
+    if (state.via && !state.via.arrived) { vc.innerHTML = VIA_ICON + '<span>עצירה: <b></b> · בעוד ' + fmtTime(remT) + '</span><span class="viaX">✕</span>'; vc.querySelector('b').textContent = state.via.stop.title; show(vc); }
+    else hide(vc);
     updateAlerts();
     if (!stepsEl.classList.contains('hidden') && Date.now() - stepsShownAt > 1000) renderSteps();
     // הנחיות קוליות
@@ -2239,7 +2287,7 @@
       if (toM < 30 && !nav.spoken.has(key('a'))) {
         nav.spoken.add(key('a'));
         if (state.via) {
-          const fin = state.via.final; state.via = null;
+          const fin = state.via.final; state.via.arrived = true;
           SND.arrive(); setTimeout(() => speak('הגעת לעצירה. כשתהיה מוכן, ממשיכים ל' + fin.title, [31]), 900);
           toast('הגעת לעצירה · ממשיכים ל' + fin.title, 5000);
           setTimeout(() => { if (state.nav === nav) navigateTo(fin, false); }, 5000);
