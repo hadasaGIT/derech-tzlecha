@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; media-src 'self' data: blob:; font-src 'self'">
 <title>דרך צלחה – ניווט ללא אינטרנט</title>
 <meta name="claude:search" content="Hebrew offline car navigation app prototype, like Waze without internet. Search a street and house number or a place such as a synagogue, see the route on a map and follow turn-by-turn guidance with a simulated drive. Large right-to-left touch controls for a car screen, with a bright day theme and a dark night theme that switch automatically at sunset.">
-<link rel="stylesheet" href="style.css?v=7806741e">
+<link rel="stylesheet" href="style.css?v=010b86dc">
 </head>
 <body>
 <div id="app">
@@ -107,7 +107,6 @@
       <button id="dSettings" class="qRow"><span class="qIco" style="--c:#566070"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6"/></svg></span><span class="qTxt"><span class="dLbl">הגדרות</span><small>קול, מסלול ותצוגה</small></span></button>
     </div>
     <div class="row drawerRow">
-      <button id="dClose" class="bigBtn">ביטול</button>
       <button id="dStop" class="bigBtn dangerSoft">סיום ניווט</button>
     </div>
   </div>
@@ -249,6 +248,18 @@
     </div>
   </div>
 
+  <!-- תנאי שימוש – בפתיחה הראשונה -->
+  <div id="termsShade" class="hidden"></div>
+  <div id="termsBox" class="panel hidden" role="dialog" aria-modal="true" aria-labelledby="termsTitle">
+    <h2 id="termsTitle">לפני שמתחילים</h2>
+    <div class="termsBody">
+      <p>"דרך צלחה" היא עזר לניווט בלבד. הנהג אחראי לנהוג לפי חוקי התנועה, התמרורים והמצב בשטח, ולא לפעול לפי הנחיה של האפליקציה כשהיא לא בטוחה או לא חוקית.</p>
+      <p>המפה, המהירות המותרת, הנתיבים, המצלמות והימנעות מאזורים מסוכנים מבוססים על מידע ציבורי שעלול להיות חסר או לא מעודכן. אין בהם התחייבות שהמסלול בטוח או שאזור מסוכן לא ייכלל בו.</p>
+      <p>אין להפעיל או להקליד באפליקציה בזמן נהיגה. יש לעצור בצד או להיעזר בנוסע.</p>
+      <p>השימוש באפליקציה הוא על אחריות המשתמש בלבד.</p>
+    </div>
+    <button id="termsOk" class="bigBtn primary">קראתי ואני מסכים/ה</button>
+  </div>
   <div id="toast" class="hidden"></div>
   <div id="pointMenu" class="panel hidden">
     <button id="pmNav" class="bigBtn primary">נווט לכאן</button>
@@ -256,8 +267,9 @@
     <button id="pmClose" class="bigBtn">ביטול</button>
   </div>
 </div>
+<script src="ver.js"></script>
 <script src="lk.js"></script>
 <script src="license.js"></script>
-<script src="app.js?v=7806741e"></script>
+<script src="app.js?v=010b86dc"></script>
 </body>
 </html>

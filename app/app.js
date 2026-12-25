@@ -1920,7 +1920,6 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') onBack(); }); // לבדיקה במחשב
   $('navBottom').addEventListener('click', openDrawer);
   $('moreBtn').onclick = openDrawer;
-  $('dClose').onclick = closeDrawer;
   $('dStop').onclick = () => { closeDrawer(); stopNav(); };
   $('dZmanim').onclick = () => { closeDrawer(); $('sunChip').click(); };
   $('dSettings').onclick = () => { closeDrawer(); $('menuBtn').click(); };
@@ -2833,8 +2832,11 @@
   renderLic(); document.addEventListener('dt-license', renderLic);
   (function about() {
     const m = META, el = $('about');
+    const ver = document.createElement('div'); ver.className = 'aboutVer';
+    ver.textContent = 'גרסה: ' + ((window.APP_VER && window.APP_VER.name) || 'פיתוח') + (window.APP_VER && window.APP_VER.date ? ' (' + window.APP_VER.date + ')' : '');
+    el.appendChild(ver);
     const lines = [
-      'דרך צלחה – ניווט לרכב ללא אינטרנט (אב-טיפוס).',
+      'דרך צלחה – ניווט לרכב ללא אינטרנט.',
       'האפליקציה פועלת כולה במכשיר: אין בה גלישה, פרסומות או איסוף מידע, והיא לא יוצרת שום חיבור לרשת.',
       `חבילת מפה: ${m.name}${m.demo ? ' (מפת הדגמה דמיונית)' : ''}, עודכנה ${m.built}.`,
       `${WAYS.length.toLocaleString('he-IL')} קטעי כביש, ${PLACES.length.toLocaleString('he-IL')} מקומות.`,
@@ -2846,6 +2848,12 @@
 
   // ---------- הפעלה ----------
   applyTheme(); resize(); startGps(); updateSun();
+  // תנאי שימוש – מוצגים פעם אחת, בפתיחה הראשונה (ושוב אם הנוסח מתעדכן)
+  const TERMS_VER = 1;
+  if (store.get('termsOk', 0) < TERMS_VER) {
+    show($('termsShade')); show($('termsBox'));
+    $('termsOk').onclick = () => { store.set('termsOk', TERMS_VER); hide($('termsShade')); hide($('termsBox')); };
+  }
   // האפליקציה נסגרה באמצע ניווט (המכשיר כבה, נסגרה בטעות)? מציעים להמשיך. בלי תשובה – ממשיכים אחרי 10 שניות
   (function offerResume() {
     const a = store.get('activeNav', null);

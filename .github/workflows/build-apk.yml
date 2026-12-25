@@ -23,6 +23,8 @@ jobs:
         env:
           LICENSE_SECRET: ${{ secrets.LICENSE_SECRET }}
         run: node tools/make-lk.js
+      - name: מספר גרסה (מוצג בהגדרות ← אודות)
+        run: echo "window.APP_VER = { name: 'build-${{ github.run_number }}', date: '$(TZ=Asia/Jerusalem date +%d/%m/%Y)' };" > app/ver.js && cat app/ver.js
       - name: יצירת פרויקט אנדרואיד
         run: |
           npx cap add android

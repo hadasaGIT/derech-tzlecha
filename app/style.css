@@ -390,3 +390,13 @@ body:not(.navigating):has(#destCard:not(.hidden)) #floatBtns { bottom: auto; top
 #laneRow .lane.bus.ok svg { stroke: #fff; }
 #laneRow .busTag { position: absolute; top: 3px; left: 50%; transform: translateX(-50%); font: 800 11px/1 inherit; font-family: inherit; color: #fff; background: #D93A2B; padding: 2px 4px; border-radius: 4px; direction: rtl; }
 #laneRow .lane.bus svg { width: 24px; height: 30px; margin-top: 14px; }
+
+/* תנאי שימוש */
+#termsShade { position: absolute; inset: 0; background: rgba(14,20,27,.55); z-index: 60; }
+#termsBox { position: absolute; z-index: 61; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 440px); max-height: 86vh; display: flex; flex-direction: column; padding: 20px 18px 16px; }
+#termsBox h2 { margin: 0 0 10px; font-size: 22px; }
+.termsBody { overflow-y: auto; font-size: 16px; line-height: 1.55; margin-bottom: 14px; }
+.termsBody p { margin: 0 0 10px; }
+#termsOk { min-height: 54px; font-size: 18px; }
+.drawerRow #dStop { flex: 1; }
+.aboutVer { font-weight: 800; }
