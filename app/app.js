@@ -2510,9 +2510,9 @@
     if (w && w.max) {
       sign.querySelector('b').textContent = w.max; show(sign);
       const over = v != null && v > w.max + 5;
-      sign.classList.toggle('over', over);
+      sign.classList.toggle('over', over); $('speedNow').classList.toggle('over', over); show($('speedCap'));
       if (over && opts.alerts && Date.now() - lastSpeedBeep > 15000) { lastSpeedBeep = Date.now(); if (hasClips && opts.voice && !muted) speak('', [36], true); else beep(); }
-    } else hide(sign);
+    } else { hide(sign); hide($('speedCap')); $('speedNow').classList.remove('over'); }
     $('curSpeed').textContent = v != null ? Math.round(v) : '–';
     // התראה קרובה לאורך המסלול
     const chip = $('alertChip');
