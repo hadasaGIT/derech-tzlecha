@@ -1,0 +1,32 @@
+name: בניית מפה (נתיבים)
+on:
+  push:
+    branches: [map-build]
+permissions:
+  contents: write
+jobs:
+  map:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: כלים
+        run: cd tools && npm install --no-audit --no-fund
+      - name: הורדת OpenStreetMap
+        run: curl -sfL -o il.osm.pbf https://download.geofabrik.de/asia/israel-and-palestine-latest.osm.pbf && ls -la il.osm.pbf
+      - name: בנייה
+        run: cd tools && node --max-old-space-size=12000 build-map.js ../il.osm.pbf ../map.knmap --name "ארץ ישראל"
+      - name: סטטיסטיקה של נתיבים
+        run: |
+          node -e "const b=require('fs').readFileSync('map.knmap');const hl=b.readUInt32LE(4);const h=JSON.parse(b.slice(8,8+hl));const s=h.sections.wayLanes;const a=new Uint32Array(b.buffer.slice(b.byteOffset+s.offset,b.byteOffset+s.offset+s.length*4));let n=0,bus=0;for(const v of a)if(v){n++;if(h.names[v].includes('b:'))bus++;}console.log('ways',a.length,'with lanes',n,'with bus lanes',bus)"
+          sha256sum map.knmap
+      - name: פרסום
+        run: |
+          gh release delete map-lanes -y --cleanup-tag || true
+          gh release create map-lanes map.knmap --title "מפה עם נתיבים" --notes "בנייה זמנית לבדיקה" --prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
