@@ -2516,7 +2516,7 @@
       $('speedArc').style.strokeDasharray = (frac * L).toFixed(1) + ' ' + L.toFixed(1);
       pill.classList.toggle('near', !over && v != null && v > w.max - 3);
       if (over && opts.alerts && Date.now() - lastSpeedBeep > 15000) { lastSpeedBeep = Date.now(); if (hasClips && opts.voice && !muted) speak('', [36], true); else beep(); }
-    } else { hide(sign); $('speedPill').classList.remove('over', 'near'); $('speedPill').classList.add('noLimit'); $('speedArc').style.strokeDasharray = '0 999'; }
+    } else { sign.querySelector('b').textContent = '–'; sign.classList.remove('over'); $('speedPill').classList.remove('over', 'near'); $('speedPill').classList.add('noLimit'); $('speedArc').style.strokeDasharray = '0 999'; } // אין מידע – תצוגה אפורה
     $('curSpeed').textContent = v != null ? Math.round(v) : '–';
     // התראה קרובה לאורך המסלול
     const chip = $('alertChip');
