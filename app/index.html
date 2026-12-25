@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; media-src 'self' data: blob:; font-src 'self'">
 <title>דרך צלחה – ניווט ללא אינטרנט</title>
 <meta name="claude:search" content="Hebrew offline car navigation app prototype, like Waze without internet. Search a street and house number or a place such as a synagogue, see the route on a map and follow turn-by-turn guidance with a simulated drive. Large right-to-left touch controls for a car screen, with a bright day theme and a dark night theme that switch automatically at sunset.">
-<link rel="stylesheet" href="style.css?v=25dd9eb6">
+<link rel="stylesheet" href="style.css?v=ed1eff16">
 </head>
 <body>
 <div id="app">
@@ -42,7 +42,10 @@
   <!-- כרטיס יעד / מסלול -->
   <div id="destCard" class="panel hidden">
     <div class="sheetHandle"></div>
-    <div class="destTitle" id="destTitle"></div>
+    <div class="destHead">
+      <div class="destTitle" id="destTitle"></div>
+      <button id="favBtn" class="favStar" aria-label="הוספה ליעדים שמורים"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8-4.3-4.1 5.9-.9z"/></svg></button>
+    </div>
     <div class="destSub" id="destSub"></div>
     <div id="destDetails" class="hidden"></div>
     <div id="altList" class="hidden"></div>
@@ -59,7 +62,6 @@
     </div>
     <div class="row" id="destActions">
       <button id="goBtn" class="bigBtn primary">יאללה, נוסעים</button>
-      <button id="favBtn" class="bigBtn">שמור</button>
       <button id="cancelDest" class="bigBtn">ביטול</button>
     </div>
   </div>
@@ -252,6 +254,6 @@
 </div>
 <script src="lk.js"></script>
 <script src="license.js"></script>
-<script src="app.js?v=25dd9eb6"></script>
+<script src="app.js?v=ed1eff16"></script>
 </body>
 </html>

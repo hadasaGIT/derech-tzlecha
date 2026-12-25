@@ -1395,12 +1395,18 @@
     let base = rest, hn = null;
     if (m) { if (/^\d/.test(m[1])) { hn = m[1]; base = m[2]; } else { base = m[1]; hn = m[2]; } }
     if (base) {
-      const score = (n) => n === base ? 0 : n.startsWith(base) ? 1 : n.split(' ').some((w) => w.startsWith(base)) ? 2 : n.includes(base) ? 3 : -1;
+      // מהיר: קודם בודקים includes (זול), ורק אם יש התאמה – בודקים איזו
+      const score = (n) => { if (!n.includes(base)) return -1; if (n === base) return 0; if (n.startsWith(base)) return 1; return n.indexOf(' ' + base) >= 0 ? 2 : 3; };
+      const here0 = state.me || { x: cam.x, y: cam.y };
+      // שלב 1: רק ציון ומרחק (בלי לבנות תוצאות); שלב 2: בונים רק את 20 הטובות
+      const cand = [];
+      const key = (sc, x, y) => sc + (cs ? 0 : Math.min(2, Math.hypot(x - here0.x, y - here0.y) / 20000));
       for (const s of STREET_LIST) {
         if (!sameCityName(s.city)) continue;
         const sc = score(s.n); if (sc < 0) continue;
+        if (!hn) { const p = s.pt || (s.pt = streetPoint(s)); cand.push({ k: key(sc, p.x, p.y), sc, s }); continue; }
         const cn = cityName(s.city);
-        if (hn) {
+        {
           const a = s.addrs.get(hn);
           if (a) out.push({ title: s.name + ' ' + hn, sub: cn || 'כתובת', x: a.x, y: a.y, sc: sc - 0.5, col: '#555' });
           else {
@@ -1408,14 +1414,19 @@
             if (ip) out.push({ title: s.name + ' ' + hn, sub: (cn ? cn + ' · ' : '') + 'מיקום משוער', x: ip.x, y: ip.y, sc: sc - 0.3, col: '#555' });
             else { const p = streetPoint(s); out.push({ title: s.name + ' ' + hn, sub: (cn ? cn + ' · ' : '') + 'מספר הבית לא במפה – ניווט לרחוב', x: p.x, y: p.y, sc: sc, col: '#999' }); }
           }
-        } else { const p = streetPoint(s); out.push({ title: s.name, sub: cn || 'רחוב', x: p.x, y: p.y, sc, col: '#999' }); }
+        }
       }
       if (!hn) {
         for (const p of PLACES) {
           if (!sameCityName(p.city)) continue;
           let sc = score(p.n); if (sc < 0 && p.kn) { const k2 = score(p.kn); if (k2 >= 0) sc = k2 + 0.3; }
           if (sc < 0) continue;
-          out.push(placeResult(p, sc - 0.2));
+          cand.push({ k: key(sc - 0.2, p.x, p.y), sc: sc - 0.2, p });
+        }
+        cand.sort((a, b) => a.k - b.k);
+        for (const c of cand.slice(0, 40)) {
+          if (c.p) out.push(placeResult(c.p, c.sc));
+          else { const p = c.s.pt; out.push({ title: c.s.name, sub: cityName(c.s.city) || 'רחוב', x: p.x, y: p.y, sc: c.sc, col: '#999' }); }
         }
         if (!cs) for (const c of CITIES) { const sc = score(c.n); if (sc >= 0 && sc <= 1) out.push({ title: c.name, sub: 'יישוב', x: c.x, y: c.y, sc: sc - 0.3, col: '#455a64' }); }
       }
@@ -1563,7 +1574,7 @@
   input.addEventListener('input', () => {
     $('clearSearch').classList.toggle('hidden', !input.value);
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => { input.value ? renderResults(search(input.value)) : homeResults(); }, 120);
+    searchTimer = setTimeout(() => { input.value ? renderResults(search(input.value)) : homeResults(); }, 200); // מחכים שהאצבע תעצור רגע – לא מחפשים על כל אות
   });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const r = search(input.value); if (r[0]) { hideResults(); input.blur(); selectDest(r[0]); } } });
   $('clearSearch').onclick = () => { input.value = ''; hide($('clearSearch')); homeResults(); input.focus(); };
@@ -1682,16 +1693,19 @@
   function favOf(d) { const lon = toLon(d.x), lat = toLat(d.y); return getFavs().find((f) => sameSpot(f, { lon, lat })); }
   function syncFavBtn() {
     const f = state.dest && favOf(state.dest);
-    $('favBtn').textContent = f ? (f.kind === 'fav' ? 'שמור ✓' : KIND_LBL[f.kind] + ' ✓') : 'שמור';
     $('favBtn').classList.toggle('saved', !!f);
+    $('favBtn').setAttribute('aria-label', f ? 'שמור כ' + (f.kind === 'fav' ? (f.name || 'יעד') : KIND_LBL[f.kind]) + ' – לחיצה להסרה' : 'הוספה ליעדים שמורים');
   }
   let saveKind = null;
   $('favBtn').onclick = () => {
     const d = state.dest; if (!d) return;
     const f = favOf(d);
     if (f) { // כבר שמור – לחיצה מסירה
-      setFavs(getFavs().filter((x) => x !== f)); syncFavBtn(); renderFavs();
-      toast(`"${f.name || KIND_LBL[f.kind]}" הוסר מהיעדים השמורים`); return;
+      // הסרה בטעות בלחיצה אחת – לכן שואלים קודם
+      askConfirm(`להסיר את "${f.name || KIND_LBL[f.kind]}" מהיעדים השמורים?`, 'הסר', () => {
+        setFavs(getFavs().filter((x) => !(x.kind === f.kind && sameSpot(x, f)))); syncFavBtn(); renderFavs(); // משווים לפי מקום וסוג, לא לפי אותו עותק
+        toast(`"${f.name || KIND_LBL[f.kind]}" הוסר מהיעדים השמורים`);
+      }); return;
     }
     saveKind = null; $('saveName').value = ''; hide($('saveName')); $('saveOk').disabled = true;
     for (const b of document.querySelectorAll('.kindBtn')) b.classList.remove('on');

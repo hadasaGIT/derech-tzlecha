@@ -235,7 +235,7 @@ body.navigating #results { z-index: 7; }
 .kindBtn.on { border-color: var(--accent); color: var(--accent-strong); }
 #saveName { width: 100%; box-sizing: border-box; min-height: 50px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 17px var(--font); padding: 0 14px; margin-bottom: 10px; }
 #saveSheet .bigBtn.primary:disabled { opacity: .45; }
-#favBtn.saved { color: var(--accent-strong); border-color: var(--accent); }
+
 .favIco svg { width: 24px; height: 24px; stroke: var(--accent-strong); display: block; }
 .favTxt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .favTxt small { color: var(--quiet); font-weight: 500; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -349,3 +349,14 @@ body.night .step.viaStep { background: #241A3D; }
 .step.viaStep .stepText { font-weight: 800; color: #5B2DC0; }
 .stepsHead.viaHead { color: #5B2DC0; font-weight: 700; }
 .step.later { opacity: .6; cursor: default; }
+
+/* כוכב "יעד שמור" ליד שם המקום */
+.destHead { display: flex; align-items: flex-start; gap: 8px; }
+.destHead .destTitle { flex: 1; }
+.favStar { flex: none; width: 46px; height: 46px; margin: -6px -6px 0 0; border: 0; border-radius: 50%; background: transparent; display: grid; place-items: center; cursor: pointer; }
+.favStar svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; opacity: .55; }
+.favStar.saved svg { fill: #F5B400; stroke: #E0A100; opacity: 1; }
+.favStar:active { background: rgba(0,0,0,.06); }
+/* כרטיס יעד פתוח: הכפתורים הצפים לא מכסים אותו */
+body:not(.navigating):has(#destCard:not(.hidden)) #floatBtns { bottom: auto; top: 150px; transform: none; }
+@media (max-height: 700px) { body:not(.navigating):has(#destCard:not(.hidden)) #floatBtns { display: none; } }
