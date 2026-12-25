@@ -133,7 +133,7 @@
       if (X[g] < x0) x0 = X[g]; if (X[g] > x1) x1 = X[g]; if (Y[g] < y0) y0 = Y[g]; if (Y[g] > y1) y1 = Y[g];
       vCum[g] = g === g0 ? 0 : vCum[g - 1] + Math.hypot(X[g] - X[g - 1], Y[g] - Y[g - 1]);
     }
-    WAYS[i] = { cls: S.wayCls[i], name: S.wayName[i], oneway: S.wayOneway[i], speed: S.waySpeed[i], rb: S.wayRb[i], city: S.wayCity[i], flags: S.wayFlags ? S.wayFlags[i] : 0, max: S.wayMax ? S.wayMax[i] : 0, dest: S.wayDest ? S.wayDest[i] : 0, g0, g1, x0: Math.floor(x0), y0: Math.floor(y0), x1: Math.ceil(x1), y1: Math.ceil(y1), rank: 0, width: 0, fill: null, casing: null }; // מספרים שלמים, וכל השדות מראש – חוסך זיכרון
+    WAYS[i] = { cls: S.wayCls[i], name: S.wayName[i], oneway: S.wayOneway[i], speed: S.waySpeed[i], rb: S.wayRb[i], city: S.wayCity[i], flags: S.wayFlags ? S.wayFlags[i] : 0, max: S.wayMax ? S.wayMax[i] : 0, dest: S.wayDest ? S.wayDest[i] : 0, lanes: S.wayLanes ? S.wayLanes[i] : 0, g0, g1, x0: Math.floor(x0), y0: Math.floor(y0), x1: Math.ceil(x1), y1: Math.ceil(y1), rank: 0, width: 0, fill: null, casing: null }; // מספרים שלמים, וכל השדות מראש – חוסך זיכרון
     if (S.waySpeed[i] > maxSpeed) maxSpeed = S.waySpeed[i];
   }
 
@@ -2304,6 +2304,81 @@
   $('focusPrev').onclick = () => { const f = state.focus; if (f) focusStep(f.list, f.k - 1); };
   $('focusNext').onclick = () => { const f = state.focus; if (f) focusStep(f.list, f.k + 1); };
   $('focusBack').onclick = endFocus;
+  // ---------- נתיבים לפני פנייה (איפה שיש מידע במפה) ----------
+  // מחזיר [{t:['l','t'], bus:true/false, ok:true/false}], משמאל לימין, או null
+  function lanesFor(r, m) {
+    if (!m || m.type === 'arrive' || m.type === 'roundabout' || m.v < 1) return null;
+    if (m._lanes !== undefined) return m._lanes;
+    m._lanes = null;
+    // הכביש שלפני הצומת; אם אין עליו נתיבים – עד 300 מ' אחורה
+    let lanesStr = null, forward = true;
+    for (let i = m.v - 1; i >= 0 && r.cum[m.v] - r.cum[i] < 300; i--) {
+      const wi = r.pts[i].way, w = WAYS[wi];
+      if (!w.lanes) continue;
+      // כיוון הנסיעה ביחס לציור הכביש
+      const gi = (p) => { for (let g = w.g0; g < w.g1; g++) if (X[g] === p.x && Y[g] === p.y) return g; return -1; };
+      const a = gi(r.pts[i]), b = gi(r.pts[i + 1]);
+      if (a < 0 || b < 0 || a === b) continue;
+      forward = b > a;
+      const parts = {}; for (const seg of NAMES[w.lanes].split('~')) parts[seg[0]] = seg.slice(2);
+      lanesStr = parts[forward ? 'F' : 'B'] || null;
+      if (lanesStr) break;
+    }
+    if (!lanesStr) return null;
+    const lanes = lanesStr.split('|').map((x) => { const bus = x.startsWith('b:'); return { t: (bus ? x.slice(2) : x).split(';'), bus, ok: false }; });
+    if (lanes.length < 2 && !lanes.some((l) => l.bus)) return null;
+    const WANT = {
+      left: [['l', 'hl'], ['sl']], right: [['r', 'hr'], ['sr']],
+      'slight-left': [['sl', 'ml'], ['l']], 'slight-right': [['sr', 'mr'], ['r']],
+      straight: [['t'], ['n']], uturn: [['u'], ['l', 'hl']],
+    }[m.type];
+    if (!WANT) return null;
+    const pick = (codes, bus) => lanes.filter((l) => l.bus === bus && l.t.some((c) => codes.includes(c)));
+    let ok = [];
+    for (const codes of WANT) { ok = pick(codes, false); if (ok.length) break; }
+    let viaBus = false;
+    if (!ok.length) for (const codes of WANT) { ok = pick(codes, true); if (ok.length) { viaBus = true; break; } } // רק מנתיב התחבורה הציבורית
+    if (!ok.length) return null; // המידע לא מתאים לפנייה הזו – לא מציגים כלום, עדיף מאשר להטעות
+    ok.forEach((l) => { l.ok = true; });
+    const res = { lanes, viaBus };
+    // לא מציגים אם כל הנתיבים מתאימים ואין נת"צ – אין מה לומר לנהג
+    if (lanes.every((l) => l.ok) && !lanes.some((l) => l.bus)) return null;
+    // הנחיה במילים: "בנתיב השמאלי" / "בשני הנתיבים הימניים"
+    const idx = lanes.map((l, i) => (l.ok ? i : -1)).filter((i) => i >= 0), n = lanes.length, k = idx.length;
+    const contiguous = idx[k - 1] - idx[0] === k - 1;
+    const NUM = ['', 'ב', 'בשני ה', 'בשלושת ה', 'בארבעת ה'];
+    if (contiguous && k < n && k <= 4) {
+      if (idx[0] === 0) res.say = k === 1 ? 'בנתיב השמאלי' : NUM[k] + 'נתיבים השמאליים';
+      else if (idx[k - 1] === n - 1) res.say = k === 1 ? 'בנתיב הימני' : NUM[k] + 'נתיבים הימניים';
+      else if (k === 1 && n === 3) res.say = 'בנתיב האמצעי';
+    }
+    if (viaBus) res.say = 'הפנייה מנתיב התחבורה הציבורית, רק במקום המותר';
+    else if (lanes.some((l) => l.bus) && !res.say) res.say = 'לא בנתיב התחבורה הציבורית';
+    m._lanes = res;
+    return res;
+  }
+  const LANE_ANG = { t: 0, n: 0, sl: -40, sr: 40, l: -90, r: 90, hl: -135, hr: 135, u: -180, ml: -25, mr: 25 };
+  function laneSvg(lane) {
+    const paths = [...new Set(lane.t)].map((c) => {
+      const a = LANE_ANG[c] == null ? 0 : LANE_ANG[c], rad = a * Math.PI / 180;
+      if (c === 'u') return 'M15 30V13a5 5 0 0 0-10 0v4M2 14l3 4 3-4';
+      const ex = 12 + Math.sin(rad) * 9, ey = 13 - Math.cos(rad) * 9;
+      const hx = Math.sin(rad), hy = -Math.cos(rad), px = -hy, py = hx;
+      return `M12 30V14L${ex.toFixed(1)} ${ey.toFixed(1)}M${(ex - hx * 4 + px * 3.5).toFixed(1)} ${(ey - hy * 4 + py * 3.5).toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}L${(ex - hx * 4 - px * 3.5).toFixed(1)} ${(ey - hy * 4 - py * 3.5).toFixed(1)}`;
+    }).join('');
+    return `<svg viewBox="0 0 24 32"><path d="${paths}"/></svg>`;
+  }
+  function showLanes(r, m, toM) {
+    const el = $('laneRow');
+    const L = lanesFor(r, m);
+    const fast = m && r.pts[Math.max(0, m.v - 1)] && isFast(WAYS[r.pts[Math.max(0, m.v - 1)].way].cls);
+    if (!L || toM > (fast ? 1500 : 600)) { if (!el.classList.contains('hidden')) hide(el); el._for = null; return; }
+    if (el._for !== m) {
+      el._for = m;
+      el.innerHTML = L.lanes.map((l) => `<div class="lane${l.ok ? ' ok' : ''}${l.bus ? ' bus' : ''}">${laneSvg(l)}${l.bus ? '<span class="busTag">ת"צ</span>' : ''}</div>`).join('');
+    }
+    show(el);
+  }
   function updateNav() {
     const r = state.route, nav = state.nav; if (!r || !nav) return;
     if (nav.voiceFor !== r) { nav.voiceFor = r; prefetchStreetVoice(r); }
@@ -2322,6 +2397,7 @@
       }
     }
     const toM = Math.max(0, next.dist - nav.along);
+    showLanes(r, next, toM);
     $('turnIcon').innerHTML = isViaArrive(next) ? VIA_ICON : iconSvg(next);
     // "ואז..." – הפנייה שאחרי, כשהיא קרובה
     const idx = r.maneuvers.indexOf(next), next2 = r.maneuvers[idx + 1];
@@ -2383,8 +2459,9 @@
     // וההנחיה הקודמת כ-12 שניות לפני (ולא לפי מרחק קבוע, שבמהירות גבוהה מגיע מאוחר מדי)
     const nowAt = Math.max(50, v * 6), midAt = Math.max(170, v * 13);
     if (toM <= nowAt && !nav.spoken.has(key('n'))) { nav.spoken.add(key('n')); nav.spoken.add(key('m')); nav.spoken.add(key('f')); speak('עכשיו, ' + next.text, [11, ...turnClips(next)]); }
-    else if (toM <= midAt && toM > nowAt + 30 && !nav.spoken.has(key('m'))) { nav.spoken.add(key('m')); nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', ' + next.text, [distClip(toM), ...turnClips(next)]); }
-    else if (toM <= far && toM > far * 0.6 && !nav.spoken.has(key('f'))) { nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', ' + next.text, [distClip(toM), ...turnClips(next)]); }
+    const ln = lanesFor(r, next), lnSay = ln && ln.say ? ', ' + ln.say : ''; // הנחיית נתיב נשמעת בקול המכשיר
+    if (toM <= midAt && toM > nowAt + 30 && !nav.spoken.has(key('m'))) { nav.spoken.add(key('m')); nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', ' + next.text + lnSay, [distClip(toM), ...turnClips(next)]); }
+    else if (toM <= far && toM > far * 0.6 && !nav.spoken.has(key('f'))) { nav.spoken.add(key('f')); speak('בעוד ' + sayDist(toM) + ', ' + next.text + lnSay, [distClip(toM), ...turnClips(next)]); }
   }
   // ---------- התראות בזמן נסיעה ומהירות מותרת ----------
   let lastSpeedBeep = 0;

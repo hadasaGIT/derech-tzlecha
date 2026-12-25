@@ -17,7 +17,11 @@ jobs:
       - name: כלים
         run: cd tools && npm install --no-audit --no-fund
       - name: הורדת OpenStreetMap
-        run: curl -sfL -o il.osm.pbf https://download.geofabrik.de/asia/israel-and-palestine-latest.osm.pbf && ls -la il.osm.pbf
+        run: |
+          for u in https://download.geofabrik.de/asia/israel-and-palestine-latest.osm.pbf https://ftp5.gwdg.de/pub/misc/openstreetmap/download.geofabrik.de/asia/israel-and-palestine-latest.osm.pbf https://download.openstreetmap.fr/extracts/asia/israel_and_palestine-latest.osm.pbf; do
+            for t in 1 2 3; do curl -fL --retry 3 --connect-timeout 30 -o il.osm.pbf "$u" && break 2; sleep 20; done
+          done
+          ls -la il.osm.pbf
       - name: בנייה
         run: cd tools && node --max-old-space-size=12000 build-map.js ../il.osm.pbf ../map.knmap --name "ארץ ישראל"
       - name: סטטיסטיקה של נתיבים
