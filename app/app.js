@@ -611,8 +611,14 @@
       if (type === 'straight' && verb === 'המשך ישר' && prevG.name === g.name) continue;
       // כביש ראשי שרק מחליף שם בדרך (כביש 443 / דרך הלווים) – לא צריך "המשך ישר"
       if (type === 'straight' && verb === 'המשך ישר' && inCls === outCls && ['motorway', 'trunk', 'primary', 'secondary'].includes(CLASSES[outCls])) continue;
-      const road = nameStr || (isLink(outCls) ? roadAfter(gi) : '');
-      const tw = towardAt(v);
+      let road = nameStr || (isLink(outCls) ? roadAfter(gi) : '');
+      let tw = towardAt(v);
+      // כביש ששמו הוא שם העיר שבה הוא נמצא ("ראש העין") – זה לא רחוב: "פנה ימינה לראש העין"
+      const gw = WAYS[g.way];
+      if (road && (road === cityName(gw.city) || (['motorway', 'trunk', 'primary', 'motorway_link', 'trunk_link', 'primary_link'].includes(CLASSES[gw.cls]) && CITY_NAMES.has(road)))) {
+        out.push({ v, dist: s, type, angle: delta, street: '', from: NAMES[prevG.name] || '', verb, toward: tw || road, text: verb + ' לכיוון ' + road });
+        continue;
+      }
       out.push({ v, dist: s, type, angle: delta, street: road || '', from: NAMES[prevG.name] || '', verb, toward: tw, text: withToward(verb + (road ? ' ' + toStreet(road) : ''), tw) });
     }
     // פניית פרסה שמורכבת משתי פניות צמודות (שמאלה ושוב שמאלה, למשל במעבר בשטח ההפרדה) – הנחיה אחת "פרסה"
@@ -1353,6 +1359,7 @@
   // ---------- חיפוש (עם הבחנה בין יישובים) ----------
   const norm = (s) => (s || '').toLowerCase().replace(/[\u0591-\u05C7]/g, '').replace(/["'״׳`]/g, '').replace(/[\-\.,]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(רחוב|רח)\s+/, '');
   const CITIES = HDR.cities.map((c) => ({ name: c[0], type: c[1], x: toX(c[2] / 1e6), y: toY(c[3] / 1e6), n: norm(c[0]) }));
+  const CITY_NAMES = new Set(CITIES.map((c) => c.name));
   const cityName = (i) => (i >= 0 && CITIES[i] ? CITIES[i].name : '');
   const STREETS = new Map(); // "שם|יישוב" -> {name, city, n, ways:[], addrs:Map}
   const getStreet = (nameIdx, city) => {
@@ -2507,14 +2514,20 @@
     // מהירות מותרת בקטע הנוכחי
     const p = pointAt(r, nav.along), w = WAYS[r.pts[p.i].way];
     const sign = $('speedSign'), v = state.me && state.me.speed != null ? state.me.speed * 3.6 : null;
-    if (w && w.max) {
-      sign.querySelector('b').textContent = w.max; show(sign);
-      const over = v != null && v > w.max + 5;
+    // בלי מידע במפה: בתוך עיר המהירות לפי החוק היא 50 קמ"ש (רחוב משולב – 30). בכבישים בין־עירוניים לא מנחשים
+    const nm = w && w.name >= 0 ? NAMES[w.name] : '';
+    const urban = w && !w.max && ['residential', 'living_street', 'tertiary', 'secondary', 'unclassified'].includes(CLASSES[w.cls]) && !/^כביש /.test(nm) && w.city >= 0;
+    const lim = w ? (w.max || (urban ? (CLASSES[w.cls] === 'living_street' ? 30 : 50) : 0)) : 0;
+    $('speedPill').classList.toggle('assumed', !w.max && !!lim);
+    if (w && lim) {
+      const wmax = lim;
+      sign.querySelector('b').textContent = lim; show(sign);
+      const over = v != null && v > wmax + 5;
       sign.classList.toggle('over', over); const pill = $('speedPill'); pill.classList.toggle('over', over); pill.classList.remove('noLimit');
       // הטבעת מתמלאת לפי כמה קרוב למותר (ירוק; כתום מעט לפני; אדום כל העיגול בחריגה)
-      const frac = v != null ? Math.min(1, v / w.max) : 0, L = 2 * Math.PI * 33;
+      const frac = v != null ? Math.min(1, v / wmax) : 0, L = 2 * Math.PI * 33;
       $('speedArc').style.strokeDasharray = (frac * L).toFixed(1) + ' ' + L.toFixed(1);
-      pill.classList.toggle('near', !over && v != null && v > w.max - 3);
+      pill.classList.toggle('near', !over && v != null && v > wmax - 3);
       if (over && opts.alerts && Date.now() - lastSpeedBeep > 15000) { lastSpeedBeep = Date.now(); if (hasClips && opts.voice && !muted) speak('', [36], true); else beep(); }
     } else { sign.querySelector('b').textContent = '–'; sign.classList.remove('over'); $('speedPill').classList.remove('over', 'near'); $('speedPill').classList.add('noLimit'); $('speedArc').style.strokeDasharray = '0 999'; } // אין מידע – תצוגה אפורה
     $('curSpeed').textContent = v != null ? Math.round(v) : '–';
