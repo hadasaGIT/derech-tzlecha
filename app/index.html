@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; media-src 'self' data: blob:; font-src 'self'">
 <title>דרך צלחה – ניווט ללא אינטרנט</title>
 <meta name="claude:search" content="Hebrew offline car navigation app prototype, like Waze without internet. Search a street and house number or a place such as a synagogue, see the route on a map and follow turn-by-turn guidance with a simulated drive. Large right-to-left touch controls for a car screen, with a bright day theme and a dark night theme that switch automatically at sunset.">
-<link rel="stylesheet" href="style.css?v=8f799d85">
+<link rel="stylesheet" href="style.css?v=76c8d89f">
 </head>
 <body>
 <div id="app">
@@ -140,9 +140,11 @@
   </div>
 
   <div id="speedBox" class="hidden">
-    <div id="speedNow" aria-label="המהירות שלך"><span id="curSpeed"></span><small>קמ״ש</small></div>
-    <div id="speedSign" class="hidden" aria-label="המהירות המותרת"><b></b></div>
-    <div id="speedCap" class="hidden">מותר</div>
+    <div id="speedPill" aria-label="המהירות שלך והמהירות המותרת">
+      <svg id="speedRing" viewBox="0 0 76 76"><circle class="trk" cx="38" cy="38" r="33"/><circle id="speedArc" class="arc" cx="38" cy="38" r="33" transform="rotate(-90 38 38)"/></svg>
+      <span id="curSpeed"></span>
+      <div id="speedSign" class="hidden"><b></b></div>
+    </div>
   </div>
 
   <!-- כפתורים צפים -->
@@ -256,6 +258,6 @@
 </div>
 <script src="lk.js"></script>
 <script src="license.js"></script>
-<script src="app.js?v=8f799d85"></script>
+<script src="app.js?v=76c8d89f"></script>
 </body>
 </html>

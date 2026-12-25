@@ -2510,9 +2510,13 @@
     if (w && w.max) {
       sign.querySelector('b').textContent = w.max; show(sign);
       const over = v != null && v > w.max + 5;
-      sign.classList.toggle('over', over); $('speedNow').classList.toggle('over', over); show($('speedCap'));
+      sign.classList.toggle('over', over); const pill = $('speedPill'); pill.classList.toggle('over', over); pill.classList.remove('noLimit');
+      // הטבעת מתמלאת לפי כמה קרוב למותר (ירוק; כתום מעט לפני; אדום כל העיגול בחריגה)
+      const frac = v != null ? Math.min(1, v / w.max) : 0, L = 2 * Math.PI * 33;
+      $('speedArc').style.strokeDasharray = (frac * L).toFixed(1) + ' ' + L.toFixed(1);
+      pill.classList.toggle('near', !over && v != null && v > w.max - 3);
       if (over && opts.alerts && Date.now() - lastSpeedBeep > 15000) { lastSpeedBeep = Date.now(); if (hasClips && opts.voice && !muted) speak('', [36], true); else beep(); }
-    } else { hide(sign); hide($('speedCap')); $('speedNow').classList.remove('over'); }
+    } else { hide(sign); $('speedPill').classList.remove('over', 'near'); $('speedPill').classList.add('noLimit'); $('speedArc').style.strokeDasharray = '0 999'; }
     $('curSpeed').textContent = v != null ? Math.round(v) : '–';
     // התראה קרובה לאורך המסלול
     const chip = $('alertChip');
