@@ -512,6 +512,28 @@
     if (/^(שדרות|שד'|דרך|כביש|רחוב|מחלף|כיכר|סמטת|סמ')/.test(name)) return 'ל' + name;
     return 'לרחוב ' + name;
   }
+  // הכיוון של קטע כביש כ-25 מ' מהצומת (הנקודה הראשונה לפעמים קרובה מדי)
+  function edgeBrg(e, want = 25) {
+    const a = eGs[e], b = eGe[e], st = b > a ? 1 : -1; let g = a, len = 0;
+    while (g !== b && len < want) { len += Math.hypot(X[g + st] - X[g], Y[g + st] - Y[g]); g += st; }
+    return Math.atan2(X[g] - X[a], Y[g] - Y[a]) * 180 / Math.PI;
+  }
+  // האם בצומת יש עוד דרך אפשרית שממשיכה כמעט ישר (התפצלות), חוץ מזו שלנו ומזו שבאנו ממנה
+  // מחזיר את הזוויות (ביחס לכיוון הנסיעה) של הדרכים האחרות שממשיכות כמעט ישר
+  function forkOthers(u, bin, outPt, at) {
+    const res = [];
+    if (u == null || u < 0) return res;
+    const outB = bearing(at.x, at.y, outPt.x, outPt.y);
+    for (let e = eOff[u]; e < eOff[u + 1]; e++) {
+      const w = WAYS[eWay[e]]; if (!drivable(w)) continue;
+      if (CLASSES[w.cls] === 'service' && eLen[e] < 80) continue; // כניסה לחניה/חצר – לא נחשבת
+      const b = edgeBrg(e);
+      if (bd(b, outB) < 15) continue;          // הדרך שלנו
+      if (bd(b, bin + 180) < 35) continue;     // הדרך שבאנו ממנה
+      if (bd(b, bin) < 50) res.push(((b - bin) % 360 + 540) % 360 - 180); // דרך אחרת שממשיכה כמעט ישר
+    }
+    return res;
+  }
   function buildManeuvers(r) {
     const { pts, cum } = r;
     const segName = (i) => WAYS[pts[i].way].name;
@@ -528,6 +550,7 @@
     const roadAfter = (gi) => { for (let k = gi; k < groups.length && cum[groups[k].start] - cum[groups[gi].start] < 3000; k++) { const n = NAMES[groups[k].name]; if (n) return n; if (!isLink(WAYS[groups[k].way].cls)) return ''; } return ''; };
     const withToward = (t, tw) => t + (tw ? ', לכיוון ' + tw : '');
     const out = [];
+    const prevGrpStart = (gi) => groups[gi - 1].start;
     for (let gi = 1; gi < groups.length; gi++) {
       const g = groups[gi], v = g.start, s = cum[v];
       // זווית הפנייה: נמדדת גם על 25 מ' וגם על 60 מ' מכל צד. כביש שמתעקל לתוך הצומת
@@ -537,7 +560,11 @@
       const pIn = pointAt(r, s - 25);
       const bin = bearing(pIn.x, pIn.y, pts[v].x, pts[v].y);
       const d25 = angAt(25), d60 = angAt(Math.min(60, Math.max(25, s - (groups[gi - 1] ? cum[groups[gi - 1].start] : 0))));
-      const delta = Math.sign(d25) === Math.sign(d60) && Math.abs(d60) > Math.abs(d25) ? d60 : d25;
+      let delta = Math.sign(d25) === Math.sign(d60) && Math.abs(d60) > Math.abs(d25) ? d60 : d25;
+      // גם 100 מ' אחרי הצומת (כביש שמתיישר אחרי עיקול קטן נראה בהתחלה כמו פנייה "קלה")
+      { const nxt = groups[gi + 1] ? cum[groups[gi + 1].start] - s : r.length - s, before = s - cum[prevGrpStart(gi)];
+        const d100 = angAt(Math.max(25, Math.min(100, nxt - 5, before - 5)));
+        if (Math.sign(d100) === Math.sign(delta) && Math.abs(d100) > Math.abs(delta)) delta = d100; }
       const nameStr = NAMES[g.name];
       if (g.rb) {
         // כיכר: ספירת יציאות עד היציאה שלנו
@@ -563,13 +590,22 @@
       const prevG = groups[gi - 1];
       const a = Math.abs(delta);
       let type, verb;
-      if (a < 22) { type = 'straight'; verb = 'המשך ישר'; }
-      else if (a < 40) { type = delta > 0 ? 'slight-right' : 'slight-left'; verb = delta > 0 ? 'פנה קלות ימינה' : 'פנה קלות שמאלה'; }
+      if (a < 45) {
+        // "קלות" רק בהתפצלות: כשיש באותו צומת עוד דרך כמעט ישרה, וצריך לבחור ביניהן.
+        // הצד נקבע ביחס לדרך השנייה (ימינה ממנה / שמאלה ממנה). בלי התפצלות – פנייה רגילה, או המשך הכביש
+        const others = forkOthers(pts[v].node, bin, pointAt(r, s + 25), pts[v]);
+        const near = others.length ? others.reduce((p, c) => (Math.abs(c - delta) < Math.abs(p - delta) ? c : p)) : null;
+        if (near != null && !(a < 12 && others.every((c) => Math.abs(c) >= 25))) {
+          const right = delta > near;
+          type = right ? 'slight-right' : 'slight-left'; verb = right ? 'פנה קלות ימינה' : 'פנה קלות שמאלה';
+        } else if (a < 30) { type = 'straight'; verb = 'המשך ישר'; }
+        else { type = delta > 0 ? 'right' : 'left'; verb = delta > 0 ? 'פנה ימינה' : 'פנה שמאלה'; }
+      }
       else if (a < 140) { type = delta > 0 ? 'right' : 'left'; verb = delta > 0 ? 'פנה ימינה' : 'פנה שמאלה'; }
       else { type = 'uturn'; verb = 'בצע פניית פרסה'; }
       if (type !== 'uturn' && a > 120 && prevG.name === g.name && g.name) { type = 'uturn'; verb = 'בצע פניית פרסה'; } // חזרה לאותו רחוב בכיוון ההפוך
       const inCls = WAYS[prevG.way].cls, outCls = WAYS[g.way].cls;
-      if (isLink(outCls) && isFast(inCls) && !isLink(inCls)) { verb = a < 22 ? 'צא' : delta > 0 ? 'צא ימינה' : 'צא שמאלה'; type = a < 22 ? 'slight-right' : type; }
+      if (isLink(outCls) && isFast(inCls) && !isLink(inCls)) { verb = a < 22 ? 'צא' : delta > 0 ? 'צא ימינה' : 'צא שמאלה'; type = a < 22 ? 'slight-right' : type === 'straight' ? (delta > 0 ? 'slight-right' : 'slight-left') : type; } // יציאה מכביש מהיר תמיד מוזכרת
       else if (isFast(outCls) && !isLink(outCls) && isLink(inCls)) { verb = 'השתלב'; type = 'straight'; }
       if (type === 'straight' && !nameStr) continue;
       if (type === 'straight' && verb === 'המשך ישר' && prevG.name === g.name) continue;
