@@ -32,6 +32,34 @@ function destOf(t) {
   if (!parts.length) return '';
   return [...new Set(parts)].slice(0, 3).join(', ');
 }
+// נתיבים: לכל כיוון נסיעה – רשימת נתיבים משמאל לימין. בכל נתיב: כיווני הפנייה, ו-b בהתחלה אם זה נתיב תחבורה ציבורית (נת"צ)
+// קידוד: "F:b:t|t|t;r~B:l|t"  (F = בכיוון ציור הכביש, B = נגדו)
+const TURN = { left: 'l', slight_left: 'sl', sharp_left: 'hl', through: 't', right: 'r', slight_right: 'sr', sharp_right: 'hr', reverse: 'u', merge_to_left: 'ml', merge_to_right: 'mr', none: 'n', '': 'n' };
+function lanesDir(t, sfx, nDefault) {
+  const tl = t['turn:lanes' + sfx];
+  const bus = t['bus:lanes' + sfx] || t['psv:lanes' + sfx];
+  let n = parseInt(t['lanes' + sfx], 10) || nDefault || 0;
+  const tParts = tl ? tl.split('|') : null, bParts = bus ? bus.split('|') : null;
+  if (!tParts && !bParts) return '';
+  const cnt = tParts ? tParts.length : bParts.length;
+  if (tParts && bParts && bParts.length !== tParts.length) return tl ? lanesDir({ ['turn:lanes' + sfx]: tl }, sfx) : '';
+  if (cnt < 1 || cnt > 10) return '';
+  const out = [];
+  for (let i = 0; i < cnt; i++) {
+    const turns = tParts ? tParts[i].split(';').map((x) => TURN[x.trim()] || 'n') : ['n'];
+    const isBus = bParts && /^(designated|only)$/.test((bParts[i] || '').trim());
+    out.push((isBus ? 'b:' : '') + [...new Set(turns)].join(';'));
+  }
+  // נתיבי תחבורה ציבורית בלבד בלי שום פנייה – עדיין שימושי (להראות לנהג איפה לא לנסוע)
+  if (!tParts && !out.some((x) => x.startsWith('b:'))) return '';
+  return out.join('|');
+}
+function lanesOf(t, oneway) {
+  if (oneway === 1) { const f = lanesDir(t, ':forward') || lanesDir(t, ''); return f ? 'F:' + f : ''; }
+  if (oneway === -1) { const b = lanesDir(t, ':backward') || lanesDir(t, ''); return b ? 'B:' + b : ''; }
+  const f = lanesDir(t, ':forward'), b = lanesDir(t, ':backward');
+  return [f && 'F:' + f, b && 'B:' + b].filter(Boolean).join('~');
+}
 function placeType(t) {
   const pt = placeType0(t);
   // אולמות ומקומות בילוי: רק עם שם בעברית (רלוונטי לציבור שלנו)
@@ -139,7 +167,7 @@ function readPbf(onItem) {
       const legal = parseInt(t.maxspeed, 10) > 0 ? parseInt(t.maxspeed, 10) : 0;
       const ms = legal || SPEED[hw];
       const flags = (t.toll === 'yes' ? 1 : 0) | (busOnly ? 2 : 0);
-      ways.push({ cls: hw, name: nameOf(t) || (t.ref ? 'כביש ' + t.ref.split(';')[0] : ''), dest: destOf(t), oneway, speed: ms, max: legal, flags, rb: t.junction === 'roundabout' ? 1 : 0, refs: it.refs });
+      ways.push({ cls: hw, name: nameOf(t) || (t.ref ? 'כביש ' + t.ref.split(';')[0] : ''), dest: destOf(t), lanes: lanesOf(t, oneway), oneway, speed: ms, max: legal, flags, rb: t.junction === 'roundabout' ? 1 : 0, refs: it.refs });
       return;
     }
     const pt = placeType(t), nm = nameOf(t);
@@ -324,7 +352,7 @@ function readPbf(onItem) {
       }
       if (near >= 3 || near * 3 >= coords.length) flags |= 16;
     }
-    outWays.push({ cls: w.cls, name: w.name, dest: w.dest, oneway: w.oneway, speed: w.speed, max: w.max, flags, rb: w.rb, coords, nodes, city: w.name ? nearestCity(sx / coords.length, sy / coords.length) : -1 });
+    outWays.push({ cls: w.cls, name: w.name, dest: w.dest, lanes: w.lanes, oneway: w.oneway, speed: w.speed, max: w.max, flags, rb: w.rb, coords, nodes, city: w.name ? nearestCity(sx / coords.length, sy / coords.length) : -1 });
   }
   log(`כבישים: ${outWays.length}, צמתים בגרף: ${gn}`);
 
