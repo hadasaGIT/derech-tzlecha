@@ -360,3 +360,16 @@ body.night .step.viaStep { background: #241A3D; }
 /* כרטיס יעד פתוח: הכפתורים הצפים לא מכסים אותו */
 body:not(.navigating):has(#destCard:not(.hidden)) #floatBtns { bottom: auto; top: 150px; transform: none; }
 @media (max-height: 700px) { body:not(.navigating):has(#destCard:not(.hidden)) #floatBtns { display: none; } }
+
+/* נתיבים לפני פנייה */
+#laneRow { direction: ltr; display: flex; justify-content: center; gap: 4px; margin: 6px auto 0; padding: 6px 8px; width: fit-content; max-width: 100%; background: #16325C; border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+#laneRow .lane { position: relative; width: 40px; height: 50px; display: grid; place-items: center; border-radius: 8px; }
+#laneRow .lane + .lane { border-left: 2px dashed rgba(255,255,255,.35); border-radius: 0 8px 8px 0; }
+#laneRow .lane svg { width: 28px; height: 38px; fill: none; stroke: rgba(255,255,255,.35); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+#laneRow .lane.ok svg { stroke: #fff; stroke-width: 3.2; }
+#laneRow .lane.ok { background: rgba(255,255,255,.14); }
+#laneRow .lane.bus { background: rgba(217,58,43,.35); }
+#laneRow .lane.bus svg { stroke: rgba(255,255,255,.3); }
+#laneRow .lane.bus.ok svg { stroke: #fff; }
+#laneRow .busTag { position: absolute; top: 3px; left: 50%; transform: translateX(-50%); font: 800 11px/1 inherit; font-family: inherit; color: #fff; background: #D93A2B; padding: 2px 4px; border-radius: 4px; direction: rtl; }
+#laneRow .lane.bus svg { width: 24px; height: 30px; margin-top: 14px; }

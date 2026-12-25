@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; media-src 'self' data: blob:; font-src 'self'">
 <title>דרך צלחה – ניווט ללא אינטרנט</title>
 <meta name="claude:search" content="Hebrew offline car navigation app prototype, like Waze without internet. Search a street and house number or a place such as a synagogue, see the route on a map and follow turn-by-turn guidance with a simulated drive. Large right-to-left touch controls for a car screen, with a bright day theme and a dark night theme that switch automatically at sunset.">
-<link rel="stylesheet" href="style.css?v=ed1eff16">
+<link rel="stylesheet" href="style.css?v=3ca91baf">
 </head>
 <body>
 <div id="app">
@@ -77,6 +77,7 @@
         <div class="turnTrack"><div id="turnProg"></div></div>
       </div>
     </div>
+    <div id="laneRow" class="hidden" aria-label="נתיבים"></div>
     <div class="subRow">
       <div id="nextChip" class="hidden"><span class="q">ואז</span><span id="nextIcon"></span><span id="nextText"></span></div>
       <div id="alertChip" class="hidden"></div>
@@ -254,6 +255,6 @@
 </div>
 <script src="lk.js"></script>
 <script src="license.js"></script>
-<script src="app.js?v=ed1eff16"></script>
+<script src="app.js?v=3ca91baf"></script>
 </body>
 </html>
