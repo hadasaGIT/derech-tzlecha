@@ -50,4 +50,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG=voice-test-${{ github.run_number }}
-          gh release create "$TAG" voice-test.apk --prerelease --title "בדיקת פקודות קוליות – ניסיון $TAG" --notes "אפליקציית ניסיון נפרדת. מודל: ivrit-ai/zipformer2-66m-streaming-he (CC BY 4.0). מנוע: sherpa-onnx (Apache 2.0)."
+          gh release create "$TAG" voice-test.apk --prerelease --title "ישראל – עוזר קולי, ניסיון $TAG" --notes "אפליקציית ניסיון נפרדת. מודל: ivrit-ai/zipformer2-66m-streaming-he (CC BY 4.0). מנוע: sherpa-onnx (Apache 2.0)."

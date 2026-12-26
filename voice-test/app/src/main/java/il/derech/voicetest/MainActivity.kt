@@ -83,8 +83,8 @@ class MainActivity : Activity() {
             setPadding((18 * dp).toInt(), (18 * dp).toInt(), (18 * dp).toInt(), (18 * dp).toInt())
             setBackgroundColor(Color.rgb(246, 247, 249))
         }
-        col.addView(tv(22f, true).apply { text = "בדיקת פקודות קוליות" })
-        col.addView(tv(14f, color = Color.rgb(90, 98, 110)).apply { text = "גרסת ניסיון של \"דרך צלחה\". עובדת בלי אינטרנט ובלי שירותי גוגל." })
+        col.addView(tv(22f, true).apply { text = "ישראל – העוזר הקולי" })
+        col.addView(tv(14f, color = Color.rgb(90, 98, 110)).apply { text = "גרסת ניסיון של העוזר הקולי של \"דרך צלחה\". עובד בלי אינטרנט ובלי שירותי גוגל. אפשר לומר גם \"ישראל, נווט הביתה\"." })
         status = tv(15f).apply { text = "טוען את מודל הזיהוי…" }
         col.addView(status)
         button = Button(this).apply {
