@@ -3,6 +3,14 @@
  * האפליקציה קוראת רק את קובץ המפה שבתוכה, ולא פונה לרשת בשום שלב.
  */
 'use strict';
+// מכשירים ישנים (רכיב תצוגה מלפני 2022) – אין roundRect, ובלעדיו ציור המפה נעצר
+if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+    r = Math.min(+r || 0, w / 2, h / 2);
+    this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+  };
+}
 (async function () {
   const $ = (id) => document.getElementById(id);
   const loadingEl = $('loading');
@@ -1816,7 +1824,6 @@
     if (opts.sim || (!state.gpsOk && !nativeApp)) startSim();
     else if (!state.gpsOk) toast('מחפש לוויינים – הניווט יתחיל כשיתקבל מיקום');
     keepAwake(true);
-    if (state.bgNav) state.bgNav.start(state.dest.title);
     saveActiveNav();
     speak(state.route.maneuvers[0] ? 'מתחילים. ' + state.route.maneuvers[0].text : 'מתחילים', [33]); holdUntil = Date.now() + 1800; updateNav();
   }
@@ -1830,7 +1837,6 @@
   }
   function stopNav() {
     store.set('activeNav', null);
-    if (state.bgNav) state.bgNav.stop();
     stopSim(); state.focus = null; hide($('stepFocus')); state.nav = null; state.navAlts = null; hide($('navAlts')); clearDest(); keepAwake(false); hide(stepsEl); hide(drawer); state.via = null; state.navSearch = false; hide($('alertChip')); hide($('speedSign')); hide($('speedBox')); hide($('nextChip'));
     hide($('navBanner')); hide($('navBottom')); show($('searchBar'));
     document.body.classList.remove('navigating'); cam.rot = 0; camYFrac = 0.5; requestDraw();
@@ -2546,7 +2552,7 @@
       const t = S.kType[k]; if (t === 3 && cam.scale < 1) continue;
       if (AX[k] < vx0 || AX[k] > vx1 || AY[k] < vy0 || AY[k] > vy1) continue;
       const [sx, sy] = w2s(AX[k], AY[k]); if (sx < -20 || sy < -20 || sx > W + 20 || sy > H + 20) continue;
-      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sx - 9, sy - 9, 18, 18, 4) : ctx.rect(sx - 9, sy - 9, 18, 18);
+      ctx.beginPath(); ctx.roundRect(sx - 9, sy - 9, 18, 18, 4);
       ctx.fillStyle = t === 1 ? '#c62828' : t === 2 ? '#212121' : '#f9a825'; ctx.fill();
       ctx.fillStyle = '#fff'; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr';
       ctx.fillText(t === 1 ? '◉' : t === 2 ? '✕' : '∩', sx, sy + 1);
@@ -2633,47 +2639,27 @@
       }
       updateSun();
     };
-    // ---- מעקב מיקום עמיד: מנוע המיקום של המכשיר (אם יש), ואחרת של הדפדפן;
-    // אם לא הגיע מיקום כמה שניות – מפעילים מחדש. גם אחרי חזרה מאפליקציה אחרת או כיבוי מסך.
-    const NGeo = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Geolocation;
-    let watchId = null, useNative = !!NGeo, lastFixAt = 0, lastFgAt = 0, restarts = 0, lastStart = 0, gpsLost = false;
-    const gotFix = () => {
+    // ---- מעקב מיקום: מנוע המיקום המובנה (בלי שירותי Google Play, שאין בטלפונים כשרים רבים).
+    // אם לא הגיע מיקום – מפעילים מחדש בהמתנה הולכת וגדלה; גם אחרי חזרה מאפליקציה אחרת או כיבוי מסך.
+    let watchId = null, lastFixAt = 0, restarts = 0, lastStart = 0, gpsLost = false;
+    const gotFix = (p) => {
       lastFixAt = Date.now(); restarts = 0;
       if (gpsLost) { gpsLost = false; if (state.nav) { SND.gpsBack(); toast('קליטת GPS חזרה'); } }
+      handle(p, false);
     };
     const onErr = (err) => {
       state.gpsOk = false;
-      const code = err && (err.code || err.message || '');
-      if (code === 1 || /denied|permission/i.test(String(code))) setGps('אין הרשאת מיקום – יש לאשר בהגדרות המכשיר', 'warn');
-      else if (code === 2 || /disabled|unavailable|not enabled/i.test(String(code))) setGps('המיקום כבוי במכשיר – יש להדליק אותו', 'warn');
-      else setGps('מחפש לוויינים…', 'warn');
+      const code = err && err.code;
+      setGps(code === 1 ? 'אין הרשאת מיקום – יש לאשר בהגדרות המכשיר' : code === 2 ? 'המיקום כבוי במכשיר – יש להדליק אותו' : 'מחפש לוויינים…', 'warn');
     };
-    const stopWatch = () => {
-      if (watchId == null) return;
-      try { if (watchId.native) NGeo.clearWatch({ id: watchId.id }); else navigator.geolocation.clearWatch(watchId.id); } catch (e) { /* */ }
-      watchId = null;
+    const startWatch = () => {
+      if (watchId != null) navigator.geolocation.clearWatch(watchId);
+      lastStart = Date.now();
+      watchId = navigator.geolocation.watchPosition(gotFix, onErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
     };
-    const startWatch = async () => {
-      stopWatch(); lastStart = Date.now();
-      const opt = { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 };
-      if (useNative && NGeo) {
-        try {
-          try { const pm = await NGeo.checkPermissions(); if (pm && pm.location !== 'granted') await NGeo.requestPermissions(); } catch (e) { /* */ }
-          const id = await NGeo.watchPosition({ ...opt, enableLocationFallback: true }, (pos, err) => { if (err) onErr(err); else if (pos) { gotFix(); lastFgAt = Date.now(); handle(pos, false); } });
-          watchId = { native: true, id }; return;
-        } catch (e) { useNative = false; } // אין מנוע מקומי – עוברים לדפדפן
-      }
-      try {
-        const id = navigator.geolocation.watchPosition((p) => { gotFix(); lastFgAt = Date.now(); handle(p, false); }, onErr, opt);
-        watchId = { native: false, id };
-      } catch (e) { setGps('אין GPS במכשיר', 'warn'); }
-    };
-    try {
-      // מיקום מהיר מהמטמון של המכשיר (בלי לחכות לנעילת לוויינים)
-      navigator.geolocation.getCurrentPosition((p) => handle(p, true), () => {}, { enableHighAccuracy: false, maximumAge: Infinity, timeout: 3000 });
-    } catch (e) { /* */ }
+    // מיקום מהיר מהמטמון של המכשיר (בלי לחכות לנעילת לוויינים)
+    navigator.geolocation.getCurrentPosition((p) => handle(p, true), () => {}, { enableHighAccuracy: false, maximumAge: Infinity, timeout: 3000 });
     startWatch();
-    // שומר: אין מיקום 15 שניות → מפעילים מחדש (ומחליפים בין מנוע המכשיר לדפדפן)
     setInterval(() => {
       if (document.visibilityState !== 'visible' || state.sim) return;
       // באמצע ניווט, 10 שניות בלי מיקום: צליל אזהרה והודעה – אי אפשר לסמוך על המסך כרגע
@@ -2682,41 +2668,11 @@
         const t = $('toast'); t.classList.add('off'); toast('אין קליטת GPS – המיקום על המסך לא מתעדכן', 6000);
         setTimeout(() => t.classList.remove('off'), 6100);
       }
-      // הפעלה מחדש רק אם לא הגיע מיקום מאז ההפעלה האחרונה, ובהמתנה הולכת וגדלה (20, 40, 60 שניות...)
-      // כדי לא לקטוע נעילת לוויינים ראשונה שלוקחת זמן
-      const wait = Math.min(90000, 20000 * (restarts + 1));
-      if (lastFixAt < lastStart && Date.now() - lastStart > wait) {
-        restarts++;
-        if (NGeo && restarts % 2 === 0) useNative = !useNative;
-        if (Date.now() - lastFixAt > 30000 && state.gpsOk) { state.gpsOk = false; setGps('מחפש לוויינים…', 'warn'); }
-        startWatch();
-      } else if (lastFixAt > lastStart && Date.now() - lastFixAt > 20000) startWatch(); // המעקב "מת" באמצע
+      // הפעלה מחדש: לא הגיע מיקום מאז ההפעלה (אחרי 20, 40, 60 שניות...) או שהמעקב "מת" באמצע
+      const neverGot = lastFixAt < lastStart && Date.now() - lastStart > Math.min(90000, 20000 * (restarts + 1));
+      const died = lastFixAt > lastStart && Date.now() - lastFixAt > 20000;
+      if (neverGot || died) { if (neverGot) restarts++; startWatch(); }
     }, 2500);
-    // ---- ניווט ברקע: בזמן ניווט פועל "שירות ניווט" של אנדרואיד עם הודעה קבועה למעלה.
-    // כך המיקום וההנחיות ממשיכים גם כשעוברים לאפליקציה אחרת או כשהמסך כבה.
-    const BG = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BackgroundGeolocation;
-    let bgId = null, bgStarting = false;
-    state.bgNav = {
-      start: async (title) => {
-        if (!BG || bgId || bgStarting) return;
-        bgStarting = true;
-        try {
-          bgId = await BG.addWatcher({
-            backgroundTitle: 'דרך צלחה – ניווט פעיל',
-            backgroundMessage: title ? 'מנווט ל' + title : 'הניווט ממשיך גם ברקע',
-            requestPermissions: true, stale: false, distanceFilter: 0,
-          }, (loc, err) => {
-            if (err) { onErr(err); return; }
-            if (!loc) return;
-            gotFix();
-            // ברקע אין קריאות מהמעקב הרגיל, ולכן מעבירים את המיקום הזה
-            if (document.visibilityState !== 'visible' || Date.now() - lastFgAt > 3000) handle({ coords: { latitude: loc.latitude, longitude: loc.longitude, accuracy: loc.accuracy, heading: loc.bearing, speed: loc.speed }, timestamp: loc.time || Date.now() }, false);
-          });
-        } catch (e) { bgId = null; }
-        bgStarting = false;
-      },
-      stop: () => { if (BG && bgId) { try { BG.removeWatcher({ id: bgId }); } catch (e) { /* */ } } bgId = null; },
-    };
     // חזרה לאפליקציה (מאפליקציה אחרת / הדלקת מסך) – מפעילים את המיקום מחדש מיד
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastFixAt > 3000) startWatch(); });
     try { const AppP = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App; if (AppP) AppP.addListener('resume', () => { if (Date.now() - lastFixAt > 3000) startWatch(); }); } catch (e) { /* */ }

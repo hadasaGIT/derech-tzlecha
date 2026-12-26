@@ -36,8 +36,8 @@ body.night {
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 17px; user-select: none; }
 button { font-family: inherit; color: inherit; cursor: pointer; }
 button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-#app { position: fixed; inset: 0; }
-#map { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#app { position: fixed; top: 0; right: 0; bottom: 0; left: 0; }
+#map { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; touch-action: none; }
 .hidden { display: none !important; }
 .panel { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }
 svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -113,7 +113,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round
 @keyframes pulse { 50% { transform: scale(1.1); } }
 /* המהירות שלך בעיגול נייטרלי; טבעת ירוקה עד המותר; תמרור קטן של המותר בתחתית. אדום רק בחריגה */
 #speedPill { position: relative; width: 70px; height: 70px; border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-soft); display: grid; place-items: center; margin-bottom: 12px; }
-#speedRing { position: absolute; inset: 0; width: 100%; height: 100%; }
+#speedRing { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; }
 #speedRing circle { fill: none; stroke-width: 5; }
 #speedRing .trk { stroke: rgba(128,128,128,.22); }
 #speedRing .arc { stroke: #2E9E4F; stroke-linecap: round; stroke-dasharray: 0 999; transition: stroke-dasharray .4s, stroke .3s; }
@@ -167,7 +167,7 @@ body.navigating #statusChips { display: none; }
 .chip.warn { color: #B26A00; } body.night .chip.warn { color: #FFB547; }
 
 /* הגדרות */
-#menu { position: absolute; inset: 0; z-index: 9; background: var(--bg); display: flex; flex-direction: column; animation: rise .2s ease-out; }
+#menu { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 9; background: var(--bg); display: flex; flex-direction: column; animation: rise .2s ease-out; }
 .menuHead { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 6px; max-width: 620px; width: 100%; margin: 0 auto; }
 .menuHead h1 { margin: 0; font-size: 30px; font-weight: 800; }
 .menuBody { flex: 1; overflow-y: auto; padding: 6px 14px 28px; max-width: 620px; width: 100%; margin: 0 auto; }
@@ -204,7 +204,7 @@ body.navigating #toast { top: 186px; }
 #toast.off, body.night #toast.off { background: #D93A2B; color: #fff; font-size: 18px; padding: 12px 16px; }
 #pointMenu { position: absolute; bottom: 10px; right: 10px; left: 10px; max-width: 560px; display: flex; gap: 8px; padding: 10px; }
 #pointMenu .bigBtn { flex: 1; padding: 0 8px; }
-#loading { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--bg); color: var(--ink); padding: 24px; text-align: center; }
+#loading { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 20; display: grid; place-items: center; background: var(--bg); color: var(--ink); padding: 24px; text-align: center; }
 .loadBox { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .loadLogo { width: 120px; height: 120px; animation: loadPulse 1.8s ease-in-out infinite; }
 @keyframes loadPulse { 50% { transform: translateY(-6px); } }
@@ -265,7 +265,7 @@ body.navigating #results { z-index: 7; }
 .altBtn.wide { min-width: 0; width: 100%; }
 #navAltsNote { color: var(--accent-strong); font-weight: 700; }
 
-#licOverlay { position: fixed; inset: 0; z-index: 40; background: var(--bg); display: grid; place-items: center; padding: 20px; overflow-y: auto; }
+#licOverlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; background: var(--bg); display: grid; place-items: center; padding: 20px; overflow-y: auto; }
 .licBox { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; text-align: center; }
 .licTitle { font-size: 26px; font-weight: 800; }
 .licText { color: var(--quiet); font-size: 16px; margin-bottom: 6px; }
@@ -296,7 +296,7 @@ body.navigating #navSide { display: flex; }
 .sideBtn.main .dIco { background: var(--accent); color: var(--accent-ink); }
 .sideBtn.on .dIco { background: var(--danger); color: #fff; }
 .sideBtn:active .dIco { transform: scale(.94); }
-#navShade { position: absolute; inset: 0; background: rgba(14,20,27,.38); z-index: 8; }
+#navShade { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(14,20,27,.38); z-index: 8; }
 #navDrawer { top: 50%; bottom: auto; transform: translateY(-50%); right: 14px; left: 14px; max-width: 460px; border-radius: 28px; padding: 16px 14px 14px; z-index: 9; max-height: calc(100% - 28px); animation: pop .18s ease-out; }
 @keyframes pop { from { opacity: 0; transform: translateY(-50%) scale(.96); } }
 #navDrawer .drawerHead { justify-content: center; position: relative; padding-top: 0; margin-bottom: 12px; touch-action: auto; cursor: default; }
@@ -345,7 +345,7 @@ body:has(#results:not(.hidden)) #floatBtns { display: none; }
 body.night .nearBox { color: #FDBA74; }
 
 /* שאלת אישור */
-#confirmShade { position: absolute; inset: 0; background: rgba(14,20,27,.5); z-index: 40; }
+#confirmShade { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(14,20,27,.5); z-index: 40; }
 #confirmBox { position: absolute; z-index: 41; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(88vw, 380px); padding: 22px 18px 16px; text-align: center; }
 #confirmText { font-size: 20px; font-weight: 800; margin-bottom: 18px; line-height: 1.35; }
 #confirmSub { font-size: 16px; margin: -10px 0 18px; opacity: .8; }
@@ -392,7 +392,7 @@ body:not(.navigating):has(#destCard:not(.hidden)) #floatBtns { bottom: auto; top
 #laneRow .lane.bus svg { width: 24px; height: 30px; margin-top: 14px; }
 
 /* תנאי שימוש */
-#termsShade { position: absolute; inset: 0; background: rgba(14,20,27,.55); z-index: 60; }
+#termsShade { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(14,20,27,.55); z-index: 60; }
 #termsBox { position: absolute; z-index: 61; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 440px); max-height: 86vh; display: flex; flex-direction: column; padding: 20px 18px 16px; }
 #termsBox h2 { margin: 0 0 10px; font-size: 22px; }
 .termsBody { overflow-y: auto; font-size: 16px; line-height: 1.55; margin-bottom: 14px; }

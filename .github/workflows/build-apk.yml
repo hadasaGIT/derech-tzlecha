@@ -69,14 +69,17 @@ jobs:
           JAVA
           sed -i 's/^          //' "$F"
           cat "$F"
-      - name: מפתח חתימה קבוע (כדי שגרסה חדשה תותקן מעל הקודמת)
-        run: mkdir -p ~/.android && cp signing/debug.keystore ~/.android/debug.keystore
       - name: בניית APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../derech-tzlecha.apk
+      - name: חתימה במפתח הקבוע (כדי שגרסה חדשה תותקן מעל הקודמת) ובדיקה
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/apksigner sign --ks signing/debug.keystore --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android --out derech-tzlecha.apk android/app/build/outputs/apk/debug/app-debug.apk
+          $BT/apksigner verify --print-certs derech-tzlecha.apk | tee certs.txt
+          grep -qi "98d7002d8aa27ebe7feae525e3def5e6691a4a89d0383ee6e379ee8c3ede9a11" certs.txt || { echo "::error::החתימה לא תואמת למפתח הקבוע"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: derech-tzlecha-apk
