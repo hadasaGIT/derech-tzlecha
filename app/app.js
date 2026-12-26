@@ -329,7 +329,17 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
   const gset = (n, c, e) => { SS[n] = sgen; SG[n] = c; SP[n] = e; };
   function computeRoute(from, to, heading, avoid) {
     turnHeading = (from.speed || 0) > 2 && heading != null ? heading : null;
-    const s = nearestSegment(from.x, from.y, 600, drivable, (from.speed || 0) > 2 ? heading : null);
+    const s = from.snap || nearestSegment(from.x, from.y, 600, drivable, (from.speed || 0) > 2 ? heading : null);
+    // עומדים (אין כיוון נסיעה) ליד כביש עם שני מסלולים נפרדים: לא יודעים באיזה מהם אנחנו.
+    // מחשבים מכל אחד מהם ובוחרים את המהיר – אחרת יוצא "סיבוב" כדי להסתובב
+    if (!from.snap && s && !((from.speed || 0) > 2)) {
+      const sw0 = WAYS[s.way];
+      const other = sw0.oneway && sw0.name >= 0 ? nearestSegment(from.x, from.y, 60, (w) => w !== sw0 && w.oneway && w.name === sw0.name && drivable(w)) : null;
+      if (other && other.d < s.d + 25) {
+        const r1 = computeRoute({ ...from, snap: s }, to, heading, avoid), r2 = computeRoute({ ...from, snap: other }, to, heading, avoid);
+        return !r1 ? r2 : !r2 ? r1 : r2.time < r1.time ? r2 : r1;
+      }
+    }
     const d = nearestSegment(to.x, to.y, 600, (w) => drivable(w) && !isFast(w.cls));
     if (!s || !d) return null;
     const sp = onPiece(s), dp = onPiece(d);
