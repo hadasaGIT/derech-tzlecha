@@ -135,7 +135,11 @@ class MainActivity : Activity() {
                             encoder = "he/encoder.int8.onnx", decoder = "he/decoder.int8.onnx", joiner = "he/joiner.int8.onnx",
                         ),
                         tokens = "he/tokens.txt", numThreads = 2, modelType = "zipformer2",
+                        modelingUnit = "bpe", bpeVocab = "he/bpe.vocab",
                     ),
+                    // מילים צפויות (השם והפקודות) מקבלות עדיפות על מילים שנשמעות דומה
+                    decodingMethod = "modified_beam_search", maxActivePaths = 4,
+                    hotwordsFile = "he/hotwords.txt", hotwordsScore = 2.0f,
                     // סוף פקודה: חצי שנייה של שקט אחרי דיבור
                     endpointConfig = EndpointConfig(
                         rule1 = EndpointRule(false, 3.0f, 0.0f),

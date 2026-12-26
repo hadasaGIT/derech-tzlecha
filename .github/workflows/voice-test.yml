@@ -36,6 +36,10 @@ jobs:
           for f in encoder.int8.onnx decoder.int8.onnx joiner.int8.onnx tokens.txt; do
             curl -fL --retry 3 -o $A/$f https://huggingface.co/ivrit-ai/zipformer2-66m-streaming-he/resolve/main/sherpa-onnx/$f
           done
+          curl -fL --retry 3 -o bpe.model https://huggingface.co/ivrit-ai/zipformer2-66m-streaming-he/resolve/main/bpe.model
+          pip install -q sentencepiece
+          python3 -c "import sentencepiece as s; p=s.SentencePieceProcessor(model_file='bpe.model'); open('$A/bpe.vocab','w').write(''.join(p.id_to_piece(i)+chr(9)+str(p.get_score(i))+chr(10) for i in range(p.get_piece_size())))"
+          head -3 $A/bpe.vocab; wc -l $A/bpe.vocab $A/tokens.txt
           ls -la $A
       - name: בנייה
         working-directory: voice-test
