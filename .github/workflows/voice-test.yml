@@ -1,0 +1,53 @@
+name: אפליקציית ניסיון – פקודות קוליות
+on:
+  push:
+    branches: [voice-test]
+permissions:
+  contents: write
+env:
+  SHERPA_VER: v2.0.4
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: מנוע הזיהוי (sherpa-onnx) – ספריות אנדרואיד וקוד Kotlin
+        run: |
+          set -e
+          curl -fL --retry 3 -o so.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/$SHERPA_VER/sherpa-onnx-$SHERPA_VER-android.tar.bz2
+          mkdir so && tar xjf so.tar.bz2 -C so
+          find so -name "*.so" | head -20
+          for abi in arm64-v8a armeabi-v7a; do
+            src=$(dirname "$(find so -path "*$abi*" -name libsherpa-onnx-jni.so | head -1)")
+            mkdir -p voice-test/app/src/main/jniLibs/$abi && cp $src/*.so voice-test/app/src/main/jniLibs/$abi/
+          done
+          ls -la voice-test/app/src/main/jniLibs/*
+          git clone -q --depth 1 --branch $SHERPA_VER https://github.com/k2-fsa/sherpa-onnx sherpa
+          K=voice-test/app/src/main/java/com/k2fsa/sherpa/onnx; mkdir -p $K
+          for f in OnlineRecognizer OnlineStream FeatureConfig HomophoneReplacerConfig KaldiModelConfig QnnConfig; do cp sherpa/sherpa-onnx/kotlin-api/$f.kt $K/; done
+      - name: מודל העברית (ivrit.ai, CC BY 4.0)
+        run: |
+          set -e
+          A=voice-test/app/src/main/assets/he; mkdir -p $A
+          for f in encoder.int8.onnx decoder.int8.onnx joiner.int8.onnx tokens.txt; do
+            curl -fL --retry 3 -o $A/$f https://huggingface.co/ivrit-ai/zipformer2-66m-streaming-he/resolve/main/sherpa-onnx/$f
+          done
+          ls -la $A
+      - name: בנייה
+        working-directory: voice-test
+        run: ./gradlew assembleDebug --no-daemon
+      - name: חתימה במפתח הקבוע
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/apksigner sign --ks signing/debug.keystore --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android --out voice-test.apk voice-test/app/build/outputs/apk/debug/app-debug.apk
+          $BT/apksigner verify voice-test.apk && ls -la voice-test.apk
+      - name: פרסום להורדה
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=voice-test-${{ github.run_number }}
+          gh release create "$TAG" voice-test.apk --prerelease --title "בדיקת פקודות קוליות – ניסיון $TAG" --notes "אפליקציית ניסיון נפרדת. מודל: ivrit-ai/zipformer2-66m-streaming-he (CC BY 4.0). מנוע: sherpa-onnx (Apache 2.0)."

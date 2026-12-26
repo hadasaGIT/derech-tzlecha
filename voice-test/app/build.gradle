@@ -1,0 +1,21 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+android {
+    namespace 'il.derech.voicetest'
+    compileSdk 32
+    defaultConfig {
+        applicationId "il.derech.voicetest"
+        minSdk 21
+        targetSdk 32
+        versionCode 1
+        versionName "ניסיון 1"
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+    }
+    // קובצי המודל כבר דחוסים – לא דוחסים שוב (טעינה מהירה יותר)
+    aaptOptions { noCompress 'onnx' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+    kotlinOptions { jvmTarget = '1.8' }
+}
+dependencies { }
