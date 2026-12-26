@@ -11,6 +11,9 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.os.BatteryManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Build
@@ -41,7 +44,11 @@ class MainActivity : Activity() {
     private lateinit var result: TextView
     private lateinit var history: TextView
     private lateinit var button: Button
+    private lateinit var alwaysBtn: Button
+    private lateinit var battery: TextView
+    @Volatile private var always = false
     private val log = ArrayList<String>()
+    private val tone by lazy { ToneGenerator(AudioManager.STREAM_MUSIC, 90) }
 
     // פקודה -> צורות שאנשים אומרים
     private val commands = linkedMapOf(
@@ -60,6 +67,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildUi()
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) // בבדיקה: המסך דלוק, כדי שההאזנה לא תיעצר
         if (checkSelfPermissionCompat()) loadModel() else requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
     }
 
@@ -94,6 +102,15 @@ class MainActivity : Activity() {
             setOnClickListener { if (listening) stopListening() else startListening() }
         }
         col.addView(button, LinearLayout.LayoutParams(-1, (96 * dp).toInt()).apply { topMargin = (10 * dp).toInt(); bottomMargin = (10 * dp).toInt() })
+        alwaysBtn = Button(this).apply {
+            text = "👂  האזנה תמידית (כמו סירי): כבויה"; textSize = 18f; isEnabled = false; setTextColor(Color.WHITE)
+            background = GradientDrawable().apply { cornerRadius = 40 * dp; setColor(Color.rgb(22, 160, 133)) }
+            setOnClickListener { if (always) stopAlways() else startAlways() }
+        }
+        col.addView(alwaysBtn, LinearLayout.LayoutParams(-1, (72 * dp).toInt()).apply { bottomMargin = (6 * dp).toInt() })
+        col.addView(tv(14f, color = Color.rgb(90, 98, 110)).apply { text = "במצב האזנה תמידית אומרים \"ישראל\" ואז את הפקודה, למשל \"ישראל, נווט הביתה\". צליל קצר = שמעתי את השם." })
+        battery = tv(14f, color = Color.rgb(90, 98, 110))
+        col.addView(battery)
         col.addView(tv(13f, color = Color.rgb(90, 98, 110)).apply { text = "מה נשמע:" })
         live = tv(20f).apply { text = "—" }
         col.addView(live)
@@ -131,7 +148,7 @@ class MainActivity : Activity() {
                 val ms = SystemClock.elapsedRealtime() - t0
                 runOnUiThread {
                     status.text = "המודל נטען ב-${"%.1f".format(ms / 1000.0)} שניות · זיכרון: ${memMb()} מגה"
-                    button.isEnabled = true; button.text = "🎤  לחצו ודברו"
+                    button.isEnabled = true; button.text = "🎤  לחצו ודברו"; alwaysBtn.isEnabled = true
                 }
             } catch (e: Throwable) {
                 runOnUiThread { status.text = "שגיאה בטעינת המודל: ${e.message}" }
@@ -188,6 +205,69 @@ class MainActivity : Activity() {
 
     private fun stopListening() { listening = false }
 
+    // ---------- האזנה תמידית: מקשיבים כל הזמן ומחכים לשם "ישראל" ----------
+    private fun batteryPct() = (getSystemService(BATTERY_SERVICE) as BatteryManager).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+    private fun hasWake(t: String) = norm(t).split(" ").any { it == "ישראל" || (it.length in 4..6 && similarity(it, "ישראל") >= 0.75) }
+    private fun afterWake(t: String): String { val w = norm(t).split(" "); val i = w.indexOfFirst { it == "ישראל" || similarity(it, "ישראל") >= 0.75 }; return if (i < 0) "" else w.drop(i + 1).joinToString(" ") }
+
+    private fun startAlways() {
+        val rec = recognizer ?: return
+        if (listening) return
+        val min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val audio = try { AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, min * 4) }
+            catch (e: Throwable) { status.text = "המיקרופון לא זמין: ${e.message}"; return }
+        if (audio.state != AudioRecord.STATE_INITIALIZED) { status.text = "המיקרופון לא זמין"; audio.release(); return }
+        always = true; button.isEnabled = false
+        alwaysBtn.text = "👂  האזנה תמידית: פועלת (לחיצה לכיבוי)"
+        val bat0 = batteryPct(); val t0 = SystemClock.elapsedRealtime()
+        var wakes = 0; var cmds = 0
+        audio.startRecording()
+        thread {
+            var stream = rec.createStream()
+            val buf = ShortArray(rate / 10)
+            var awakeUntil = 0L      // אחרי "ישראל" לבד – מחכים לפקודה 6 שניות
+            var beeped = false       // צליל אחד לכל משפט
+            var lastUi = 0L
+            var lastBat = 0L
+            while (always) {
+                val n = audio.read(buf, 0, buf.size)
+                if (n <= 0) continue
+                stream.acceptWaveform(FloatArray(n) { buf[it] / 32768f }, sampleRate = rate)
+                while (rec.isReady(stream)) rec.decode(stream)
+                val text = rec.getResult(stream).text.trim()
+                val now = SystemClock.elapsedRealtime()
+                if (!beeped && hasWake(text)) { beeped = true; wakes++; tone.startTone(ToneGenerator.TONE_PROP_BEEP, 150); awakeUntil = now + 6000; runOnUiThread { result.setTextColor(Color.rgb(35, 87, 232)); result.text = "שמעתי – מה לעשות?" } }
+                if (now - lastUi > 300) { lastUi = now; runOnUiThread { live.text = text.ifEmpty { "…" } } }
+                if (rec.isEndpoint(stream) || text.length > 60) {
+                    if (text.isNotEmpty()) {
+                        val awake = hasWake(text) || now < awakeUntil
+                        val cmdText = if (hasWake(text)) afterWake(text) else text
+                        if (awake && cmdText.isNotEmpty()) {
+                            val (cmd, score) = match(cmdText)
+                            if (cmd != null) { cmds++; tone.startTone(ToneGenerator.TONE_PROP_ACK, 200) }
+                            awakeUntil = 0
+                            runOnUiThread {
+                                result.setTextColor(if (cmd != null) Color.rgb(26, 127, 55) else Color.rgb(200, 40, 40))
+                                result.text = if (cmd != null) "✓ $cmd" else "✗ לא זוהתה פקודה"
+                                log.add(0, "👂 \"$text\" ← ${cmd ?: "לא זוהה"} (${(score * 100).toInt()}%)"); if (log.size > 12) log.removeAt(log.size - 1)
+                                history.text = log.joinToString("\n")
+                            }
+                        }
+                    }
+                    rec.reset(stream); beeped = false
+                }
+                if (now - lastBat > 30000 || lastBat == 0L) { lastBat = now; runOnUiThread {
+                    val min2 = (now - t0) / 60000.0
+                    battery.text = "סוללה: ${bat0}% ← ${batteryPct()}% אחרי ${"%.1f".format(min2)} דק' · התעוררויות: $wakes · פקודות: $cmds · זיכרון: ${memMb()} מגה"
+                } }
+            }
+            stream.release(); audio.stop(); audio.release()
+            runOnUiThread { alwaysBtn.text = "👂  האזנה תמידית (כמו סירי): כבויה"; button.isEnabled = true }
+        }
+    }
+
+    private fun stopAlways() { always = false }
+
     // התאמה סלחנית: מנקים סימנים, משווים לכל הצורות לפי מרחק עריכה
     private fun norm(s: String) = s.replace(Regex("[^\\u05D0-\\u05EA ]"), " ").replace(Regex("\\s+"), " ").trim()
         .replace("ך", "כ").replace("ם", "מ").replace("ן", "נ").replace("ף", "פ").replace("ץ", "צ")
@@ -212,5 +292,5 @@ class MainActivity : Activity() {
         return 1.0 - d[a.length][b.length].toDouble() / maxOf(a.length, b.length)
     }
 
-    override fun onDestroy() { listening = false; recognizer?.release(); super.onDestroy() }
+    override fun onDestroy() { listening = false; always = false; recognizer?.release(); super.onDestroy() }
 }
