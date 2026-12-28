@@ -37,4 +37,5 @@ PHRASES = [
  (35, "מפגש מסילת רכבת לפניך", "mifg'aS m@sil'at Rak'evet l@fan'eXa"),
  (36, "שים לב, אתה חורג מהמהירות המותרת", "S'im l'ev _: ?at'a X'oReg mehamhiR'ut hamut'eRet"),
  (37, "בדיקת קול", "b@dik'at k'ol"),
+ (38, "מצלמת רמזור לפניך", "mitsl'emet Ramz'oR l@fan'eXa"),
 ]

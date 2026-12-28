@@ -89,7 +89,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
     if (magic !== 'KNM2') throw new Error('format');
     const hl = dv.getUint32(4, true);
     const header = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl)));
-    const T = { Uint8Array, Int8Array, Uint32Array, Int32Array, Float32Array };
+    const T = { Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array, Float32Array };
     const S = {};
     for (const [k, s] of Object.entries(header.sections)) S[k] = new T[s.type](buf, s.offset, s.length);
     return { header, S };
@@ -486,7 +486,8 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
   const KN_ = S.kType ? S.kType.length : 0;
   const AX = new Float32Array(KN_), AY = new Float32Array(KN_);
   for (let i = 0; i < KN_; i++) { AX[i] = toX(S.kLon[i] / 1e6); AY[i] = toY(S.kLat[i] / 1e6); }
-  const ALERT = { 1: { name: 'מצלמת מהירות', far: 600, say: true }, 2: { name: 'מפגש מסילת רכבת', far: 400, say: true }, 3: { name: 'פס האטה', far: 120, say: false } };
+  const ALERT = { 1: { name: 'מצלמת מהירות', far: 600, say: true, clip: 34 }, 2: { name: 'מפגש מסילת רכבת', far: 400, say: true, clip: 35 }, 3: { name: 'פס האטה', far: 120, say: false }, 4: { name: 'מצלמת רמזור', far: 400, say: true, clip: 38 } };
+  const KDIR = S.kDir || null; // כיוון הנסיעה שהמצלמה מצלמת (מעלות, -1 = לא ידוע)
   function alertsAlong(r) {
     if (!KN_) return [];
     const RC = 60, rg = new Map();
@@ -508,7 +509,10 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
         const arr = rg.get(cellKey(cx, cy)); if (!arr) continue;
         for (const i of arr) {
           const a = r.pts[i], b = r.pts[i + 1], p = projSeg(x, y, a.x, a.y, b.x, b.y);
-          if (p.d < 18 && (!best || p.d < best.d)) best = { d: p.d, dist: r.cum[i] + p.t * (r.cum[i + 1] - r.cum[i]) };
+          if (p.d >= 18 || (best && p.d >= best.d)) continue;
+          // מצלמה עם כיוון ידוע: רק כשנוסעים בכיוון שלה (לא מצלמה של הנתיב הנגדי)
+          if (KDIR && KDIR[k] >= 0) { const h = Math.atan2(b.x - a.x, b.y - a.y) * 180 / Math.PI; if (Math.abs(((h - KDIR[k] + 540) % 360) - 180) > 60) continue; }
+          best = { d: p.d, dist: r.cum[i] + p.t * (r.cum[i + 1] - r.cum[i]) };
         }
       }
       if (best) out.push({ type: S.kType[k], dist: best.dist });
@@ -1382,9 +1386,9 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
   }
   $('listenAll').onclick = () => {
     if (!hasClips) { toast('אין קובצי קול באפליקציה'); return; }
-    const all = Array.from({ length: 37 }, (_, i) => i + 1);
+    const all = Array.from({ length: 38 }, (_, i) => i + 1);
     const was = muted; muted = false; const v = opts.voice; opts.voice = true; speak('', all, true); muted = was; opts.voice = v;
-    toast('משמיע את כל 37 המשפטים', 4000);
+    toast('משמיע את כל 38 המשפטים', 4000);
   };
   $('testVoice').onclick = () => {
     warnedVoice = false; const was = muted; muted = false; const v = opts.voice; opts.voice = true;
@@ -1730,7 +1734,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
     else if (route.nearV > 500) $('routeInfo').innerHTML += `<div class="nearBox">המסלול עובר ליד כפרים ערביים (${fmtDist(route.nearV)})</div>`;
     const warn = [];
     if (route.toll > 50) warn.push('המסלול כולל כביש אגרה');
-    if (route.alerts.some((a) => a.type === 1)) warn.push(route.alerts.filter((a) => a.type === 1).length + ' מצלמות מהירות בדרך');
+    { const n = route.alerts.filter((a) => a.type === 1 || a.type === 4).length; if (n) warn.push(n === 1 ? 'מצלמת אכיפה אחת בדרך' : n + ' מצלמות אכיפה בדרך'); }
     if (warn.length) $('routeInfo').innerHTML += `<div class="warn">${warn.join(' · ')}</div>`;
   }
   function renderAlts() {
@@ -2588,7 +2592,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
     const toA = Math.max(0, a.dist - nav.along);
     chip.textContent = ALERT[a.type].name + ' · ' + fmtDist(toA); chip.dataset.t = a.type; show(chip);
     const key = 'al' + a.dist.toFixed(0);
-    if (ALERT[a.type].say && !(opts.brief && a.type !== 1) && !nav.spoken.has(key)) { nav.spoken.add(key); SND.camera(); setTimeout(() => speak(`בעוד ${sayDist(toA)}, ${ALERT[a.type].name}`, [a.type === 1 ? 34 : 35], true), 350); }
+    if (ALERT[a.type].say && !(opts.brief && a.type !== 1 && a.type !== 4) && !nav.spoken.has(key)) { nav.spoken.add(key); SND.camera(); setTimeout(() => speak(`בעוד ${sayDist(toA)}, ${ALERT[a.type].name}`, [ALERT[a.type].clip], true), 350); }
   }
   function drawAlertsOnMap(vx0, vx1, vy0, vy1) {
     if (cam.scale < 0.4 || !KN_) return;
@@ -2597,9 +2601,9 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
       if (AX[k] < vx0 || AX[k] > vx1 || AY[k] < vy0 || AY[k] > vy1) continue;
       const [sx, sy] = w2s(AX[k], AY[k]); if (sx < -20 || sy < -20 || sx > W + 20 || sy > H + 20) continue;
       ctx.beginPath(); ctx.roundRect(sx - 9, sy - 9, 18, 18, 4);
-      ctx.fillStyle = t === 1 ? '#c62828' : t === 2 ? '#212121' : '#f9a825'; ctx.fill();
+      ctx.fillStyle = t === 1 || t === 4 ? '#c62828' : t === 2 ? '#212121' : '#f9a825'; ctx.fill();
       ctx.fillStyle = '#fff'; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr';
-      ctx.fillText(t === 1 ? '◉' : t === 2 ? '✕' : '∩', sx, sy + 1);
+      ctx.fillText(t === 1 ? '◉' : t === 4 ? '◎' : t === 2 ? '✕' : '∩', sx, sy + 1);
     }
   }
   function timeAt(r, s) {
