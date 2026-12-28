@@ -704,9 +704,9 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
   };
   const WID = { motorway: 20, trunk: 17, primary: 15, secondary: 13, tertiary: 11, unclassified: 9, residential: 9, living_street: 6, service: 5 };
   const PLACE_COL = { synagogue: '#3949ab', mikveh: '#00838f', institution: '#6d4c41', medical: '#c62828', fuel: '#ef6c00', parking: '#1565c0', place: '#455a64',
-    pharmacy: '#2e7d32', bank: '#5d4037', post: '#f9a825', food: '#d84315', mall: '#8e24aa', grocery: '#43a047', shop: '#7b1fa2', hall: '#C2185B', park: '#2E7D32', attraction: '#F57C00' };
+    pharmacy: '#2e7d32', bank: '#5d4037', post: '#f9a825', food: '#d84315', mall: '#8e24aa', grocery: '#43a047', shop: '#7b1fa2', hall: '#C2185B', park: '#2E7D32', attraction: '#F57C00', hotel: '#00695c' };
   const PLACE_NAME = { synagogue: 'בית כנסת', mikveh: 'מקווה', institution: 'מוסד', medical: 'רפואה', fuel: 'תחנת דלק', parking: 'חניה', place: 'אזור',
-    pharmacy: 'בית מרקחת', bank: 'בנק', post: 'דואר', food: 'אוכל', mall: 'קניון', grocery: 'מכולת', shop: 'חנות', hall: 'אולם', park: 'פארק', attraction: 'מקום בילוי' };
+    pharmacy: 'בית מרקחת', bank: 'בנק', post: 'דואר', food: 'אוכל', mall: 'קניון', grocery: 'מכולת', shop: 'חנות', hall: 'אולם', park: 'פארק', attraction: 'מקום בילוי', hotel: 'מלון' };
 
   // סמלים למקומות על המפה (במקום נקודות צבעוניות)
   const POI_ICON = {
@@ -719,7 +719,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
     hall: 'M4 21V10l8-6 8 6v11M9 21v-6h6v6M4 10h16',
     park: 'M12 3a5 5 0 0 1 4 8h-8a5 5 0 0 1 4-8zM12 11v10M8 21h8',
     attraction: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z',
-    grocery: 'M3 4h2l2 11h11l2-8H6M9 20h.01M17 20h.01', shop: 'M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0',
+    grocery: 'M3 4h2l2 11h11l2-8H6M9 20h.01M17 20h.01', hotel: 'M3 19V7M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6M7 11.5h.01', shop: 'M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0',
   };
   const POI_PATH = {}; for (const k in POI_ICON) POI_PATH[k] = new Path2D(POI_ICON[k]);
   const NAV_TYPES = new Set(['fuel', 'parking', 'synagogue']);
@@ -1424,7 +1424,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
     return s.addrs.values().next().value;
   }
   // מילות חיפוש לפי סוג (אולם, אולמות, פארק, גן שעשועים, בילוי...)
-  const TYPE_WORDS = { hall: 'אולם אולמות אולם אירועים אירועים שמחות חתונה', park: 'פארק פארקים גן גנים גן שעשועים בילוי טיול', attraction: 'בילוי אטרקציה אטרקציות טיול מקומות בילוי' };
+  const TYPE_WORDS = { hall: 'אולם אולמות אולם אירועים אירועים שמחות חתונה', park: 'פארק פארקים גן גנים גן שעשועים בילוי טיול', attraction: 'בילוי אטרקציה אטרקציות טיול מקומות בילוי', hotel: 'מלון מלונות בית מלון לינה צימר צימרים' };
   PLACES.forEach((p) => { p.n = norm(p.name); const k = [(p.det && p.det.k) || '', (p.det && p.det.sub) || '', TYPE_WORDS[p.type] || ''].join(' ').trim(); if (k) p.kn = norm(k); });
   // מיקום משוער של מספר בית שלא קיים במפה: לפי המספרים הקרובים באותו רחוב
   function interpolateHn(s, hn) {
