@@ -365,7 +365,7 @@ function readPbf(onItem) {
   log(`כבישים: ${outWays.length}, צמתים בגרף: ${gn}`);
 
   const res = writeKnmap(output, {
-    meta: { name: regionName, attribution: '© OpenStreetMap contributors (ODbL)', bbox },
+    meta: { name: regionName, attribution: '© תורמי OpenStreetMap (ODbL); מקומות נוספים: Overture Maps Foundation (CDLA-Permissive-2.0)', bbox },
     ways: outWays, cities, places, alerts, addrs: addrs.map((a) => ({ street: a.street, hn: a.hn, city: a.city, lon: a.lon, lat: a.lat })),
   });
   log(`נכתב ${output}: ${(res.bytes / 1e6).toFixed(1)}MB, ${res.geometry} נקודות, ${res.addrs} כתובות, SHA-256 ${res.sha}`);
