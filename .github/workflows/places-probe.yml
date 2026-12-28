@@ -33,7 +33,7 @@ jobs:
           SELECT count(*) total, count(*) FILTER (WHERE conf >= 0.7) conf70, count(*) FILTER (WHERE regexp_matches(name, '[א-ת]')) hebrew_name,
                  count(*) FILTER (WHERE status IS NULL OR status = 'open') open_ FROM 'il-places.parquet';
           SELECT basic, count(*) n FROM 'il-places.parquet' GROUP BY 1 ORDER BY 2 DESC LIMIT 60;
-          SELECT unnest(src) s, count(*) FROM 'il-places.parquet' GROUP BY 1 ORDER BY 2 DESC;
+          SELECT s, count(*) FROM (SELECT unnest(src) s FROM 'il-places.parquet') GROUP BY 1 ORDER BY 2 DESC;
           SELECT name, cat, conf, city, addr FROM 'il-places.parquet' WHERE lon BETWEEN 34.94 AND 34.97 AND lat BETWEEN 32.09 AND 32.11 ORDER BY conf DESC LIMIT 40;"
       - name: פרסום
         run: |
