@@ -1,0 +1,43 @@
+name: בדיקת מאגר מקומות (Overture)
+on:
+  push:
+    branches: [places-probe]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: DuckDB
+        run: |
+          curl -fsSL -o d.zip https://github.com/duckdb/duckdb/releases/download/v1.4.3/duckdb_cli-linux-amd64.zip && unzip -q d.zip && ./duckdb --version
+      - name: הורדת מקומות בישראל
+        run: |
+          REL=$(curl -fsSL https://stac.overturemaps.org/catalog.json | python3 -c "import json,sys;print(json.load(sys.stdin)['latest'])")
+          echo "release $REL"
+          ./duckdb -c "
+          INSTALL spatial; LOAD spatial; INSTALL httpfs; LOAD httpfs; SET s3_region='us-west-2';
+          COPY (
+            SELECT id, names.primary AS name, names.common AS common, taxonomy.primary AS cat, basic_category AS basic,
+                   confidence AS conf, brand.names.primary AS brand, addresses[1].freeform AS addr, addresses[1].locality AS city,
+                   phones[1] AS phone, operating_status AS status,
+                   round(ST_X(geometry), 6) AS lon, round(ST_Y(geometry), 6) AS lat,
+                   list_transform(sources, s -> s.dataset) AS src
+            FROM read_parquet('s3://overturemaps-us-west-2/release/$REL/theme=places/type=place/*', hive_partitioning=1)
+            WHERE bbox.xmin BETWEEN 34.2 AND 35.95 AND bbox.ymin BETWEEN 29.45 AND 33.35
+          ) TO 'il-places.parquet' (FORMAT parquet, COMPRESSION zstd);"
+          ls -la il-places.parquet
+      - name: סטטיסטיקה
+        run: |
+          ./duckdb -c "
+          SELECT count(*) total, count(*) FILTER (WHERE conf >= 0.7) conf70, count(*) FILTER (WHERE regexp_matches(name, '[א-ת]')) hebrew_name,
+                 count(*) FILTER (WHERE status IS NULL OR status = 'open') open_ FROM 'il-places.parquet';
+          SELECT basic, count(*) n FROM 'il-places.parquet' GROUP BY 1 ORDER BY 2 DESC LIMIT 60;
+          SELECT unnest(src) s, count(*) FROM 'il-places.parquet' GROUP BY 1 ORDER BY 2 DESC;
+          SELECT name, cat, conf, city, addr FROM 'il-places.parquet' WHERE lon BETWEEN 34.94 AND 34.97 AND lat BETWEEN 32.09 AND 32.11 ORDER BY conf DESC LIMIT 40;"
+      - name: פרסום
+        run: |
+          gh release delete overture-il -y --cleanup-tag -R ${{ github.repository }} || true
+          gh release create overture-il il-places.parquet -R ${{ github.repository }} --title "מקומות Overture – בדיקה" --notes "קובץ ביניים לבדיקה" --prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
