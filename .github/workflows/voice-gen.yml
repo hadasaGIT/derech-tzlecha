@@ -1,7 +1,7 @@
 name: הפקת קול (Noa)
 on:
   push:
-    branches: [voice-gen]
+    branches: [voice-cam]
   workflow_dispatch:
 permissions:
   contents: write
@@ -25,13 +25,13 @@ jobs:
           curl -sfL -o models/renikud.onnx https://huggingface.co/renikud/renikud/resolve/main/model.onnx
           ls -la models
       - name: הפקת קטעים
-        run: python tools/voice/gen_noa.py models/noa.onnx models/noa.onnx.json models/renikud.onnx tools/voice/sample.json out
+        run: python tools/voice/gen_noa.py models/noa.onnx models/noa.onnx.json models/renikud.onnx tools/voice/sample-cam.json out
       - name: בדיקת הבנה (תמלול)
         run: timeout 900 python tools/voice/asr_check.py out ivrit-ai/whisper-large-v3-turbo-ct2 100 || echo "ASR skipped"
-      - name: שמירת התוצאות בענף voice-out
+      - name: שמירת התוצאות בענף voice-cam-out
         run: |
           cd out
-          git init -q && git checkout -q -b voice-out
+          git init -q && git checkout -q -b voice-cam-out
           git config user.name "voice-bot" && git config user.email "voice-bot@users.noreply.github.com"
           git add -A && git commit -qm "Noa samples"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" voice-out
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" voice-cam-out
