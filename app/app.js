@@ -794,6 +794,9 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
   { // מקומות שהוספנו ידנית (places-extra.js)
     const cityIdx = new Map(HDR.cities.map((c, i) => [c[0], i]));
     for (const e of window.EXTRA_PLACES || []) {
+      // הרשומה הידנית קובעת: מסירים מקום באותו שם בסביבה (מיקום לא מדויק ממאגר אחר)
+      const ex = toX(e.lon), ey = toY(e.lat);
+      for (let i = PLACES.length - 1; i >= 0; i--) if (PLACES[i].name === e.name && Math.hypot(PLACES[i].x - ex, PLACES[i].y - ey) < 2000) PLACES.splice(i, 1);
       const det = {}; for (const k of ['sub', 'ad', 'ph', 'oh']) if (e[k]) det[k] = e[k];
       PLACES.push({ name: e.name, type: e.type || 'shop', x: toX(e.lon), y: toY(e.lat), city: cityIdx.has(e.city) ? cityIdx.get(e.city) : -1, det });
     }
@@ -1523,7 +1526,10 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
     for (const r of out) r.d = Math.hypot(r.x - here.x, r.y - here.y);
     // בלי יישוב בשאילתה: עדיפות לתוצאות קרובות
     out.sort((a, b) => (a.sc + (cs ? 0 : Math.min(2, a.d / 20000))) - (b.sc + (cs ? 0 : Math.min(2, b.d / 20000))) || a.d - b.d);
-    return out.slice(0, 20);
+    // אותו שם כמעט באותה נקודה (בניין ונקודה של אותו מקום, או שני מאגרים) – פעם אחת
+    const uniq = [];
+    for (const r of out) if (!uniq.some((u) => u.title === r.title && Math.abs(u.x - r.x) < 150 && Math.abs(u.y - r.y) < 150)) { uniq.push(r); if (uniq.length === 20) break; }
+    return uniq;
   }
   function placeKind(p) { return (p.det && p.det.sub) || PLACE_NAME[p.type] || ''; }
   function placeResult(p, sc) {
