@@ -31,6 +31,11 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+      - name: רכיב מיקום משלנו (GPS של אנדרואיד, בלי שירותי גוגל)
+        run: |
+          J=android/app/src/main/java/il/derech/tzlecha
+          ls $J
+          cp android-src/DtLocationPlugin.java android-src/MainActivity.java $J/
       - name: סמל האפליקציה ומסך פתיחה (מתוך assets/)
         run: |
           npx --yes @capacitor/assets@3 generate --android \
@@ -43,11 +48,6 @@ jobs:
           sed -i '/android.permission.INTERNET/d' $M
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n</manifest>#' $M
           cat $M
-      - name: שם ההודעה של "ניווט פעיל" (שירות ניווט ברקע)
-        run: |
-          S=android/app/src/main/res/values/strings.xml
-          sed -i 's#</resources>#    <string name="capacitor_background_geolocation_notification_channel_name">ניווט פעיל</string>\n</resources>#' $S
-          cat $S
       - name: מסך דלוק כל עוד האפליקציה פתוחה
         run: |
           F=$(find android/app/src/main/java -name MainActivity.java)

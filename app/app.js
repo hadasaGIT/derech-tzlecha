@@ -179,21 +179,23 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
   }
 
   // כיוון היציאה מתחילת כל קטע וכיוון ההגעה לסופו – כדי לזהות סיבוב לאחור (פרסה) בצומת
-  const eB0 = new Int16Array(NE), eB1 = new Int16Array(NE);
+  // כיוון היציאה/ההגעה לכל קטע – מחושב רק כשצריך (לא כולם בפתיחת האפליקציה)
+  const eB0 = new Int16Array(NE).fill(999), eB1 = new Int16Array(NE).fill(999);
   const brg = (g1, g2) => Math.round(Math.atan2(X[g2] - X[g1], Y[g2] - Y[g1]) * 180 / Math.PI);
-  for (let e = 0; e < NE; e++) { const a = eGs[e], b = eGe[e], st = b > a ? 1 : -1; eB0[e] = brg(a, a + st); eB1[e] = brg(b - st, b); }
+  const b0 = (e) => { if (eB0[e] === 999) { const a = eGs[e], st = eGe[e] > a ? 1 : -1; eB0[e] = brg(a, a + st); } return eB0[e]; };
+  const b1 = (e) => { if (eB1[e] === 999) { const b = eGe[e], st = b > eGs[e] ? 1 : -1; eB1[e] = brg(b - st, b); } return eB1[e]; };
   // תוספת זמן לפי חדות הפנייה: כמעט-פרסה (גם דרך שני מסלולים של כביש מפוצל) יקרה מאוד
   let turnHeading = null; // כיוון הנסיעה בזמן חישוב (רק כשנוסעים)
   const bd = (x, y) => Math.abs(((x - y) % 360 + 540) % 360 - 180);
   const turnCost = (pe, e) => {
-    if (pe < 0) return pe === -2 && turnHeading != null && bd(eB0[e], turnHeading) > 150 ? 120 : 0;
-    const d = bd(eB0[e], eB1[pe]);
+    if (pe < 0) return pe === -2 && turnHeading != null && bd(b0(e), turnHeading) > 150 ? 120 : 0;
+    const d = bd(b0(e), b1(pe));
     if (d > 150) return 120;
     // שתי פניות צמודות לאותו צד שהופכות כיוון (חציית אי תנועה / כביש מפוצל) = פרסה
     if (eLen[pe] < 60 && d > 45) {
       const src = S.gNode[eGs[pe]], ppe = src >= 0 ? pget(src) : -1;
-      if (ppe >= 0 && bd(eB0[e], eB1[ppe]) > 150) return 120;
-      if (ppe === -2 && turnHeading != null && bd(eB0[e], turnHeading) > 150) return 120; // מיד אחרי נקודת ההתחלה
+      if (ppe >= 0 && bd(b0(e), b1(ppe)) > 150) return 120;
+      if (ppe === -2 && turnHeading != null && bd(b0(e), turnHeading) > 150) return 120; // מיד אחרי נקודת ההתחלה
 
     }
     return d > 120 ? 15 : 0;
@@ -211,32 +213,34 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
   // ---------- אינדקס מרחבי של קטעי כביש (מערכים רציפים: טעינה מהירה וחסכונית) ----------
   const CELL = 200;
   const cellKey = (cx, cy) => (cx + 100000) * 200000 + (cy + 100000);
-  const cellOf = new Map(); // מפתח תא -> מספר תא
-  let cellCount = 0;
-  const segCells = [];
-  const forSegCells = (g, fn) => {
-    const cx0 = Math.floor(Math.min(X[g], X[g + 1]) / CELL), cx1 = Math.floor(Math.max(X[g], X[g + 1]) / CELL);
-    const cy0 = Math.floor(Math.min(Y[g], Y[g + 1]) / CELL), cy1 = Math.floor(Math.max(Y[g], Y[g + 1]) / CELL);
-    for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) fn(cellKey(cx, cy));
+  // תאים במערך רציף לפי מיקום (בלי Map) – בנייה מהירה בהרבה בטלפונים חלשים
+  const GCX0 = Math.floor(toX(minLon) / CELL), GCY0 = Math.floor(toY(minLat) / CELL);
+  const GW = Math.floor(toX(maxLon) / CELL) - GCX0 + 1, GH = Math.floor(toY(maxLat) / CELL) - GCY0 + 1;
+  const NC = GW * GH;
+  const cellOff = new Uint32Array(NC + 1);
+  let cellSeg = null, cellFill = null;
+  // שני מעברים: ספירה, ואז מילוי. לכל קטע – כל התאים שהמלבן שלו נוגע בהם
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < NW; i++) {
+      const w = WAYS[i];
+      for (let g = w.g0; g < w.g1 - 1; g++) {
+        const ax = X[g], bx = X[g + 1], ay = Y[g], by = Y[g + 1];
+        const cx0 = Math.floor((ax < bx ? ax : bx) / CELL) - GCX0, cx1 = Math.floor((ax < bx ? bx : ax) / CELL) - GCX0;
+        const cy0 = Math.floor((ay < by ? ay : by) / CELL) - GCY0, cy1 = Math.floor((ay < by ? by : ay) / CELL) - GCY0;
+        for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
+          const c = cx * GH + cy;
+          if (pass) cellSeg[cellFill[c]++] = g; else cellOff[c + 1]++;
+        }
+      }
+    }
+    if (!pass) { for (let c = 0; c < NC; c++) cellOff[c + 1] += cellOff[c]; cellSeg = new Int32Array(cellOff[NC]); cellFill = cellOff.slice(0, NC); }
+  }
+  cellFill = null;
+  const gridCell = (cx, cy) => {
+    cx -= GCX0; cy -= GCY0;
+    if (cx < 0 || cy < 0 || cx >= GW || cy >= GH) return null;
+    const c = cx * GH + cy; return cellOff[c + 1] > cellOff[c] ? cellSeg.subarray(cellOff[c], cellOff[c + 1]) : null;
   };
-  let cnt = new Uint32Array(1 << 16);
-  for (let i = 0; i < NW; i++) {
-    const w = WAYS[i];
-    for (let g = w.g0; g < w.g1 - 1; g++) forSegCells(g, (key) => {
-      let c = cellOf.get(key); if (c === undefined) { c = cellCount++; cellOf.set(key, c); if (c >= cnt.length) { const n = new Uint32Array(cnt.length * 2); n.set(cnt); cnt = n; } }
-      cnt[c]++;
-    });
-  }
-  const cellOff = new Uint32Array(cellCount + 1);
-  for (let c = 0; c < cellCount; c++) cellOff[c + 1] = cellOff[c] + cnt[c];
-  const cellSeg = new Int32Array(cellOff[cellCount]);
-  const cellFill = cellOff.slice(0, cellCount);
-  for (let i = 0; i < NW; i++) {
-    const w = WAYS[i];
-    for (let g = w.g0; g < w.g1 - 1; g++) forSegCells(g, (key) => { cellSeg[cellFill[cellOf.get(key)]++] = g; });
-  }
-  cnt = null;
-  const grid = { get(key) { const c = cellOf.get(key); return c === undefined ? null : cellSeg.subarray(cellOff[c], cellOff[c + 1]); } };
   function projSeg(px, py, ax, ay, bx, by) {
     const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
     let t = L2 > 0 ? ((px - ax) * dx + (py - ay) * dy) / L2 : 0;
@@ -251,7 +255,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
     for (let r = 0; r <= R; r++) {
       for (let i = cx - r; i <= cx + r; i++) for (let j = cy - r; j <= cy + r; j++) {
         if (Math.max(Math.abs(i - cx), Math.abs(j - cy)) !== r) continue;
-        const arr = grid.get(cellKey(i, j)); if (!arr) continue;
+        const arr = gridCell(i, j); if (!arr) continue;
         for (const g of arr) {
           const wi = wayOfG[g];
           if (filter && !filter(WAYS[wi])) continue;
@@ -744,13 +748,12 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
 
   // הכנה לציור: דרגה ורוחב לכל כביש, אינדקס מרחבי גס, ומטמון של צורות (Path2D)
   // פונקציית צבע אחת משותפת לכל סוג כביש (ולא פונקציה נפרדת לכל אחד מ-300 אלף הכבישים – חוסך זיכרון)
-  const FILLFN = {};
-  for (const w of WAYS) {
-    const rs = roadStyle(w.cls, STY.day); w.rank = rs.rank; w.width = rs.width;
-    const key = w.cls;
-    if (!FILLFN[key]) { const f = { day: roadStyle(key, STY.day).fill, night: roadStyle(key, STY.night).fill }; FILLFN[key] = (st) => (st === STY.night ? f.night : f.day); }
-    w.fill = FILLFN[key];
-  }
+  // הסגנון מחושב פעם אחת לכל סוג כביש (יש כ-15 סוגים), לא לכל אחד מ-300 אלף הכבישים
+  const CLS_STY = CLASSES.map((_, c) => {
+    const rs = roadStyle(c, STY.day), f = { day: rs.fill, night: roadStyle(c, STY.night).fill };
+    return { rank: rs.rank, width: rs.width, fill: (st) => (st === STY.night ? f.night : f.day) };
+  });
+  for (const w of WAYS) { const cs = CLS_STY[w.cls]; w.rank = cs.rank; w.width = cs.width; w.fill = cs.fill; }
   // כבישים באזורים מסוכנים צבועים באדום (שטח A) ובכתום-אדום (שטח B)
   const DANGER = { 4: { day: '#EF5350', night: '#9B3434', cday: '#B71C1C', cnight: '#5A1515' }, 8: { day: '#FF8A65', night: '#8E4A30', cday: '#D84315', cnight: '#4E2414' } };
   for (const w of WAYS) {
@@ -758,12 +761,22 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
     if (d) { w.fill = d.fillFn || (d.fillFn = (st) => (st === STY.night ? d.night : d.day)); w.casing = d.casFn || (d.casFn = (st) => (st === STY.night ? d.cnight : d.cday)); }
   }
   const MAJOR = []; WAYS.forEach((w, i) => { if (w.rank >= 6) MAJOR.push(i); });
-  const WCELL = 2000, wayGrid = new Map();
-  WAYS.forEach((w, i) => {
-    for (let cx = Math.floor(w.x0 / WCELL); cx <= Math.floor(w.x1 / WCELL); cx++) for (let cy = Math.floor(w.y0 / WCELL); cy <= Math.floor(w.y1 / WCELL); cy++) {
-      const key = cellKey(cx, cy); const arr = wayGrid.get(key); if (arr) arr.push(i); else wayGrid.set(key, [i]);
+  // אינדקס גס לציור (תאים של 2 ק"מ) במערכים רציפים – בלי Map ובלי מערך לכל תא
+  const WCELL = 2000;
+  const WX0 = Math.floor(toX(minLon) / WCELL), WY0 = Math.floor(toY(minLat) / WCELL);
+  const WW = Math.floor(toX(maxLon) / WCELL) - WX0 + 1, WH = Math.floor(toY(maxLat) / WCELL) - WY0 + 1;
+  const wOff = new Uint32Array(WW * WH + 1);
+  let wList = null, wFill = null;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < NW; i++) {
+      const w = WAYS[i];
+      const cx0 = Math.floor(w.x0 / WCELL) - WX0, cx1 = Math.floor(w.x1 / WCELL) - WX0, cy0 = Math.floor(w.y0 / WCELL) - WY0, cy1 = Math.floor(w.y1 / WCELL) - WY0;
+      for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) { const c = cx * WH + cy; if (pass) wList[wFill[c]++] = i; else wOff[c + 1]++; }
     }
-  });
+    if (!pass) { for (let c = 0; c < WW * WH; c++) wOff[c + 1] += wOff[c]; wList = new Int32Array(wOff[WW * WH]); wFill = wOff.slice(0, WW * WH); }
+  }
+  wFill = null;
+  const wayCell = (cx, cy) => { cx -= WX0; cy -= WY0; if (cx < 0 || cy < 0 || cx >= WW || cy >= WH) return null; const c = cx * WH + cy; return wOff[c + 1] > wOff[c] ? wList.subarray(wOff[c], wOff[c + 1]) : null; };
   const seen = new Int32Array(WAYS.length); let stamp = 0;
   const pathCache = new Map();
   function wayPath(i) {
@@ -778,6 +791,13 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
   }
 
   const PLACES = HDR.places.map((p) => ({ name: p[0], type: p[1], x: toX(p[2] / 1e6), y: toY(p[3] / 1e6), city: p[4], det: p[5] || null }));
+  { // מקומות שהוספנו ידנית (places-extra.js)
+    const cityIdx = new Map(HDR.cities.map((c, i) => [c[0], i]));
+    for (const e of window.EXTRA_PLACES || []) {
+      const det = {}; for (const k of ['sub', 'ad', 'ph', 'oh']) if (e[k]) det[k] = e[k];
+      PLACES.push({ name: e.name, type: e.type || 'shop', x: toX(e.lon), y: toY(e.lat), city: cityIdx.has(e.city) ? cityIdx.get(e.city) : -1, det });
+    }
+  }
 
   let drawPending = false;
   let lastDraw = 0;
@@ -812,7 +832,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
     if (cam.scale < 0.08) { for (const i of MAJOR) consider(i); }
     else {
       const c0 = Math.floor(vx0 / WCELL), c1 = Math.floor(vx1 / WCELL), r0 = Math.floor(vy0 / WCELL), r1 = Math.floor(vy1 / WCELL);
-      for (let cx = c0; cx <= c1; cx++) for (let cy = r0; cy <= r1; cy++) { const arr = wayGrid.get(cellKey(cx, cy)); if (arr) for (const i of arr) consider(i); }
+      for (let cx = c0; cx <= c1; cx++) for (let cy = r0; cy <= r1; cy++) { const arr = wayCell(cx, cy); if (arr) for (const i of arr) consider(i); }
     }
     visible.sort((a, b) => WAYS[a].rank - WAYS[b].rank);
     // ציור בקואורדינטות עולם עם טרנספורמציה אחת: מהיר בהרבה מחישוב כל נקודה
@@ -1379,17 +1399,22 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
   const CITIES = HDR.cities.map((c) => ({ name: c[0], type: c[1], x: toX(c[2] / 1e6), y: toY(c[3] / 1e6), n: norm(c[0]) }));
   const CITY_NAMES = new Set(CITIES.map((c) => c.name));
   const cityName = (i) => (i >= 0 && CITIES[i] ? CITIES[i].name : '');
-  const STREETS = new Map(); // "שם|יישוב" -> {name, city, n, ways:[], addrs:Map}
-  const getStreet = (nameIdx, city) => {
-    const k = nameIdx + '|' + city; let s = STREETS.get(k);
-    if (!s) { const nm = NAMES[nameIdx]; STREETS.set(k, (s = { name: nm, city, n: norm(nm), ways: [], addrs: new Map() })); }
-    return s;
+  // אינדקס הרחובות והכתובות לחיפוש – נבנה ברקע מיד אחרי שהמפה מוצגת (או בחיפוש הראשון)
+  let STREET_LIST_ = null;
+  const streetList = () => {
+    if (STREET_LIST_) return STREET_LIST_;
+    const STREETS = new Map(); // "שם|יישוב" -> {name, city, n, ways:[], addrs:Map}
+    const getStreet = (nameIdx, city) => {
+      const k = nameIdx + '|' + city; let s = STREETS.get(k);
+      if (!s) { const nm = NAMES[nameIdx]; STREETS.set(k, (s = { name: nm, city, n: norm(nm), ways: [], addrs: new Map() })); }
+      return s;
+    };
+    WAYS.forEach((w, wi) => { if (w.name && !isLink(w.cls)) getStreet(w.name, w.city).ways.push(wi); });
+    for (let i = 0; i < S.aStreet.length; i++) {
+      getStreet(S.aStreet[i], S.aCity[i]).addrs.set(norm(NAMES[S.aHn[i]]), { x: toX(S.aLon[i] / 1e6), y: toY(S.aLat[i] / 1e6) });
+    }
+    return (STREET_LIST_ = [...STREETS.values()]);
   };
-  WAYS.forEach((w, wi) => { if (w.name && !isLink(w.cls)) getStreet(w.name, w.city).ways.push(wi); });
-  for (let i = 0; i < S.aStreet.length; i++) {
-    getStreet(S.aStreet[i], S.aCity[i]).addrs.set(norm(NAMES[S.aHn[i]]), { x: toX(S.aLon[i] / 1e6), y: toY(S.aLat[i] / 1e6) });
-  }
-  const STREET_LIST = [...STREETS.values()];
   function streetPoint(s) {
     if (s.ways.length) {
       let best = null, bl = -1;
@@ -1429,7 +1454,10 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
     const r = searchIn(raw, cs);
     // "חזון איש" הוא גם שם של יישוב ("חזון") – אם אין תוצאות עם יישוב, מחפשים בלי
     if (cs && cs.rest && r.length === 0) return searchIn(raw, null);
-    if (cs && cs.rest && r.length < 3) return r.concat(searchIn(raw, null)).slice(0, 20);
+    if (cs && cs.rest && r.length < 3) { // משלימים בחיפוש בלי יישוב – בלי לחזור על תוצאה שכבר יש
+      const seen = new Set(r.map((o) => o.title + '|' + Math.round(o.x) + '|' + Math.round(o.y)));
+      return r.concat(searchIn(raw, null).filter((o) => !seen.has(o.title + '|' + Math.round(o.x) + '|' + Math.round(o.y)))).slice(0, 20);
+    }
     if (r.length) return r;
     // שם יישוב שעוד לא הוקלד עד הסוף ("נורדאו 8 בני ב"): המילים האחרונות הן תחילת שם של יישוב
     const words = raw.split(' ');
@@ -1462,7 +1490,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
       // שלב 1: רק ציון ומרחק (בלי לבנות תוצאות); שלב 2: בונים רק את 20 הטובות
       const cand = [];
       const key = (sc, x, y) => sc + (cs ? 0 : Math.min(2, Math.hypot(x - here0.x, y - here0.y) / 20000));
-      for (const s of STREET_LIST) {
+      for (const s of streetList()) {
         if (!sameCityName(s.city)) continue;
         const sc = score(s.n); if (sc < 0) continue;
         if (!hn) { const p = s.pt || (s.pt = streetPoint(s)); cand.push({ k: key(sc, p.x, p.y), sc, s }); continue; }
@@ -2652,6 +2680,14 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
     // ---- מעקב מיקום: מנוע המיקום המובנה (בלי שירותי Google Play, שאין בטלפונים כשרים רבים).
     // אם לא הגיע מיקום – מפעילים מחדש בהמתנה הולכת וגדלה; גם אחרי חזרה מאפליקציה אחרת או כיבוי מסך.
     let watchId = null, lastFixAt = 0, restarts = 0, lastStart = 0, gpsLost = false;
+    // רכיב המיקום שלנו (GPS של אנדרואיד, בלי שירותי גוגל); אם אינו זמין או שותק – מיקום הדפדפן
+    const Cap = window.Capacitor;
+    const DL = Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.isPluginAvailable && Cap.isPluginAvailable('DtLocation') ? Cap.registerPlugin('DtLocation') : null;
+    let useNative = !!DL;
+    if (DL) DL.addListener('loc', (o) => {
+      const p = { coords: { latitude: o.lat, longitude: o.lon, accuracy: o.acc, speed: o.speed != null ? o.speed : null, heading: o.heading != null ? o.heading : null }, timestamp: o.time };
+      if (o.cached) handle(p, true); else gotFix(p);
+    });
     const gotFix = (p) => {
       lastFixAt = Date.now(); restarts = 0;
       if (gpsLost) { gpsLost = false; if (state.nav) { SND.gpsBack(); toast('קליטת GPS חזרה'); } }
@@ -2663,12 +2699,14 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
       setGps(code === 1 ? 'אין הרשאת מיקום – יש לאשר בהגדרות המכשיר' : code === 2 ? 'המיקום כבוי במכשיר – יש להדליק אותו' : 'מחפש לוויינים…', 'warn');
     };
     const startWatch = () => {
-      if (watchId != null) navigator.geolocation.clearWatch(watchId);
+      if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+      if (DL) DL.stop().catch(() => {});
       lastStart = Date.now();
-      watchId = navigator.geolocation.watchPosition(gotFix, onErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+      if (useNative) DL.start().catch((e) => onErr({ code: +(e && e.code) || 3 }));
+      else watchId = navigator.geolocation.watchPosition(gotFix, onErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
     };
     // מיקום מהיר מהמטמון של המכשיר (בלי לחכות לנעילת לוויינים)
-    navigator.geolocation.getCurrentPosition((p) => handle(p, true), () => {}, { enableHighAccuracy: false, maximumAge: Infinity, timeout: 3000 });
+    if (!DL) navigator.geolocation.getCurrentPosition((p) => handle(p, true), () => {}, { enableHighAccuracy: false, maximumAge: Infinity, timeout: 3000 }); // ברכיב שלנו המיקום האחרון מגיע לבד (ובלי שתי בקשות הרשאה במקביל)
     startWatch();
     setInterval(() => {
       if (document.visibilityState !== 'visible' || state.sim) return;
@@ -2681,7 +2719,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
       // הפעלה מחדש: לא הגיע מיקום מאז ההפעלה (אחרי 20, 40, 60 שניות...) או שהמעקב "מת" באמצע
       const neverGot = lastFixAt < lastStart && Date.now() - lastStart > Math.min(90000, 20000 * (restarts + 1));
       const died = lastFixAt > lastStart && Date.now() - lastFixAt > 20000;
-      if (neverGot || died) { if (neverGot) restarts++; startWatch(); }
+      if (neverGot || died) { if (neverGot) { restarts++; if (DL) useNative = !useNative; } startWatch(); } // לסירוגין: הרכיב שלנו / הדפדפן
     }, 2500);
     // חזרה לאפליקציה (מאפליקציה אחרת / הדלקת מסך) – מפעילים את המיקום מחדש מיד
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastFixAt > 3000) startWatch(); });
@@ -2847,6 +2885,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
       { label: 'המשך ניווט', act: resume }, 10), 600);
   })();
   if (loadingEl) loadingEl.remove();
+  setTimeout(() => streetList(), 800); // אינדקס החיפוש נבנה ברקע אחרי שהמפה כבר על המסך
   setInterval(() => { updateSun(); applyTheme(); }, 60e3);
   if (META.demo) {
     // בהדגמה: מיקום התחלתי בפינת העיר
