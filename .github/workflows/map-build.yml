@@ -1,4 +1,4 @@
-name: בניית מפה (נתיבים)
+name: בניית מפה (נתיבים ומקומות)
 on:
   push:
     branches: [map-build]
@@ -22,8 +22,21 @@ jobs:
             for t in 1 2 3; do curl -fL --retry 3 --connect-timeout 30 -o il.osm.pbf "$u" && break 2; sleep 20; done
           done
           ls -la il.osm.pbf
+      - name: מקומות מ-Overture Maps (חנויות, מסעדות ועסקים)
+        run: |
+          curl -fsSL -o d.zip https://github.com/duckdb/duckdb/releases/download/v1.4.3/duckdb_cli-linux-amd64.zip && unzip -q d.zip
+          REL=$(curl -fsSL https://stac.overturemaps.org/catalog.json | python3 -c "import json,sys;print(json.load(sys.stdin)['latest'])")
+          echo "Overture $REL"
+          ./duckdb -c "INSTALL spatial; LOAD spatial; INSTALL httpfs; LOAD httpfs; SET s3_region='us-west-2';
+            COPY (SELECT names.primary AS name, basic_category AS basic, confidence AS conf, brand.names.primary AS brand,
+                         addresses[1].freeform AS addr, phones[1] AS phone, round(ST_X(geometry), 6) AS lon, round(ST_Y(geometry), 6) AS lat
+                  FROM read_parquet('s3://overturemaps-us-west-2/release/$REL/theme=places/type=place/*', hive_partitioning=1)
+                  WHERE bbox.xmin BETWEEN 34.2 AND 35.95 AND bbox.ymin BETWEEN 29.45 AND 33.35 AND confidence >= 0.6
+                    AND (operating_status IS NULL OR operating_status = 'open'))
+            TO 'overture.ndjson' (FORMAT json);" || echo "Overture לא זמין – בונים בלי"
+          ls -la overture.ndjson || true
       - name: בנייה
-        run: cd tools && node --max-old-space-size=12000 build-map.js ../il.osm.pbf ../map.knmap --name "ארץ ישראל"
+        run: cd tools && node --max-old-space-size=12000 build-map.js ../il.osm.pbf ../map.knmap --name "ארץ ישראל" --overture ../overture.ndjson
       - name: סטטיסטיקה של נתיבים
         run: |
           node -e "const b=require('fs').readFileSync('map.knmap');const hl=b.readUInt32LE(4);const h=JSON.parse(b.slice(8,8+hl));const s=h.sections.wayLanes;const a=new Uint32Array(b.buffer.slice(b.byteOffset+s.offset,b.byteOffset+s.offset+s.length*4));let n=0,bus=0;for(const v of a)if(v){n++;if(h.names[v].includes('b:'))bus++;}console.log('ways',a.length,'with lanes',n,'with bus lanes',bus)"

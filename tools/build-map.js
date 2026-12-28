@@ -63,7 +63,7 @@ function lanesOf(t, oneway) {
 function placeType(t) {
   const pt = placeType0(t);
   // אולמות ומקומות בילוי: רק עם שם בעברית (רלוונטי לציבור שלנו)
-  if ((pt === 'hall' || pt === 'park' || pt === 'attraction') && !/[\u05D0-\u05EA]/.test(nameOf(t))) return null;
+  if ((pt === 'hall' || pt === 'park' || pt === 'attraction' || pt === 'hotel') && !/[\u05D0-\u05EA]/.test(nameOf(t))) return null;
   return pt;
 }
 function placeType0(t) {
@@ -76,7 +76,10 @@ function placeType0(t) {
   if (['park', 'playground', 'garden', 'nature_reserve'].includes(t.leisure) && t.access !== 'private') return 'park';
   if (['zoo', 'attraction', 'museum', 'viewpoint', 'theme_park', 'picnic_site', 'aquarium'].includes(t.tourism) || ['water_park', 'miniature_golf', 'amusement_arcade'].includes(t.leisure)) return 'attraction';
   if (['school', 'college', 'yeshiva', 'kindergarten'].includes(t.amenity)) return 'institution';
-  if (t.amenity === 'hospital' || t.amenity === 'clinic') return 'medical';
+  if (['hospital', 'clinic', 'doctors', 'dentist'].includes(t.amenity)) return 'medical';
+  if (['townhall', 'police', 'library', 'courthouse', 'fire_station'].includes(t.amenity) || t.office === 'government') return 'institution';
+  if (t.tourism === 'hotel' || t.tourism === 'guest_house') return 'hotel';
+  if (t.amenity === 'marketplace') return 'grocery';
   if (t.amenity === 'fuel') return 'fuel';
   if (t.amenity === 'parking' && nameOf(t)) return 'parking';
   if (t.amenity === 'pharmacy' || t.shop === 'chemist') return 'pharmacy';
@@ -110,6 +113,10 @@ function detailsOf(t, type) {
   if (type === 'hall') d.sub = { events_venue: 'אולם אירועים', conference_centre: 'אולם כנסים', community_centre: 'מתנ"ס' }[t.amenity] || (/^(אולמי|גן אירועים|גני אירועים|גן האירועים)/.test(nameOf(t)) || /אירוע|שמחות/.test(nameOf(t)) ? 'אולם אירועים' : 'אולם');
   if (type === 'park') d.sub = { park: 'פארק', playground: 'גן שעשועים', garden: 'גן', nature_reserve: 'שמורת טבע' }[t.leisure];
   if (type === 'attraction') d.sub = { zoo: 'גן חיות', attraction: 'אטרקציה', museum: 'מוזיאון', viewpoint: 'תצפית', theme_park: 'פארק שעשועים', picnic_site: 'חניון פיקניק', aquarium: 'אקווריום' }[t.tourism] || { water_park: 'פארק מים', miniature_golf: 'מיני גולף', amusement_arcade: 'משחקייה' }[t.leisure];
+  if (type === 'grocery' && t.amenity === 'marketplace') d.sub = 'שוק';
+  if (type === 'medical') d.sub = { hospital: 'בית חולים', clinic: 'מרפאה', doctors: 'רופא', dentist: 'מרפאת שיניים' }[t.amenity];
+  if (type === 'institution') d.sub = { townhall: 'עירייה', police: 'משטרה', library: 'ספרייה', courthouse: 'בית משפט', fire_station: 'כבאות' }[t.amenity] || (t.office === 'government' ? 'משרד ממשלתי' : undefined);
+  if (type === 'hotel') d.sub = t.tourism === 'guest_house' ? 'צימר' : 'מלון';
   if (type === 'food') d.sub = { restaurant: 'מסעדה', cafe: 'בית קפה', fast_food: 'מזון מהיר', ice_cream: 'גלידה' }[t.amenity];
   const kos = t['diet:kosher']; if (kos && kos !== 'no') d.ko = kos === 'only' || kos === 'yes' ? 'כשר' : '';
   if (t['kashrut']) d.ko = 'כשר: ' + t['kashrut'];
@@ -221,6 +228,7 @@ function readPbf(onItem) {
     if (b.street && b.hn) addrs.push({ street: b.street, hn: b.hn, cityName: b.city, lon: x, lat: y });
   }
   bways.length = 0;
+  require('./overture').addOverture(opt('--overture'), places, log);
 
   // ---- רשימת יישובים ----
   const cities = []; const cityIdx = new Map();
