@@ -46,9 +46,9 @@ function writeKnmap(file, data) {
     aLon[i] = Math.round(a.lon * 1e6); aLat[i] = Math.round(a.lat * 1e6);
   });
   const K = (data.alerts || []).length;
-  const kType = new Uint8Array(K), kLon = new Int32Array(K), kLat = new Int32Array(K);
-  (data.alerts || []).forEach((a, i) => { kType[i] = a.type; kLon[i] = Math.round(a.lon * 1e6); kLat[i] = Math.round(a.lat * 1e6); });
-  const sections = { wayCls, wayOneway, wayRb, waySpeed, wayName, wayCity, wayG0, wayFlags, wayMax, wayDest, wayLanes, gLon, gLat, gNode, aStreet, aHn, aCity, aLon, aLat, kType, kLon, kLat };
+  const kType = new Uint8Array(K), kLon = new Int32Array(K), kLat = new Int32Array(K), kDir = new Int16Array(K);
+  (data.alerts || []).forEach((a, i) => { kType[i] = a.type; kLon[i] = Math.round(a.lon * 1e6); kLat[i] = Math.round(a.lat * 1e6); kDir[i] = a.dir != null ? a.dir : -1; });
+  const sections = { wayCls, wayOneway, wayRb, waySpeed, wayName, wayCity, wayG0, wayFlags, wayMax, wayDest, wayLanes, gLon, gLat, gNode, aStreet, aHn, aCity, aLon, aLat, kType, kLon, kLat, kDir };
   const r6 = (v) => Math.round(v * 1e6);
   const header = {
     format: 2,

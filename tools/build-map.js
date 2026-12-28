@@ -145,8 +145,17 @@ function readPbf(onItem) {
 (async () => {
   // ---- מעבר 0: גבולות שטח A (קשר ב-OSM) ----
   const zoneWayIds = ZONES.map(() => new Set());
+  // מצלמות אכיפה שמסומנות כקשר (type=enforcement): המצלמה (device) ונקודת ההתחלה (from) שנותנת את כיוון הנסיעה
+  const enfDevice = new Map(), enfFrom = new Map(); // node id → סוג / node id → id של המצלמה
   await readPbf((it) => {
     if (it.type !== 'relation') return;
+    const rt = it.tags || {};
+    if (rt.type === 'enforcement' && (rt.enforcement === 'maxspeed' || rt.enforcement === 'traffic_signals')) {
+      const typ = rt.enforcement === 'maxspeed' ? 1 : 4;
+      const dev = (it.members || []).find((m) => m.type === 'node' && m.role === 'device');
+      const from = (it.members || []).find((m) => m.type === 'node' && m.role === 'from');
+      if (dev) { const id = +(dev.id ?? dev.ref); if (!enfDevice.has(id) || typ === 4) enfDevice.set(id, typ); if (from) enfFrom.set(+(from.id ?? from.ref), id); }
+    }
     ZONES.forEach((z, zi) => {
       if (!z.rels.includes(+it.id)) return;
       for (const m of it.members || []) if (m.type === 'way' && m.role !== 'inner') zoneWayIds[zi].add(+(m.id ?? m.ref));
@@ -199,7 +208,9 @@ function readPbf(onItem) {
   log(`צמתים נדרשים: ${u}`);
 
   // ---- מעבר 2: נקודות ----
-  const cityNodes = [], places = [], addrs = [], alerts = [];
+  const cityNodes = [], places = [], addrs = [], alerts = [], fromPt = new Map();
+  const DIRS = { N: 0, NNE: 22, NE: 45, ENE: 67, E: 90, ESE: 112, SE: 135, SSE: 157, S: 180, SSW: 202, SW: 225, WSW: 247, W: 270, WNW: 292, NW: 315, NNW: 337 };
+  const dirOf = (v) => { if (v == null) return -1; const n = parseFloat(v); if (!isNaN(n) && /^\s*-?\d/.test(v)) return ((Math.round(n) % 360) + 360) % 360; return DIRS[String(v).toUpperCase()] ?? -1; };
   await readPbf((it) => {
     if (it.type !== 'node') return;
     const i = find(+it.id);
@@ -213,11 +224,24 @@ function readPbf(onItem) {
     const pt = placeType(t);
     if (pt && nm) places.push({ name: nm, type: pt, lon: it.lon, lat: it.lat, det: detailsOf(t, pt) });
     // התראות: מצלמות מהירות, מפגשי רכבת, פסי האטה
-    if (t.highway === 'speed_camera' || t.enforcement === 'maxspeed') alerts.push({ type: 1, lon: it.lon, lat: it.lat });
+    if (enfFrom.has(+it.id)) fromPt.set(enfFrom.get(+it.id), { lon: it.lon, lat: it.lat });
+    if (enfDevice.has(+it.id)) alerts.push({ type: enfDevice.get(+it.id), lon: it.lon, lat: it.lat, dir: dirOf(t.direction), id: +it.id });
+    else if (t.highway === 'speed_camera' || t.enforcement === 'maxspeed') alerts.push({ type: t['camera:type'] === 'red_light' || t.enforcement === 'traffic_signals' ? 4 : 1, lon: it.lon, lat: it.lat, dir: dirOf(t.direction) });
     else if (t.railway === 'level_crossing') alerts.push({ type: 2, lon: it.lon, lat: it.lat });
     else if (['bump', 'hump', 'table', 'cushion'].includes(t.traffic_calming)) alerts.push({ type: 3, lon: it.lon, lat: it.lat });
     if (t['addr:street'] && t['addr:housenumber']) addrs.push({ street: t['addr:street'], hn: t['addr:housenumber'], cityName: t['addr:city'], lon: it.lon, lat: it.lat });
   });
+  // כיוון המצלמה מהקשר: מנקודת ה-from אל המצלמה; ואיחוד מצלמות כפולות (אותו סוג, עד 25 מ')
+  for (const a of alerts) if (a.id != null) {
+    const f = fromPt.get(a.id);
+    if (f && a.dir < 0) { const dx = (a.lon - f.lon) * Math.cos(a.lat * Math.PI / 180), dy = a.lat - f.lat; a.dir = Math.round(((Math.atan2(dx, dy) * 180 / Math.PI) + 360) % 360); }
+    delete a.id;
+  }
+  for (let i = alerts.length - 1; i >= 0; i--) {
+    const a = alerts[i]; if (a.type !== 1 && a.type !== 4) continue;
+    if (alerts.some((b, j) => j < i && (b.type === 1 || b.type === 4) && Math.abs(b.lon - a.lon) < 0.0003 && Math.abs(b.lat - a.lat) < 0.00025 && (b.dir < 0 || a.dir < 0 || Math.abs(((b.dir - a.dir + 540) % 360) - 180) < 45))) alerts.splice(i, 1);
+  }
+  log(`מצלמות: ${alerts.filter((a) => a.type === 1).length} מהירות, ${alerts.filter((a) => a.type === 4).length} רמזור, ${alerts.filter((a) => (a.type === 1 || a.type === 4) && a.dir >= 0).length} עם כיוון`);
   log(`מעבר 2: ${cityNodes.length} יישובים, ${places.length} מקומות, ${addrs.length} כתובות בנקודות`);
 
   for (const b of bways) {
