@@ -24,6 +24,8 @@ const SPEED = {
   motorway: 110, trunk: 80, primary: 70, secondary: 50, tertiary: 40, unclassified: 40, residential: 30,
   living_street: 10, service: 15, motorway_link: 50, trunk_link: 45, primary_link: 40, secondary_link: 35, tertiary_link: 30,
 };
+const TODAY = new Date().toISOString().slice(0, 10);
+let nOpened = 0;
 const nameOf = (t) => t['name:he'] || t.name || '';
 // יעדים מהשלטים (destination ב-OpenStreetMap), למשל "תל אביב-יפו, ירושלים" – בעיקר במחלפים
 function destOf(t) {
@@ -173,7 +175,9 @@ function readPbf(onItem) {
     nWays++;
     const t = it.tags || {};
     zoneWayIds.forEach((set, zi) => { if (set.has(+it.id)) zoneWays[zi].push(it.refs); });
-    const hw = t.highway;
+    // כביש שמסומן "בבנייה" אבל תאריך הפתיחה שלו כבר עבר – פתוח בפועל (המפה עוד לא עודכנה)
+    let hw = t.highway;
+    if (hw === 'construction' && SPEED[t.construction] !== undefined && /^\d{4}-\d{2}(-\d{2})?$/.test(t.opening_date || '') && t.opening_date <= TODAY) { hw = t.construction; nOpened++; }
     const yes = (v) => v === 'yes' || v === 'designated';
     const busOnly = (t.access === 'no' || t.motor_vehicle === 'no' || t.motorcar === 'no') && (yes(t.bus) || yes(t.psv) || yes(t.taxi));
     if (hw && SPEED[hw] !== undefined && t.access !== 'private' && (t.access !== 'no' || busOnly) && t.area !== 'yes') {
@@ -192,6 +196,7 @@ function readPbf(onItem) {
       bways.push({ name: nm, type: pt, det: pt ? detailsOf(t, pt) : null, street: t['addr:street'], hn: t['addr:housenumber'], city: t['addr:city'], refs: it.refs.slice(0, 6) });
     }
   });
+  log(`כבישים שתאריך הפתיחה שלהם עבר (סומנו בבנייה): ${nOpened}`);
   log(`מעבר 1: ${nWays} דרכים, נשמרו ${ways.length} כבישים ו-${bways.length} מבנים`);
 
   // מזהים נדרשים
