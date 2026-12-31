@@ -1,0 +1,14 @@
+name: בדיקת כבישים חסרים
+on:
+  push:
+    branches: [road-check]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: cd tools && npm ci --silent
+      - run: curl -fsSL -o il.osm.pbf https://download.geofabrik.de/asia/israel-and-palestine-latest.osm.pbf
+      - run: node tools/road-check.js il.osm.pbf 34.85,32.07,34.97,32.115
