@@ -10,5 +10,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: cd tools && npm ci --silent
-      - run: curl -fsSL -o il.osm.pbf https://download.geofabrik.de/asia/israel-and-palestine-latest.osm.pbf
+      - run: |
+          for u in https://download.geofabrik.de/asia/israel-and-palestine-latest.osm.pbf https://ftp5.gwdg.de/pub/misc/openstreetmap/download.geofabrik.de/asia/israel-and-palestine-latest.osm.pbf https://download.openstreetmap.fr/extracts/asia/israel_and_palestine-latest.osm.pbf; do
+            for t in 1 2 3; do curl -fsL --retry 3 --connect-timeout 30 -o il.osm.pbf "$u" && break 2; sleep 20; done
+          done
       - run: node tools/road-check.js il.osm.pbf 34.85,32.07,34.97,32.115
